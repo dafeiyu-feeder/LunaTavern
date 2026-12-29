@@ -59,3 +59,24 @@ public/scripts/extensions/third-party
 yarn.lock
 *.code-workspace
 test-results/
+
+# LunaTavern Monorepo (Flutter + Rust + Tauri v2 + pnpm)
+dist/
+*.apk
+*.aab
+*.keystore
+*.jks
+crates/target/
+crates/luna-ffi/dist/
+apps/flutter_app/android/app/src/main/jniLibs/
+apps/flutter_app/android/build/
+apps/flutter_app/android/.gradle/
+apps/flutter_app/build/
+apps/flutter_app/.dart_tool/
+apps/desktop/dist/
+apps/desktop/node_modules/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+packages/core/node_modules/
+packages/core/dist/
+packages/core/package-lock.json

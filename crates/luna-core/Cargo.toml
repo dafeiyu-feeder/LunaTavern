@@ -1,0 +1,16 @@
+[package]
+name = "luna-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Cross-platform pure Rust core engine for LunaTavern (V2 PNG codec, World Info, Macros, Regex, Prompt Builder, Plugin helpers)"
+
+[dependencies]
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+crc32fast = "1.4"
+rand = "0.8"
+regex = "1.11"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
