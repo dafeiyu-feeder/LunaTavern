@@ -77,7 +77,7 @@ LunaTavern/
 ## 4. 环境依赖与一键构建命令
 
 ### 4.1 依赖工具
-- **Rust** (`cargo`, `rustup`)；编译 Android JNI 需 `cargo-ndk` 与目标 `aarch64-linux-android`、`armv7-linux-androideabi` 及 Android NDK
+- **Rust** (`cargo`, `rustup`)；编译 Android JNI 需 `cargo-ndk` 与目标 `aarch64-linux-android`、`armv7-linux-androideabi`、`x86_64-linux-android` 及 Android NDK
 - **Flutter SDK**（Dart 3.14+）与 **Android SDK**（Compile SDK 36 / Target SDK 35，Build Tools 35.0.0 / 36.0.0）
 - **Node.js 20+** 与 **pnpm**
 
@@ -89,10 +89,9 @@ cargo test --manifest-path crates/Cargo.toml
 
 # 2. 编译宿主机 & Android JNI libluna_core.so（需安装 cargo-ndk 与 NDK）
 cargo build --manifest-path crates/Cargo.toml -p luna-ffi --release
-cargo ndk -t arm64-v8a -t armeabi-v7a --platform 24 \
-  -o crates/luna-ffi/dist/jniLibs \
-  build --manifest-path crates/Cargo.toml -p luna-ffi --release
-cp -r crates/luna-ffi/dist/jniLibs/* apps/flutter_app/android/app/src/main/jniLibs/
+(cd crates && RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384" cargo ndk \
+  -t arm64-v8a -t armeabi-v7a -t x86_64 --platform 24 \
+  -o ../apps/flutter_app/android/app/src/main/jniLibs build -p luna-ffi --release)
 
 # 3. 测试并构建 TypeScript 核心库 (@lunatavern/core)
 pnpm --filter @lunatavern/core test
@@ -108,7 +107,7 @@ cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml
 # 6. 编译签名 Android Release APK 并输出到 dist/
 (cd apps/flutter_app && flutter build apk --release)
 mkdir -p dist
-cp apps/flutter_app/build/app/outputs/flutter-apk/app-release.apk dist/LunaTavern-v1.0.0-release.apk
+cp apps/flutter_app/build/app/outputs/flutter-apk/app-release.apk dist/LunaTavern-v1.1.0-release.apk
 ```
 
 ### 4.3 一键全量构建与校验脚本
@@ -119,10 +118,10 @@ cp apps/flutter_app/build/app/outputs/flutter-apk/app-release.apk dist/LunaTaver
 ```
 
 ### 4.4 Release 签名配置说明
-本地签名密钥库 `apps/flutter_app/android/luna-release.keystore` 已被 `.gitignore` 严格忽略，不会提交到 Git 仓库。生产构建可通过环境变量覆盖默认开发密码：
+Release 构建必须使用正式签名。通过 `LUNA_KEYSTORE_PATH` 指定仓库外的密钥库，未指定时读取 `apps/flutter_app/android/luna-release.keystore`。设置 `LUNA_KEYSTORE_PASS`；私钥密码与密钥库相同时可省略 `LUNA_KEY_PASS`。
 
 ```bash
-export LUNA_KEYSTORE_PASS="your-store-password"
+export LUNA_KEYSTORE_PATH="$HOME/.config/lunatavern/release.p12"
+export LUNA_KEYSTORE_PASS="$(<"$HOME/.config/lunatavern/release.pass")"
 export LUNA_KEY_ALIAS="lunatavern"
-export LUNA_KEY_PASS="your-key-password"
 ```

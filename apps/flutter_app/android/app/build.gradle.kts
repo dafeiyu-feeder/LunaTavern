@@ -18,30 +18,22 @@ android {
         applicationId = "com.lunatavern.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
     }
 
     signingConfigs {
         create("release") {
-            val keystoreFile = file("../luna-release.keystore")
-            if (keystoreFile.exists()) {
-                storeFile = keystoreFile
-                storePassword = System.getenv("LUNA_KEYSTORE_PASS") ?: "lunatavern2026"
-                keyAlias = System.getenv("LUNA_KEY_ALIAS") ?: "lunatavern"
-                keyPassword = System.getenv("LUNA_KEY_PASS") ?: "lunatavern2026"
-            }
+            storeFile = file(System.getenv("LUNA_KEYSTORE_PATH") ?: "../luna-release.keystore")
+            storePassword = System.getenv("LUNA_KEYSTORE_PASS")
+            keyAlias = System.getenv("LUNA_KEY_ALIAS") ?: "lunatavern"
+            keyPassword = System.getenv("LUNA_KEY_PASS") ?: storePassword
         }
     }
 
     buildTypes {
         release {
-            val keystoreFile = file("../luna-release.keystore")
-            signingConfig = if (keystoreFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             isShrinkResources = false
         }

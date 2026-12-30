@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_VERSION="${LUNA_APP_VERSION:-1.0.0}"
+APP_VERSION="${LUNA_APP_VERSION:-$(awk -F '[ +]' '/^version: / { print $2 }' "${ROOT_DIR}/apps/flutter_app/pubspec.yaml")}"
 APK_OUT="${ROOT_DIR}/dist/LunaTavern-v${APP_VERSION}-release.apk"
 ANDROID_SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/opt/android-sdk}}"
 BUILD_TOOLS_DIR="${ANDROID_SDK}/build-tools/35.0.0"
@@ -36,11 +36,13 @@ cargo test --manifest-path "${ROOT_DIR}/crates/Cargo.toml"
 cargo build --manifest-path "${ROOT_DIR}/crates/Cargo.toml" -p luna-ffi --release
 
 if [[ "$WITH_NDK" == "true" ]]; then
-  echo "==> [1b/6] Cross-compiling Android JNI libluna_core.so (arm64-v8a, armeabi-v7a)"
-  RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384" cargo ndk \
-    -t arm64-v8a -t armeabi-v7a --platform 24 \
-    -o "${ROOT_DIR}/crates/luna-ffi/dist/jniLibs" \
-    build --manifest-path "${ROOT_DIR}/crates/Cargo.toml" -p luna-ffi --release
+  echo "==> [1b/6] Cross-compiling Android JNI libluna_core.so"
+  (
+    cd "${ROOT_DIR}/crates"
+    RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384" cargo ndk \
+      -t arm64-v8a -t armeabi-v7a -t x86_64 --platform 24 \
+      -o luna-ffi/dist/jniLibs build -p luna-ffi --release
+  )
 fi
 
 if [[ -d "${ROOT_DIR}/crates/luna-ffi/dist/jniLibs" ]]; then
