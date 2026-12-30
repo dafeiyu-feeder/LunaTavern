@@ -107,17 +107,21 @@ cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml
 # 6. 编译签名 Android Release APK 并输出到 dist/
 (cd apps/flutter_app && flutter build apk --release)
 mkdir -p dist
-cp apps/flutter_app/build/app/outputs/flutter-apk/app-release.apk dist/LunaTavern-v1.1.0-release.apk
+cp apps/flutter_app/build/app/outputs/flutter-apk/app-release.apk dist/LunaTavern-release.apk
+bash scripts/verify-apk.sh dist/LunaTavern-release.apk
 ```
 
 ### 4.3 一键全量构建与校验脚本
 
 ```bash
 ./scripts/build-all.sh           # 运行全部测试 + 构建桌面端 + 编译并校验 Android Release APK
-./scripts/build-all.sh --with-ndk # 额外重新交叉编译 Android arm64-v8a / armeabi-v7a libluna_core.so
+./scripts/build-all.sh --with-ndk # 额外编译 arm64-v8a、armeabi-v7a 和 x86_64 的 libluna_core.so
 ```
 
 ### 4.4 Release 签名配置说明
+
+构建前设置下方环境变量。发布前用 `bash scripts/verify-apk.sh 文件名.apk` 逐包核对 V1、V2、V3 签名及 16 KB 对齐，再与上一版核对签名证书的 SHA-256。部分 vivo 和 iQOO 安装器会检查 V1 证书，只有 V2 签名的包即使通过默认校验，也可能无法安装。
+
 Release 构建必须使用正式签名。通过 `LUNA_KEYSTORE_PATH` 指定仓库外的密钥库，未指定时读取 `apps/flutter_app/android/luna-release.keystore`。设置 `LUNA_KEYSTORE_PASS`；私钥密码与密钥库相同时可省略 `LUNA_KEY_PASS`。
 
 ```bash

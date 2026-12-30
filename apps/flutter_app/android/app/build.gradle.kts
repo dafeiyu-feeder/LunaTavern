@@ -28,6 +28,10 @@ android {
             storePassword = System.getenv("LUNA_KEYSTORE_PASS")
             keyAlias = System.getenv("LUNA_KEY_ALIAS") ?: "lunatavern"
             keyPassword = System.getenv("LUNA_KEY_PASS") ?: storePassword
+            // Some OEM installers inspect the JAR certificate even on Android 16.
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
 

@@ -4,8 +4,6 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_VERSION="${LUNA_APP_VERSION:-$(awk -F '[ +]' '/^version: / { print $2 }' "${ROOT_DIR}/apps/flutter_app/pubspec.yaml")}"
 APK_OUT="${ROOT_DIR}/dist/LunaTavern-v${APP_VERSION}-release.apk"
-ANDROID_SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/opt/android-sdk}}"
-BUILD_TOOLS_DIR="${ANDROID_SDK}/build-tools/35.0.0"
 
 WITH_NDK=false
 SKIP_APK=false
@@ -19,7 +17,7 @@ for arg in "$@"; do
 Usage: ./scripts/build-all.sh [--with-ndk] [--skip-apk]
 
 Options:
-  --with-ndk   Cross-compile Android arm64-v8a & armeabi-v7a libluna_core.so via cargo-ndk
+  --with-ndk   Cross-compile Android arm64-v8a, armeabi-v7a and x86_64 libluna_core.so via cargo-ndk
   --skip-apk   Run all tests and desktop checks without building the Android Release APK
 EOF
       exit 0
@@ -80,12 +78,5 @@ echo "==> [6/6] Building and verifying signed Android Release APK"
 mkdir -p "${ROOT_DIR}/dist"
 cp "${ROOT_DIR}/apps/flutter_app/build/app/outputs/flutter-apk/app-release.apk" "${APK_OUT}"
 
-if [[ -x "${BUILD_TOOLS_DIR}/apksigner" ]]; then
-  "${BUILD_TOOLS_DIR}/apksigner" verify --verbose "${APK_OUT}"
-fi
-if [[ -x "${BUILD_TOOLS_DIR}/aapt2" ]]; then
-  "${BUILD_TOOLS_DIR}/aapt2" dump badging "${APK_OUT}" | head -n 20
-fi
-
-ls -lh "${APK_OUT}"
+bash "${ROOT_DIR}/scripts/verify-apk.sh" "${APK_OUT}"
 echo "==> Build & verification completed successfully: ${APK_OUT}"
