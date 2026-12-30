@@ -1,188 +1,81 @@
-# SillyTavern: guide for coding agents
+# Repository Guidelines
 
-This file is for coding agents, and for the people who use them, when they change SillyTavern itself or write extensions for it. It holds the rules that apply everywhere. Guides for each area and task are linked below.
+## 项目概览
 
-SillyTavern is a large, old, plain JavaScript project with a lot of users and a lot of extensions built on top of it. Code that looks odd is often there for a reason. Aim for a focused, compatible change that a maintainer can read and test in one sitting.
+LunaTavern 是兼容 SillyTavern 数据格式的 AI 角色扮演客户端。Android 是主要发布平台，桌面端共享 Rust 核心。当前模式在本地保存数据，设备直连用户配置的模型服务。
 
-## Read the guide for your area
+**每次实现新功能，必须在同一变更中更新根 [README.md](README.md)。** 在对应章节写清用途、操作入口和适用平台。交付前核对步骤与链接，缺少更新视为未完成。
 
-Not every agent loads these on its own. **Open the matching file before you edit in that area.** For a change that spans areas, read each one. For a typo or a one-line fix, this file is enough.
+## 架构与数据流
 
-| You are changing | Read first |
+- Android：`main.dart` 等待 `AppState.initialize()`，再通过 `ChangeNotifierProvider` 注入状态。界面调用 `AppState`，由它协调插件、存储与模型请求。
+- 发送和预览共用 `_prepareInput`、`_assemblePrompt`。`RustBridge.buildPrompt` 通过 `luna_build_prompt` 调用 Rust，原生库不可用时走 Dart 实现。预览只读快照，不切换会话、不写盘、不请求模型。
+- 发送时，`LlmProvider` 按连接协议生成请求，`AppState` 消费 `StreamChunk`，运行接收钩子后保存回复。`LocalDataRepository` 用临时文件加重命名写入 JSON，聊天按会话分文件。
+- 桌面端由 React 和 Zustand 管理交互，通过 `tauriBridge.ts` 调用 Tauri 命令。浏览器预览使用 TypeScript 实现，不能替代原生验证。
+
+## 关键目录
+
+| 路径 | 修改范围 |
 | --- | --- |
-| Anything the browser runs: `public/` | [public/AGENTS.md](public/AGENTS.md) |
-| The Node.js server: `src/`, `server.js`, `default/config.yaml` | [src/AGENTS.md](src/AGENTS.md) |
-| A built-in extension, or your own extension | [public/scripts/extensions/AGENTS.md](public/scripts/extensions/AGENTS.md) |
+| `apps/flutter_app/lib/` | `screens/` 和 `widgets/` 放界面，`state/` 编排业务，`core/` 隔离外部依赖 |
+| `crates/luna-core/` | 角色卡、世界书、宏、正则与提示词编排，不依赖 UI |
+| `crates/luna-ffi/` | Android 的 C ABI、JSON 编解码和内存管理 |
+| `apps/desktop/`、`packages/core/` | 桌面应用与 TypeScript 核心库 |
+| `apps/server/` | 自托管与云端设计文档，尚无可运行服务 |
 
-| Your task | Skill |
-| --- | --- |
-| **Any text a user can see**: labels, tooltips, toasts, popups, errors, command help | [st-ui-text](.agents/skills/st-ui-text/SKILL.md). Always, even for one string |
-| Write or change a UI extension | [st-writing-extensions](.agents/skills/st-writing-extensions/SKILL.md) |
-| Prompt building, `Generate()`, API settings, presets, providers, streaming, reasoning, tool calls | [st-generation](.agents/skills/st-generation/SKILL.md) |
-| Slash commands or STscript | [st-stscript](.agents/skills/st-stscript/SKILL.md) |
-| Macros such as `{{user}}` | [st-macros](.agents/skills/st-macros/SKILL.md) |
-| World Info / lorebooks | [st-world-info](.agents/skills/st-world-info/SKILL.md) |
-| Write or run tests | [st-testing](.agents/skills/st-testing/SKILL.md) |
-| Update the documentation site | [st-documentation](.agents/skills/st-documentation/SKILL.md) |
+根 `server.js`、`src/`、`public/` 和 `tests/` 属于上游 SillyTavern。仅在任务明确涉及上游时修改；先读对应目录的开发指南。不要在真实用户目录启动测试服务。
 
-## Stop and talk first
+## 开发命令
 
-Some changes are usually declined, however good the code is. If the task is one of these, **do not implement it for a pull request yet**. Tell the person you work for, and point them to the route in the table.
+从仓库根目录执行，按改动选择命令。桌面端依赖 `@lunatavern/core` 的构建产物，先构建核心库。
 
-| Request | Route |
-| --- | --- |
-| A new named API provider, router, reseller, gateway or aggregator | It belongs in a provider extension or uses **Custom (OpenAI-compatible)**. See [Integrating an External Provider](https://docs.sillytavern.app/for-contributors/provider-integrations/) and the [example extension](https://github.com/SillyTavern/Extension-ProviderExample). |
-| A new first-party model provider, TTS, image, search or embedding service | Open an issue first. Maintainers accept these rarely. |
-| A change to macro syntax, the macro engine, or a new core macro | The macro system follows one plan, kept by its maintainer. Open an issue and agree on the idea first. Bug fixes with a test are welcome, and extensions can register their own macros freely. |
-| A big feature, a rewrite, or anything that will pass about 1000 changed lines of code | Open an issue, agree on the shape, then split it. See [Keep it reviewable](#keep-it-reviewable). |
-| A new dependency or framework, or a new build step | Open an issue first. |
-| A personal preset, prompt or theme as default content | Share it with the community instead. |
-| A security problem | Report it privately, as described in [SECURITY.md](SECURITY.md). Never in an issue, pull request or commit message. |
+```bash
+# Android
+(cd apps/flutter_app && flutter pub get --enforce-lockfile)
+(cd apps/flutter_app && flutter analyze && flutter test test/preset_state_test.dart)
+(cd apps/flutter_app && flutter run)
 
-Fixes and updates for providers that SillyTavern already supports are welcome as normal pull requests.
+# Rust 核心与宿主机动态库
+cargo test --manifest-path crates/Cargo.toml -p luna-core --test preset_engine
+cargo test --manifest-path crates/Cargo.toml -p luna-ffi --test ffi_tests
+cargo build --manifest-path crates/Cargo.toml -p luna-ffi --release
 
-## When something is missing, help to add it
-
-Small, well-made additions to the core are very welcome, above all when they help extensions: a new event, more data in an existing one, a hook, a function in the context, text that cannot be translated yet, or a fix for a bug you ran into. If you need one of these, **do not build a workaround** that replaces functions, watches the page, or copies core code. Suggest the proper change:
-
-1. **Tell the person you work for** what is missing, what the workaround would cost, and how small the change in the core would be. Ask whether they want to contribute it.
-2. If they agree, **build it in their fork**, on its own branch from `staging`, apart from their extension. Make it useful for others too, not only for this one case, and keep it as small as it can be.
-3. **Show them the result.** Explain the diff, and let them read it and try it out.
-4. **Open the pull request only after they clearly say yes.** Never open one in the background, or as a side effect of another task.
-
-Until it is released, the extension can check whether the new part exists, and do without it if not.
-
-## How SillyTavern works, and stays
-
-These are product decisions. Work with them.
-
-- **No API is the main one.** Chat Completion and Text Completion are equally important, and so is every provider. A feature should work with all of them where it makes sense. A setting that exists only for one provider needs a strong reason.
-- **STscript and the event system are the public API.** The long-term goal is that a script can do almost everything the interface can. When you add a feature, consider which commands, macros and events belong to it.
-- **The context is a promise.** Everything that `SillyTavern.getContext()` returns stays compatible. Extensions also import other exported functions directly. That is not a promise, but we try not to break those either.
-- **World Info is a free-form prompt tool.** People use it for far more than lore, with thousands of entries. So are regex scripts: hundreds at once, on displayed text and on prompts, is normal use.
-- **There are already too many toggles.** Add a setting only if many users need to choose. Often a slash command is enough for the few who do.
-- **User accounts are separate profiles, not a security boundary for a public service.** Hosting for many users is not supported. Several browser windows on the same account are not supported either; fixes for that are fine when they are simple.
-- **Character cards follow the V2 spec closely. V3 is a suggestion.** SillyTavern supports some of it and does not promise the rest. No character site gets special treatment.
-
-## Where else does this happen?
-
-The most common review comment is that a change works in one place and misses its siblings. Before you call a change done, go through this list. For each line, check the code, or know why it does not apply.
-
-- Solo chats **and** group chats
-- Streaming **and** non-streaming
-- Chat Completion **and** Text Completion, plus NovelAI and KoboldAI / Horde where they share the path
-- Send, swipe, regenerate, continue, impersonate, quiet (background) generations, and dry runs
-- Presets and Connection Profiles: is a new setting saved, loaded, exported and imported?
-- **Old saved data**: chats, characters, settings and presets from earlier versions
-- The same action through the interface, a slash command, and an extension
-- The built-in extensions in `public/scripts/extensions/`: search them for every function, event or selector you changed
-- Phone-sized screens and touch
-- User accounts: files belong to the user who sent the request
-
-Search for every caller and every sibling `case` before you edit, not after a reviewer finds them.
-
-## Compatibility
-
-- Members of `getContext()` keep their names, parameters and results. This is a promise.
-- For other exported functions, try hard not to rename, remove or reorder parameters, because extensions import many of them. Add optional behaviour through an options object: `doThing(text, { trim = false } = {})`.
-- If a signature has to change, keep the old form working where you can, with a small shim that converts the old arguments. `saveReply()` in `public/script.js` is an example. Mark it `@deprecated` and name the replacement.
-- Keep event names and payloads, slash command names, arguments and return values, macro names, HTML ids and classes that extensions use, server routes, and saved data formats.
-- If an extension or another module needs to know about something, add an event for it. Do not add globals or special cases for one extension.
-- When you replace a saved field, read the old one too, and never drop data you do not recognise.
-
-## Working in the code
-
-- **Reuse before you write.** Look in `public/scripts/utils.js`, `public/scripts/popup.js`, `src/util.js` and the files next to yours. Many rejected helpers already existed.
-- Match the style of the file. Four spaces, single quotes, semicolons, trailing commas, LF line endings. ESLint checks most of it.
-- Change only what the task needs. Do not reformat, rename or reorder other code, and do not touch unrelated comments.
-- Comment the reason, not the action. No "now we do X" comments, and no comments about the conversation or an earlier version of your change.
-- Use JSDoc with types on exported functions. Shared types live in `public/global.d.ts`.
-- Name constants instead of repeating magic strings and numbers. Name booleans positively (`enabled`, not `notDisabled`).
-- Do not hide errors. An empty `catch` or a silent fallback turns a bug into lost data.
-- Do not hard-code a list of models when the API can return one.
-- No leftover debug logging.
-
-## Set up, run and check
-
-Node.js 20 or newer.
-
-```sh
-npm ci
-npm run lint
+# TypeScript 与桌面端
+pnpm install --filter @lunatavern/desktop...
+pnpm --filter @lunatavern/core test
+pnpm --filter @lunatavern/core build
+pnpm --filter @lunatavern/desktop tauri:dev
+pnpm --filter @lunatavern/desktop build
+cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml
 ```
 
-To try something in a running server, use a checkout that nobody uses for real: a fresh clone, or a new `git worktree`. **Do not start a test server in the folder of someone's own SillyTavern.** On start, the server moves files from older versions, such as `public/css/user.css`, out of the checkout and into the data folder. A separate data folder alone does not protect them.
+## 代码约定与常用模式
 
-In that fresh checkout, after `npm ci`:
+- 保持文件现有格式，代码注释用英文，Luna 界面用中文。Dart 文件名用 `snake_case`，类型用 `UpperCamelCase`，私有成员用 `_lowerCamelCase`。用 `dart format` 格式化改动文件，沿用 `material_ui` 组件。
+- 通过 `AppState` 构造器注入仓库、桥接层和生成服务。界面用 `context.watch` 订阅、`context.read` 执行动作，不直接读写文件。跨 `await` 使用界面上下文前检查 `mounted`。
+- 用 `await for` 消费生成流，保留 `CancelToken` 取消路径，区分无响应与部分输出后失败。不要吞掉持久化错误或用空集合覆盖损坏的数据。
+- Rust 函数用 `snake_case`，核心返回 `LunaResult<T>`。FFI 返回 `ok` 与 `data` 或 `error`，调用方在 `finally` 中用 `luna_free_string` 释放 Rust 返回的字符串。
+- 改 JSON 字段时同步检查 Dart 的 `fromJson`、`toJson`、`copyWith` 和 Rust 的 serde 别名。保留旧数据与未知非敏感字段，预设不得携带连接密钥。
 
-```sh
-mkdir test-results
-node server.js --configPath ./test-results/config.yaml --dataRoot ./test-results/data --port 8011 --listen false --browserLaunchEnabled false
-```
+## 重要文件
 
-The folder has to exist before the first start. `test-results/` is ignored by Git.
+- Android：`apps/flutter_app/lib/main.dart` 是入口；`lib/state/app_state.dart` 管理会话和生成；`lib/core/contracts/modes.dart` 定义接口；`lib/core/rust_bridge.dart` 绑定原生库。后三个路径相对 `apps/flutter_app/`。
+- 共享逻辑：`crates/luna-core/src/prompt.rs` 负责编排，`crates/luna-ffi/src/lib.rs` 导出 `luna_*`。桌面命令在 `apps/desktop/src-tauri/src/lib.rs`，状态在 `apps/desktop/src/store/useLunaStore.ts`。
+- Android 版本只改 `apps/flutter_app/pubspec.yaml` 的 `version`，同步递增构建号。签名与 SDK 配置在 `apps/flutter_app/android/app/build.gradle.kts`，构建步骤见 [架构与构建指南](LUNA_ARCHITECTURE.md)。
 
-Some work is better with real data, such as an extension for long chats or big lorebooks. That is fine **when the person decides it**. Tell them first that you, and the service that runs you, will see what you read. Ask them to make a backup, read only what the task needs, and let them do the clicking in their own SillyTavern. Never run automated tests on real data, never open `secrets.json`, and never commit or upload chats, characters, settings or other private files from `data/`, or `config.yaml`. An extension with its own repository in `data/<user>/extensions/` can be committed as usual, but keep copies of real data out of its folder.
+## 运行环境与工具
 
-Unit tests have their own package:
+- Flutter ≥ 3.47，Dart ≥ 3.14 且低于 4。Android 使用 SDK 36、最低 API 24，构建可用 JDK 21。交叉编译需 Rustup、`cargo-ndk` 和 Flutter 指定的 NDK。
+- Node.js 20+。`pnpm-workspace.yaml` 管理桌面端和 TypeScript 核心；根 npm 脚本及 `package-lock.json` 属于上游，勿混用锁文件。桌面 Rust 工程不在 `crates/Cargo.toml` 工作区内。
 
-```sh
-npm ci --prefix tests
-npm run test:unit --prefix tests
-```
+## 测试与验收
 
-Pull requests are checked with ESLint and the unit tests. Browser tests are run locally; see [st-testing](.agents/skills/st-testing/SKILL.md).
+- 上游 PR 检查不覆盖 Luna。按影响范围运行 `flutter_test`、Cargo 集成测试和 Vitest。共享算法改动要对照 Rust、Dart 回退和 TypeScript 的对应行为；覆盖旧数据、失败路径和受影响的调用方。
+- `test/luna_core_test.dart` 找不到宿主机动态库时会静默跳过原生用例。先编译 `luna-ffi` 并确认库存在，再报告 FFI 通过。界面改动要实际操作小屏页面，区分组件渲染和真机测试。
+- 测试用临时目录和模拟请求，禁止读取 `secrets.json` 或提交真实聊天、密钥、签名文件及构建产物。仅改上游时使用 `npm run lint`、`npm run test:unit --prefix tests` 和隔离环境中的 Playwright。
 
-For a change to the interface or to generation, also try it in a running SillyTavern. Passing tests do not show that a button works. If you could not try something, say so plainly.
+### Android 发布
 
-## Keep it reviewable
-
-One pull request does one thing. The soft limit is **200 changed lines of code**. Added, deleted and replaced lines count, and a replaced line counts once. Only code that runs in SillyTavern and has to be maintained counts. Tests of any kind, documentation, translations, and npm or build files do not.
-
-- **A bit over 200** is fine when it is still one thing.
-- **Around 500** is usually two or three changes. Split it.
-- **1000 or more** will likely not be reviewed as it is. Stop, and agree on a plan in an issue first.
-
-Useful places to split, in order:
-
-1. A bug fix you found on the way is its own pull request.
-2. Moving or renaming code goes first, with no change in behaviour.
-3. Shared groundwork goes next: a helper, an event, a server route. It must make sense alone.
-4. Then the smallest version a user can use from start to finish.
-5. Then the extras: more options, commands, macros, polish.
-
-Each step must work when the later ones never arrive. Do not split by file or by layer if that leaves something broken or unused. Open the next pull request when the earlier one is settled, because review often changes what follows.
-
-## Do not rewrite pushed commits
-
-Once a branch is pushed, **do not amend, squash or rebase its commits, and do not force-push**. This includes drafts. Other people may already review, test or build on that branch, and a rewrite breaks their copy and hides what changed since they last looked.
-
-- Put every fix in a new commit.
-- To update the branch, or to solve conflicts, merge `staging` into it.
-- In a stack of pull requests, merge the updated parent branch into the next one. When the parent was merged, change the target of the next one to `staging` and merge `staging` into it.
-
-Nearly all pull requests are squashed into one commit, so a clean history in the branch gains nothing. There are two exceptions: a branch that you pushed moments ago and nobody has used yet, and private data or a key that has to go. Replace such a key too, because a rewrite does not make it secret again.
-
-## Documentation
-
-The docs live in their own repository, [SillyTavern-Docs](https://github.com/SillyTavern/SillyTavern-Docs).
-
-- If your change alters something the docs already describe, update the docs and link that pull request.
-- A big feature needs docs too.
-- For smaller things that are not documented yet, consider it. It helps, but it is not required.
-
-## Before you open the pull request
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md). Then:
-
-- [ ] It targets `staging`, also when the feature is already in [`vibely`](CONTRIBUTING.md#the-vibely-branch).
-- [ ] You read your own full diff, and every changed line belongs to this change.
-- [ ] `npm run lint` and the unit tests pass.
-- [ ] You went through [Where else does this happen?](#where-else-does-this-happen)
-- [ ] A bug fix has a test that fails without it, where a test is practical.
-- [ ] Every new visible text went through the steps in [st-ui-text](.agents/skills/st-ui-text/SKILL.md#do-this-every-time), and can be translated.
-- [ ] New controls work with the keyboard.
-- [ ] The description says why, what changed, and how to test it. Short and in your own words.
-- [ ] It says honestly what was tested, and what was not.
-
-The person who opens the pull request is responsible for the code and has to be able to explain it. Suggest one when it makes sense, but open it only after they have seen the final change and said yes. Do not answer reviewers on their behalf without them reading it first.
+1. 新克隆或 Rust 改动后用 `./scripts/build-all.sh --with-ndk` 重建 JNI。省略该参数可能复用旧库。脚本只生成通用包；在 `apps/flutter_app/` 另跑 `flutter build apk --release --target-platform android-arm64 --split-per-abi` 生成 ARM64 包。
+2. 沿用正式密钥，通过环境变量传入凭据。换证书会阻止覆盖安装。**不能只验 V2**：部分 vivo 和 iQOO 安装器会因缺少 V1 证书报错。每个包都运行 `bash scripts/verify-apk.sh 文件.apk`，检查 V1、V2、V3 和 16 KB 对齐，并比对上一版证书 SHA-256。
+3. 确认每个目标 ABI 都含 `libluna_core.so`。通用包覆盖 `arm64-v8a`、`armeabi-v7a`、`x86_64`。发布两份 APK 和 `SHA256SUMS.txt` 后，核对 GitHub 附件哈希。签名验证通过不代表真机安装成功。
