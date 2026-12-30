@@ -105,7 +105,6 @@ class RustBridge {
   _LunaBinaryStrDart? _fnApplyMacros;
   _LunaUnaryStrDart? _fnApplyRegex;
   _LunaUnaryStrDart? _fnBuildPrompt;
-  _LunaBinaryStrDart? _fnImportPresetJson;
   _LunaUnaryStrDart? _fnExtractReasoning;
   _LunaUnaryStrDart? _fnExtractHtmlStatus;
   _LunaFreeStringDart? _fnFreeString;
@@ -145,8 +144,6 @@ class RustBridge {
         _fnApplyMacros = lib.lookupFunction<_LunaBinaryStrNative, _LunaBinaryStrDart>('luna_apply_macros');
         _fnApplyRegex = lib.lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>('luna_apply_regex');
         _fnBuildPrompt = lib.lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>('luna_build_prompt');
-        _fnImportPresetJson =
-            lib.lookupFunction<_LunaBinaryStrNative, _LunaBinaryStrDart>('luna_import_preset_json');
         _fnExtractReasoning =
             lib.lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>('luna_extract_reasoning');
         _fnExtractHtmlStatus =
@@ -383,17 +380,18 @@ class RustBridge {
   // =========================================================================
 
   ChatCompletionPreset importPresetJson(String rawJson, {String? name}) {
-    if (_rustLoaded && _fnImportPresetJson != null) {
-      final res = _callBinary(_fnImportPresetJson!, rawJson, name ?? '');
-      if (res != null && res['ok'] == true && res['data'] is Map) {
-        return ChatCompletionPreset.fromJson(Map<String, dynamic>.from(res['data'] as Map));
-      }
-    }
+    // The native runtime consumes one order, but exports need every group.
     final decoded = jsonDecode(rawJson);
     if (decoded is! Map) {
       throw const FormatException('Invalid preset JSON: expected an object');
     }
-    return ChatCompletionPreset.fromJson(Map<String, dynamic>.from(decoded), fallbackName: name);
+    final map = Map<String, dynamic>.from(decoded);
+    final hasPrompts = map['prompts'] is List;
+    final hasOrder = map['prompt_order'] is List || map['promptOrder'] is List;
+    if (!hasPrompts && !hasOrder) {
+      throw const FormatException('Invalid preset JSON: not a Chat Completion preset object');
+    }
+    return ChatCompletionPreset.fromJson(map, fallbackName: name);
   }
 
   PromptBuildResult buildPrompt({
@@ -433,6 +431,7 @@ class RustBridge {
             .map((m) => ChatMessageInput(
                   role: (m['role'] ?? 'system').toString(),
                   content: (m['content'] ?? '').toString(),
+                  identifier: m['identifier']?.toString(),
                 ))
             .toList();
         final wi = data['activatedWorldInfo'] is Map
@@ -457,6 +456,8 @@ class RustBridge {
       regexScripts: regexScripts,
       extraInjections: extraInjections,
       customMacros: customMacros,
+      authorsNote: authorsNote,
+      authorsNoteDepth: authorsNoteDepth,
     );
   }
 
@@ -980,6 +981,8 @@ class RustBridge {
     List<RegexScript> regexScripts = const [],
     List<Map<String, dynamic>> extraInjections = const [],
     Map<String, String> customMacros = const {},
+    String? authorsNote,
+    int? authorsNoteDepth,
   }) {
     // Include character's embedded characterBook as an extra WorldInfoBook
     final combinedBooks = <WorldInfoBook>[...worldBooks];
@@ -1055,6 +1058,7 @@ class RustBridge {
     final promptMap = {for (final p in preset.prompts) p.identifier: p};
     final preHistory = <ChatMessageInput>[];
     final postHistory = <ChatMessageInput>[];
+    final depthInjections = <(int, ChatMessageInput)>[];
     bool seenHistory = false;
 
     void pushItem(ChatMessageInput msg) {
@@ -1066,12 +1070,39 @@ class RustBridge {
       }
     }
 
+    // In-chat depth injections: World Info at_depth entries and the Author's Note block
+    for (final entry in wi.atDepth) {
+      final txt = resolveText(entry.content);
+      if (txt.isEmpty) continue;
+      depthInjections.add((
+        entry.depth,
+        ChatMessageInput(role: entry.role, content: txt, identifier: 'wi:${entry.id}')
+      ));
+    }
+
+    final beforeAnText =
+        wi.beforeAn.map((e) => resolveText(e.content)).where((s) => s.isNotEmpty).join('\n\n');
+    final afterAnText =
+        wi.afterAn.map((e) => resolveText(e.content)).where((s) => s.isNotEmpty).join('\n\n');
+    final noteText = authorsNote != null ? resolveText(authorsNote) : '';
+    final anJoined = [beforeAnText, noteText, afterAnText].where((s) => s.isNotEmpty).join('\n\n');
+    if (anJoined.isNotEmpty) {
+      depthInjections.add((
+        authorsNoteDepth ?? 4,
+        ChatMessageInput(role: 'system', content: anJoined, identifier: 'authorsNote')
+      ));
+    }
+
     // Start plugin injections
     for (final inj in extraInjections) {
       if (inj['position'] == 'start') {
         final content = resolveText((inj['content'] ?? '').toString());
         if (content.isNotEmpty) {
-          preHistory.add(ChatMessageInput(role: (inj['role'] ?? 'system').toString(), content: content));
+          preHistory.add(ChatMessageInput(
+            role: (inj['role'] ?? 'system').toString(),
+            content: content,
+            identifier: (inj['identifier'] ?? 'plugin:start').toString(),
+          ));
         }
       }
     }
@@ -1079,17 +1110,40 @@ class RustBridge {
     for (final ord in preset.promptOrder) {
       if (!ord.enabled) continue;
       final item = promptMap[ord.identifier];
+
+      // In-chat preset prompts (injection_position == 1) are injected into the
+      // history at their injection depth instead of a pre/post-history bucket.
+      if (item != null && item.injectionPosition == 1 && item.marker != true) {
+        final content = resolveText(item.content);
+        if (content.isNotEmpty) {
+          depthInjections.add((
+            item.injectionDepth ?? 4,
+            ChatMessageInput(role: item.role, content: content, identifier: item.identifier)
+          ));
+        }
+        continue;
+      }
+
       switch (ord.identifier) {
         case 'main':
-          final raw = character.systemPrompt.trim().isNotEmpty
+          final forbid = item?.forbidOverrides ?? false;
+          final raw = character.systemPrompt.trim().isNotEmpty && !forbid
               ? character.systemPrompt
               : (item?.content ?? '');
-          pushItem(ChatMessageInput(role: 'system', content: resolveText(raw)));
+          pushItem(ChatMessageInput(
+            role: item?.role ?? 'system',
+            content: resolveText(raw),
+            identifier: ord.identifier,
+          ));
           break;
         case 'worldInfoBefore':
           if (wi.beforeChar.isNotEmpty) {
             final joined = wi.beforeChar.map((e) => resolveText(e.content)).join('\n\n');
-            pushItem(ChatMessageInput(role: 'system', content: '[世界观设定]\n$joined'));
+            pushItem(ChatMessageInput(
+              role: 'system',
+              content: '[世界观设定]\n$joined',
+              identifier: ord.identifier,
+            ));
           }
           break;
         case 'personaDescription':
@@ -1097,6 +1151,7 @@ class RustBridge {
             pushItem(ChatMessageInput(
               role: 'system',
               content: resolveText('[用户设定 (${persona.name})]\n${persona.description}'),
+              identifier: ord.identifier,
             ));
           }
           break;
@@ -1105,6 +1160,7 @@ class RustBridge {
             pushItem(ChatMessageInput(
               role: 'system',
               content: resolveText('[角色档案: {{char}}]\n${character.description}'),
+              identifier: ord.identifier,
             ));
           }
           break;
@@ -1113,6 +1169,7 @@ class RustBridge {
             pushItem(ChatMessageInput(
               role: 'system',
               content: resolveText('[角色性格]\n${character.personality}'),
+              identifier: ord.identifier,
             ));
           }
           break;
@@ -1121,13 +1178,18 @@ class RustBridge {
             pushItem(ChatMessageInput(
               role: 'system',
               content: resolveText('[当前场景]\n${character.scenario}'),
+              identifier: ord.identifier,
             ));
           }
           break;
         case 'worldInfoAfter':
           if (wi.afterChar.isNotEmpty) {
             final joined = wi.afterChar.map((e) => resolveText(e.content)).join('\n\n');
-            pushItem(ChatMessageInput(role: 'system', content: '[补充设定]\n$joined'));
+            pushItem(ChatMessageInput(
+              role: 'system',
+              content: '[补充设定]\n$joined',
+              identifier: ord.identifier,
+            ));
           }
           break;
         case 'dialogueExamples':
@@ -1135,6 +1197,7 @@ class RustBridge {
             pushItem(ChatMessageInput(
               role: 'system',
               content: resolveText('[对话示例]\n${character.mesExample}'),
+              identifier: ord.identifier,
             ));
           }
           break;
@@ -1142,14 +1205,24 @@ class RustBridge {
           seenHistory = true;
           break;
         case 'jailbreak':
-          final raw = character.postHistoryInstructions.trim().isNotEmpty
+        case 'postHistoryInstructions':
+          final forbid = item?.forbidOverrides ?? false;
+          final raw = character.postHistoryInstructions.trim().isNotEmpty && !forbid
               ? character.postHistoryInstructions
               : (item?.content ?? '');
-          pushItem(ChatMessageInput(role: 'system', content: resolveText(raw)));
+          pushItem(ChatMessageInput(
+            role: item?.role ?? 'system',
+            content: resolveText(raw),
+            identifier: ord.identifier,
+          ));
           break;
         default:
           if (item != null && item.marker != true && item.content.trim().isNotEmpty) {
-            pushItem(ChatMessageInput(role: item.role, content: resolveText(item.content)));
+            pushItem(ChatMessageInput(
+              role: item.role,
+              content: resolveText(item.content),
+              identifier: item.identifier,
+            ));
           }
       }
     }
@@ -1160,7 +1233,11 @@ class RustBridge {
     final activeMemories = storyMemories.where((m) => m.enabled && m.content.trim().isNotEmpty).toList();
     if (!hasMemoryInjection && activeMemories.isNotEmpty) {
       final memText = activeMemories.map((m) => '- ${m.title}: ${resolveText(m.content)}').join('\n');
-      preHistory.add(ChatMessageInput(role: 'system', content: '[长期剧情记忆]\n$memText'));
+      preHistory.add(ChatMessageInput(
+        role: 'system',
+        content: '[长期剧情记忆]\n$memText',
+        identifier: 'luna.story-memory',
+      ));
     }
 
     // Plugin before_history & end injections
@@ -1169,9 +1246,17 @@ class RustBridge {
       final content = resolveText((inj['content'] ?? '').toString());
       if (content.isEmpty) continue;
       if (pos == 'before_history') {
-        preHistory.add(ChatMessageInput(role: (inj['role'] ?? 'system').toString(), content: content));
+        preHistory.add(ChatMessageInput(
+          role: (inj['role'] ?? 'system').toString(),
+          content: content,
+          identifier: (inj['identifier'] ?? 'plugin:before_history').toString(),
+        ));
       } else if (pos == 'end') {
-        postHistory.add(ChatMessageInput(role: (inj['role'] ?? 'system').toString(), content: content));
+        postHistory.add(ChatMessageInput(
+          role: (inj['role'] ?? 'system').toString(),
+          content: content,
+          identifier: (inj['identifier'] ?? 'plugin:end').toString(),
+        ));
       }
     }
 
@@ -1193,16 +1278,8 @@ class RustBridge {
         );
       }
       if (txt.trim().isNotEmpty) {
-        processedHistory.add(ChatMessageInput(role: m.role, content: txt));
+        processedHistory.add(ChatMessageInput(role: m.role, content: txt, identifier: 'chatHistory'));
       }
-    }
-
-    // Inject at_depth world info entries into history
-    for (final entry in wi.atDepth) {
-      final txt = resolveText(entry.content);
-      if (txt.isEmpty) continue;
-      final insertIdx = max(0, processedHistory.length - entry.depth);
-      processedHistory.insert(insertIdx, ChatMessageInput(role: entry.role, content: txt));
     }
 
     // Token budget trimming (preserve most recent history)
@@ -1211,24 +1288,43 @@ class RustBridge {
     for (final m in [...preHistory, ...postHistory]) {
       fixedTokens += estimateTokens(m.content) + 4;
     }
+    for (final (_, m) in depthInjections) {
+      fixedTokens += estimateTokens(m.content) + 4;
+    }
 
-    final keptHistory = <ChatMessageInput>[];
+    final keptNewestFirst = <ChatMessageInput>[];
     int historyTokens = 0;
     int trimmedCount = 0;
-    for (var i = processedHistory.length - 1; i >= 0; i--) {
-      final msg = processedHistory[i];
-      final cost = estimateTokens(msg.content) + 4;
-      if (keptHistory.isNotEmpty && fixedTokens + historyTokens + cost > maxPromptTokens) {
-        trimmedCount += i + 1;
-        break;
+    if (seenHistory) {
+      for (var i = processedHistory.length - 1; i >= 0; i--) {
+        final msg = processedHistory[i];
+        final cost = estimateTokens(msg.content) + 4;
+        if (keptNewestFirst.isNotEmpty && fixedTokens + historyTokens + cost > maxPromptTokens) {
+          trimmedCount = i + 1;
+          break;
+        }
+        keptNewestFirst.add(msg);
+        historyTokens += cost;
       }
-      keptHistory.add(msg);
-      historyTokens += cost;
+    } else {
+      // chatHistory disabled or missing from prompt_order: no history in the prompt.
+      trimmedCount = processedHistory.length;
+    }
+
+    final keptHistory = seenHistory ? keptNewestFirst.reversed.toList() : <ChatMessageInput>[];
+    if (seenHistory) {
+      // In-chat depth injections land inside the kept history at their depth.
+      for (final (depth, msg) in depthInjections) {
+        keptHistory.insert(max(0, keptHistory.length - depth), msg);
+      }
+    } else {
+      // Without chat history, in-chat injections fall to the bottom of the prompt.
+      postHistory.addAll(depthInjections.map((t) => t.$2));
     }
 
     final finalMessages = <ChatMessageInput>[
       ...preHistory,
-      ...keptHistory.reversed,
+      ...keptHistory,
       ...postHistory,
     ];
 

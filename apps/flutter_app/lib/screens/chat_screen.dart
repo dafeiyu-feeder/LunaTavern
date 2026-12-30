@@ -11,6 +11,7 @@ import '../theme/glass_widgets.dart';
 import '../theme/luna_theme.dart';
 import '../widgets/chat/chat_drawers.dart';
 import '../widgets/chat/message_bubble.dart';
+import '../widgets/profile/presets_screen.dart';
 
 /// Flagship MaoBox / Xingye full-screen portrait immersive chat screen.
 class ChatScreen extends StatefulWidget {
@@ -837,16 +838,24 @@ class _ChatScreenState extends State<ChatScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Plugin Quick-Action Strip (Reply Inspiration, Story Memory, Custom Plugins)
-            if (allQuickSlots.isNotEmpty)
-              SizedBox(
-                height: 34,
+            SizedBox(
+                height: 36,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  itemCount: allQuickSlots.length,
+                  itemCount: allQuickSlots.length + 1,
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (_, idx) {
-                    final slot = allQuickSlots[idx];
+                    if (idx == 0) {
+                      return ActionChip(
+                        avatar: Icon(Icons.tune_rounded, color: charAccent, size: 16),
+                        label: const Text('预设', style: TextStyle(color: Colors.white, fontSize: 12)),
+                        backgroundColor: Colors.black.withValues(alpha: 0.44),
+                        onPressed: state.isStreaming || state.activeSession == null
+                            ? null
+                            : () => showChatPresets(context, draftText: _inputController.text),
+                      );
+                    }
+                    final slot = allQuickSlots[idx - 1];
                     final isInsp = slot.pluginId == 'luna.reply-inspiration';
                     final isMem = slot.pluginId == 'luna.story-memory';
                     final memCount = isMem ? state.memoriesForCharacter(char.id).where((m) => m.enabled).length : 0;
@@ -899,7 +908,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   },
                 ),
               ),
-            if (allQuickSlots.isNotEmpty) const SizedBox(height: 8),
+            const SizedBox(height: 8),
 
             // Frosted Glass Input Field + Send / Stop Button
             ClipRRect(

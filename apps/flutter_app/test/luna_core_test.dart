@@ -339,7 +339,7 @@ void main() {
 
   group('RustBridge Live Native FFI (libluna_core.so)', () {
     test('loads real libluna_core.so and executes all FFI pipelines end-to-end', () {
-      const hostSoPath = '../../crates/target/release/libluna_core.so';
+      final hostSoPath = '../../crates/target/release/libluna_core.${Platform.isMacOS ? 'dylib' : 'so'}';
       if (!File(hostSoPath).existsSync()) {
         return; // Skip gracefully if host .so is absent
       }
@@ -388,7 +388,8 @@ void main() {
         ],
         worldBooks: [kSeedWorldBooks.first],
       );
-      expect(built.messages, isNotEmpty);
+      expect(built.messages.first.identifier, 'main');
+      expect(built.messages.where((m) => m.identifier == 'chatHistory').single.content, '请问霜华剑在哪里？');
       expect(built.estimatedTokens, greaterThan(0));
     });
   });

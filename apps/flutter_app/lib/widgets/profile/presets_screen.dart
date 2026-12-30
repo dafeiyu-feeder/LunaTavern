@@ -9,46 +9,262 @@ import 'package:uuid/uuid.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import 'luna_glass_ui.dart';
+import 'preset_editor.dart';
+import 'preset_preview.dart';
 
-/// Chat Completion Preset Center with SillyTavern JSON import/export,
-/// sampling sliders, and interactive prompt order editor.
+Future<void> _edit(
+  BuildContext context,
+  ChatCompletionPreset preset, {
+  bool isNew = false,
+  bool fromChat = false,
+  String draftText = '',
+}) {
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => PresetEditorScreen(
+        preset: preset,
+        isNew: isNew,
+        fromChat: fromChat,
+        draftText: draftText,
+      ),
+    ),
+  );
+}
+
+/// The first row follows future changes to the default, even when the same
+/// preset is also available as an explicit selection below it.
+Future<void> showChatPresets(
+  BuildContext context, {
+  required String draftText,
+}) async {
+  final state = context.read<AppState>();
+  final current = state.activePreset;
+  final pinned = state.activeSession?.presetId == current.id;
+  final presets = state.presets;
+  final action = await showModalBottomSheet<({String? id, String action})>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    backgroundColor: state.activeTheme.bgSurface,
+    builder: (sheet) => SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(sheet).height * .72,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: const Text('聊天预设'),
+              subtitle: Text(
+                current.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: Wrap(
+                children: [
+                  IconButton(
+                    tooltip: '预览提示词',
+                    icon: const Icon(Icons.visibility_outlined),
+                    onPressed: () =>
+                        Navigator.pop(sheet, (id: null, action: 'preview')),
+                  ),
+                  IconButton(
+                    tooltip: '编辑预设',
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () =>
+                        Navigator.pop(sheet, (id: null, action: 'edit')),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Flexible(
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: presets.length + 1,
+                itemBuilder: (_, index) {
+                  final preset = index == 0 ? null : presets[index - 1];
+                  final selected = preset == null
+                      ? !pinned
+                      : pinned && preset.id == current.id;
+                  return ListTile(
+                    selected: selected,
+                    leading: Icon(
+                      selected
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_off,
+                    ),
+                    title: Text(preset?.name ?? '跟随全局默认'),
+                    subtitle: preset == null
+                        ? Text(state.globalPreset.name)
+                        : null,
+                    onTap: () => Navigator.pop(sheet, (
+                      id: preset?.id,
+                      action: 'select',
+                    )),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (!context.mounted || action == null) return;
+  switch (action.action) {
+    case 'edit':
+      await _edit(context, current, fromChat: true, draftText: draftText);
+    case 'preview':
+      await showPresetPreview(
+        context,
+        current,
+        draftText: draftText,
+        allowJump: false,
+      );
+    case 'select':
+      try {
+        await state.setSessionPreset(action.id);
+        if (context.mounted) {
+          showLunaSnack(context, '聊天预设：${state.activePreset.name}');
+        }
+      } on FileSystemException {
+        if (context.mounted) showLunaSnack(context, '无法保存聊天预设', isError: true);
+      }
+  }
+}
+
+enum _Action { activate, copy, export, delete }
+
 class PresetsScreen extends StatelessWidget {
   const PresetsScreen({super.key});
 
-  Future<void> _importPreset(BuildContext context) async {
+  ChatCompletionPreset _copy(ChatCompletionPreset source, String name) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return source.copyWith(
+      id: 'preset_${const Uuid().v4()}',
+      name: name,
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
+  Future<void> _import(BuildContext context) async {
     try {
-      final res = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: const ['json'],
         withData: true,
       );
-      if (res == null || res.files.isEmpty) return;
-      final file = res.files.first;
-      final bytes = file.bytes ?? (file.path != null ? await File(file.path!).readAsBytes() : null);
-      if (bytes == null || bytes.isEmpty) return;
-
-      final rawJson = utf8.decode(bytes, allowMalformed: true);
-      final nameHint = file.name.replaceAll(RegExp(r'\.json$', caseSensitive: false), '');
+      if (result == null) return;
+      final file = result.files.single;
+      final bytes =
+          file.bytes ??
+          (file.path == null ? null : await File(file.path!).readAsBytes());
+      if (bytes == null || bytes.isEmpty) throw const FormatException();
       if (!context.mounted) return;
-      final preset = await context.read<AppState>().importPresetJson(rawJson, name: nameHint);
+      final preset = await context.read<AppState>().importPresetJson(
+        utf8.decode(bytes),
+        name: file.name.replaceFirst(
+          RegExp(r'\.json$', caseSensitive: false),
+          '',
+        ),
+      );
+      if (context.mounted) showLunaSnack(context, '已导入「${preset.name}」');
+    } on FormatException {
       if (context.mounted) {
-        showLunaSnack(context, '已导入并启用预设「${preset.name}」');
+        showLunaSnack(context, '请选择有效的对话预设 JSON 文件', isError: true);
       }
-    } catch (e) {
-      if (context.mounted) showLunaSnack(context, '导入预设失败: $e', isError: true);
+    } on Exception {
+      if (context.mounted) showLunaSnack(context, '导入预设失败', isError: true);
     }
   }
 
-  Future<void> _duplicatePreset(BuildContext context, ChatCompletionPreset source) async {
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final copy = source.copyWith(
-      id: 'preset_${const Uuid().v4()}',
-      name: '${source.name} (副本)',
-      createdAt: now,
-      updatedAt: now,
+  Future<void> _delete(
+    BuildContext context,
+    ChatCompletionPreset preset,
+  ) async {
+    final state = context.read<AppState>();
+    final isDefault = preset.id == state.globalPreset.id;
+    final count = state.presetUsageCount(preset.id);
+    String? replacement;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
+          title: const Text('删除预设？'),
+          scrollable: true,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('「${preset.name}」将永久删除。'),
+              if (count > 0) Text('$count 个聊天将跟随全局默认。'),
+              if (isDefault)
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: '新的默认预设'),
+                  items: [
+                    for (final item in state.presets)
+                      if (item.id != preset.id)
+                        DropdownMenuItem(
+                          value: item.id,
+                          child: Text(
+                            item.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                  ],
+                  onChanged: (id) => update(() => replacement = id),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: isDefault && replacement == null
+                  ? null
+                  : () => Navigator.pop(dialog, true),
+              child: const Text('删除'),
+            ),
+          ],
+        ),
+      ),
     );
-    await context.read<AppState>().savePreset(copy);
-    if (context.mounted) showLunaSnack(context, '已复制预设「${copy.name}」');
+    if (confirmed == true) {
+      await state.deletePreset(preset.id, replacementId: replacement);
+    }
+  }
+
+  Future<void> _perform(
+    BuildContext context,
+    _Action action,
+    ChatCompletionPreset preset,
+  ) async {
+    final state = context.read<AppState>();
+    try {
+      switch (action) {
+        case _Action.activate:
+          await state.setActivePreset(preset.id);
+        case _Action.copy:
+          await state.savePreset(_copy(preset, '${preset.name} (副本)'));
+        case _Action.export:
+          await shareTextAsFile(
+            filename: '${preset.name}.json',
+            content: state.exportPresetJson(preset),
+            mimeType: 'application/json',
+          );
+        case _Action.delete:
+          await _delete(context, preset);
+      }
+    } on Exception {
+      if (context.mounted) showLunaSnack(context, '预设操作失败', isError: true);
+    }
   }
 
   @override
@@ -56,596 +272,111 @@ class PresetsScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final theme = state.activeTheme;
     final presets = state.presets;
-    final activeId = state.activePreset.id;
-
+    final defaultId = state.globalPreset.id;
     return LunaAmbientScaffold(
       themePack: theme,
       appBar: AppBar(
-        title: Text(
-          'Chat Completion 预设',
-          style: TextStyle(fontWeight: FontWeight.w800, color: theme.textPrimary),
-        ),
+        title: const Text('对话预设'),
         actions: [
           IconButton(
             tooltip: '导入酒馆预设 JSON',
-            onPressed: () => _importPreset(context),
-            icon: Icon(Icons.upload_file_rounded, color: theme.accentSecondary),
-          ),
-          IconButton(
-            tooltip: '复制当前预设新建',
-            onPressed: () => _duplicatePreset(context, state.activePreset),
-            icon: Icon(Icons.add_circle_outline_rounded, color: theme.accent),
+            icon: const Icon(Icons.upload_file_rounded),
+            onPressed: () => _import(context),
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _importPreset(context),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: theme.accentSecondary,
-                    side: BorderSide(color: theme.accentSecondary.withValues(alpha: 0.45)),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                  icon: const Icon(Icons.file_upload_outlined, size: 18),
-                  label: const Text('导入酒馆预设 JSON'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () => _duplicatePreset(context, state.activePreset),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.accent,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                  icon: const Icon(Icons.copy_all_rounded, size: 18),
-                  label: const Text('基于当前新建'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          LunaSectionHeader(
-            title: '预设列表 (${presets.length})',
-            subtitle: '点击切换启用，点击编辑按钮调节采样参数与 Prompt 顺序',
+      floatingActionButton: FloatingActionButton.extended(
+        icon: const Icon(Icons.add),
+        label: const Text('新建预设'),
+        onPressed: () =>
+            _edit(context, _copy(defaultChatPreset, '新预设'), isNew: true),
+      ),
+      body: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+        itemCount: presets.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (_, index) {
+          final preset = presets[index];
+          final active = preset.id == defaultId;
+          final enabled = preset.promptOrder.where((o) => o.enabled).length;
+          return LunaGlassCard(
             themePack: theme,
-          ),
-          const SizedBox(height: 10),
-          ...presets.map((p) {
-            final isActive = p.id == activeId;
-            return LunaGlassCard(
-              themePack: theme,
-              margin: const EdgeInsets.only(bottom: 12),
-              borderColor: isActive ? theme.accent.withValues(alpha: 0.72) : null,
-              onTap: () async {
-                await state.setActivePreset(p.id);
-                if (context.mounted) showLunaSnack(context, '已启用预设「${p.name}」');
-              },
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                p.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: theme.textPrimary,
-                                ),
-                              ),
-                            ),
-                            if (isActive) ...[
-                              const SizedBox(width: 8),
-                              LunaBadge(
-                                label: '当前启用',
-                                color: theme.accent,
-                                icon: Icons.check_circle_rounded,
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: '导出预设 JSON',
-                        onPressed: () async {
-                          final raw = state.exportPresetJson(p);
-                          await shareTextAsFile(
-                            filename: '${p.name}_preset.json',
-                            content: raw,
-                            mimeType: 'application/json',
-                          );
-                        },
-                        icon: Icon(Icons.share_outlined, color: theme.accentSecondary, size: 19),
-                      ),
-                      IconButton(
-                        tooltip: '调参 & Prompt 编排',
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => _PresetEditorScreen(preset: p),
-                            ),
-                          );
-                        },
-                        icon: Icon(Icons.tune_rounded, color: theme.accent, size: 20),
-                      ),
-                      if (presets.length > 1)
-                        IconButton(
-                          tooltip: '删除',
-                          onPressed: () async {
-                            await state.deletePreset(p.id);
-                            if (context.mounted) showLunaSnack(context, '已删除预设「${p.name}」');
-                          },
-                          icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFEF4444), size: 19),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      LunaBadge(label: 'Temp ${p.temperature.toStringAsFixed(2)}', color: theme.accent),
-                      LunaBadge(label: 'TopP ${p.topP.toStringAsFixed(2)}', color: theme.accentSecondary),
-                      LunaBadge(label: 'MaxTok ${p.maxTokens}', color: const Color(0xFF10B981)),
-                      LunaBadge(label: 'Ctx ${p.maxContext}', color: const Color(0xFFF59E0B)),
-                      LunaBadge(label: '${p.promptOrder.where((e) => e.enabled).length}/${p.promptOrder.length} Prompt', color: const Color(0xFFEC4899)),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-}
-
-class _PresetEditorScreen extends StatefulWidget {
-  final ChatCompletionPreset preset;
-
-  const _PresetEditorScreen({required this.preset});
-
-  @override
-  State<_PresetEditorScreen> createState() => _PresetEditorScreenState();
-}
-
-class _PresetEditorScreenState extends State<_PresetEditorScreen> {
-  late final TextEditingController _nameCtrl;
-  late double _temperature;
-  late double _topP;
-  late int _maxTokens;
-  late int _maxContext;
-  late double _frequencyPenalty;
-  late double _presencePenalty;
-  late bool _stream;
-  late List<PromptItem> _prompts;
-  late List<PromptOrderEntry> _order;
-
-  @override
-  void initState() {
-    super.initState();
-    final p = widget.preset;
-    _nameCtrl = TextEditingController(text: p.name);
-    _temperature = p.temperature.clamp(0.0, 2.0);
-    _topP = p.topP.clamp(0.0, 1.0);
-    _maxTokens = p.maxTokens.clamp(128, 8192);
-    _maxContext = p.maxContext.clamp(2048, 131072);
-    _frequencyPenalty = p.frequencyPenalty.clamp(-2.0, 2.0);
-    _presencePenalty = p.presencePenalty.clamp(-2.0, 2.0);
-    _stream = p.stream;
-    _prompts = List<PromptItem>.from(p.prompts);
-    _order = List<PromptOrderEntry>.from(p.promptOrder);
-  }
-
-  @override
-  void dispose() {
-    _nameCtrl.dispose();
-    super.dispose();
-  }
-
-  PromptItem? _findPrompt(String identifier) {
-    for (final p in _prompts) {
-      if (p.identifier == identifier) return p;
-    }
-    return null;
-  }
-
-  void _moveOrder(int index, int delta) {
-    final next = index + delta;
-    if (next < 0 || next >= _order.length) return;
-    setState(() {
-      final item = _order.removeAt(index);
-      _order.insert(next, item);
-    });
-  }
-
-  Future<void> _editPromptItem(PromptItem item, {bool isNew = false}) async {
-    final theme = context.read<AppState>().activeTheme;
-    final titleCtrl = TextEditingController(text: item.name);
-    final contentCtrl = TextEditingController(text: item.content);
-    var role = item.role;
-
-    final updated = await showDialog<PromptItem>(
-      context: context,
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setDialogState) {
-            return AlertDialog(
-              backgroundColor: theme.bgSurface,
-              title: Text(
-                isNew ? '新增 Prompt 块' : '编辑 Prompt 块',
-                style: TextStyle(color: theme.textPrimary, fontWeight: FontWeight.w700),
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+            borderColor: active ? theme.accent : null,
+            padding: const EdgeInsets.fromLTRB(16, 10, 4, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    TextField(
-                      controller: titleCtrl,
-                      style: TextStyle(color: theme.textPrimary),
-                      decoration: lunaInputDecoration(theme, labelText: '名称'),
-                    ),
-                    const SizedBox(height: 10),
-                    DropdownButtonFormField<String>(
-                      initialValue: role,
-                      dropdownColor: theme.bgSurface,
-                      style: TextStyle(color: theme.textPrimary, fontSize: 13),
-                      decoration: lunaInputDecoration(theme, labelText: 'Role', dense: true),
-                      items: const [
-                        DropdownMenuItem(value: 'system', child: Text('system')),
-                        DropdownMenuItem(value: 'user', child: Text('user')),
-                        DropdownMenuItem(value: 'assistant', child: Text('assistant')),
-                      ],
-                      onChanged: (v) => setDialogState(() => role = v ?? 'system'),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: contentCtrl,
-                      maxLines: 6,
-                      minLines: 3,
-                      style: TextStyle(color: theme.textPrimary, fontSize: 13),
-                      decoration: lunaInputDecoration(
-                        theme,
-                        labelText: '提示词内容 (支持 {{char}} / {{user}})',
+                    Expanded(
+                      child: Text(
+                        preset.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 17,
+                          color: theme.textPrimary,
+                        ),
                       ),
+                    ),
+                    PopupMenuButton<_Action>(
+                      tooltip: '预设操作',
+                      onSelected: (action) => _perform(context, action, preset),
+                      itemBuilder: (_) => [
+                        if (!active)
+                          const PopupMenuItem(
+                            value: _Action.activate,
+                            child: Text('设为全局默认'),
+                          ),
+                        const PopupMenuItem(
+                          value: _Action.copy,
+                          child: Text('复制'),
+                        ),
+                        const PopupMenuItem(
+                          value: _Action.export,
+                          child: Text('导出 JSON'),
+                        ),
+                        if (presets.length > 1)
+                          const PopupMenuItem(
+                            value: _Action.delete,
+                            child: Text('删除'),
+                          ),
+                      ],
                     ),
                   ],
                 ),
-              ),
-              actions: [
-                TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('取消')),
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.of(ctx).pop(item.copyWith(
-                      name: titleCtrl.text.trim().isEmpty ? item.name : titleCtrl.text.trim(),
-                      role: role,
-                      content: contentCtrl.text,
-                    ));
-                  },
-                  child: const Text('确定'),
+                Text(
+                  '已启用 $enabled / ${preset.promptOrder.length} 块 · 上下文 ${preset.maxContext}',
+                  style: TextStyle(color: theme.textSecondary, fontSize: 13),
                 ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    titleCtrl.dispose();
-    contentCtrl.dispose();
-
-    if (updated != null && mounted) {
-      setState(() {
-        final idx = _prompts.indexWhere((p) => p.identifier == updated.identifier);
-        if (idx >= 0) {
-          _prompts[idx] = updated;
-        } else {
-          _prompts.add(updated);
-          _order.add(PromptOrderEntry(identifier: updated.identifier, enabled: true));
-        }
-      });
-    }
-  }
-
-  Future<void> _save() async {
-    final updated = widget.preset.copyWith(
-      name: _nameCtrl.text.trim().isEmpty ? widget.preset.name : _nameCtrl.text.trim(),
-      temperature: _temperature,
-      topP: _topP,
-      maxTokens: _maxTokens,
-      maxContext: _maxContext,
-      frequencyPenalty: _frequencyPenalty,
-      presencePenalty: _presencePenalty,
-      stream: _stream,
-      prompts: _prompts,
-      promptOrder: _order,
-      updatedAt: DateTime.now().millisecondsSinceEpoch,
-    );
-    await context.read<AppState>().savePreset(updated);
-    if (!mounted) return;
-    showLunaSnack(context, '已保存预设「${updated.name}」');
-    Navigator.of(context).pop();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.watch<AppState>().activeTheme;
-
-    return LunaAmbientScaffold(
-      themePack: theme,
-      appBar: AppBar(
-        title: Text('预设参数与 Prompt 编排', style: TextStyle(fontWeight: FontWeight.w800, color: theme.textPrimary)),
-        actions: [
-          TextButton(
-            onPressed: _save,
-            child: Text('保存', style: TextStyle(color: theme.accent, fontWeight: FontWeight.w700)),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 60),
-        children: [
-          LunaSectionHeader(title: '采样参数 (Sampling)', themePack: theme),
-          const SizedBox(height: 10),
-          LunaGlassCard(
-            themePack: theme,
-            child: Column(
-              children: [
-                TextField(
-                  controller: _nameCtrl,
-                  style: TextStyle(color: theme.textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
-                  decoration: lunaInputDecoration(theme, labelText: '预设名称'),
-                ),
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('流式输出 (Streaming SSE)', style: TextStyle(color: theme.textPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
-                  value: _stream,
-                  activeThumbColor: theme.accent,
-                  onChanged: (v) => setState(() => _stream = v),
-                ),
-                _ParamSlider(
-                  label: 'Temperature (随机度)',
-                  valueText: _temperature.toStringAsFixed(2),
-                  value: _temperature,
-                  min: 0.0,
-                  max: 2.0,
-                  divisions: 40,
-                  themePack: theme,
-                  onChanged: (v) => setState(() => _temperature = v),
-                ),
-                _ParamSlider(
-                  label: 'Top P (核采样)',
-                  valueText: _topP.toStringAsFixed(2),
-                  value: _topP,
-                  min: 0.05,
-                  max: 1.0,
-                  divisions: 19,
-                  themePack: theme,
-                  onChanged: (v) => setState(() => _topP = v),
-                ),
-                _ParamSlider(
-                  label: 'Max Tokens (单轮最大输出)',
-                  valueText: '$_maxTokens',
-                  value: _maxTokens.toDouble(),
-                  min: 128,
-                  max: 8192,
-                  divisions: 63,
-                  themePack: theme,
-                  onChanged: (v) => setState(() => _maxTokens = (v / 64).round() * 64),
-                ),
-                _ParamSlider(
-                  label: 'Max Context (上下文窗口)',
-                  valueText: '$_maxContext',
-                  value: _maxContext.toDouble(),
-                  min: 2048,
-                  max: 131072,
-                  divisions: 63,
-                  themePack: theme,
-                  onChanged: (v) => setState(() => _maxContext = (v / 1024).round() * 1024),
-                ),
-                _ParamSlider(
-                  label: 'Frequency Penalty (频率惩罚)',
-                  valueText: _frequencyPenalty.toStringAsFixed(2),
-                  value: _frequencyPenalty,
-                  min: -2.0,
-                  max: 2.0,
-                  divisions: 40,
-                  themePack: theme,
-                  onChanged: (v) => setState(() => _frequencyPenalty = v),
-                ),
-                _ParamSlider(
-                  label: 'Presence Penalty (存在惩罚)',
-                  valueText: _presencePenalty.toStringAsFixed(2),
-                  value: _presencePenalty,
-                  min: -2.0,
-                  max: 2.0,
-                  divisions: 40,
-                  themePack: theme,
-                  onChanged: (v) => setState(() => _presencePenalty = v),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          LunaSectionHeader(
-            title: 'Prompt 编排顺序 (${_order.length})',
-            subtitle: '开关启用状态、调整注入先后或编辑自定义提示词',
-            themePack: theme,
-            trailing: TextButton.icon(
-              onPressed: () => _editPromptItem(
-                PromptItem(
-                  identifier: 'custom_${const Uuid().v4().substring(0, 8)}',
-                  name: '自定义指令块',
-                  role: 'system',
-                  content: '',
-                ),
-                isNew: true,
-              ),
-              icon: Icon(Icons.add_rounded, size: 16, color: theme.accent),
-              label: Text('新增块', style: TextStyle(color: theme.accent, fontSize: 12)),
-            ),
-          ),
-          const SizedBox(height: 10),
-          ...List.generate(_order.length, (i) {
-            final entry = _order[i];
-            final item = _findPrompt(entry.identifier);
-            final isMarker = item?.marker == true;
-            return LunaGlassCard(
-              themePack: theme,
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              child: Row(
-                children: [
-                  Column(
-                    children: [
-                      InkWell(
-                        onTap: i > 0 ? () => _moveOrder(i, -1) : null,
-                        child: Icon(
-                          Icons.keyboard_arrow_up_rounded,
-                          size: 20,
-                          color: i > 0 ? theme.textPrimary : theme.textSecondary.withValues(alpha: 0.25),
+                Row(
+                  children: [
+                    if (active)
+                      Flexible(
+                        child: LunaBadge(
+                          label: '全局默认',
+                          color: theme.accent,
+                          icon: Icons.check,
                         ),
                       ),
-                      InkWell(
-                        onTap: i < _order.length - 1 ? () => _moveOrder(i, 1) : null,
-                        child: Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          size: 20,
-                          color: i < _order.length - 1
-                              ? theme.textPrimary
-                              : theme.textSecondary.withValues(alpha: 0.25),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: InkWell(
-                      onTap: (item != null && !isMarker) ? () => _editPromptItem(item) : null,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  item?.name ?? entry.identifier,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    color: entry.enabled ? theme.textPrimary : theme.textSecondary,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              LunaBadge(
-                                label: isMarker ? '插槽' : (item?.role ?? 'system'),
-                                color: isMarker ? theme.accentSecondary : theme.accent,
-                                fontSize: 10,
-                              ),
-                            ],
-                          ),
-                          if (!isMarker && (item?.content ?? '').isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 3),
-                              child: Text(
-                                item!.content,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 11, color: theme.textSecondary),
-                              ),
-                            ),
-                        ],
-                      ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () =>
+                          showPresetPreview(context, preset, allowJump: false),
+                      child: const Text('预览'),
                     ),
-                  ),
-                  Switch(
-                    value: entry.enabled,
-                    activeThumbColor: theme.accent,
-                    onChanged: (v) {
-                      setState(() => _order[i] = entry.copyWith(enabled: v));
-                    },
-                  ),
-                ],
-              ),
-            );
-          }),
-          const SizedBox(height: 18),
-          LunaGradientButton(
-            label: '保存预设修改',
-            icon: Icons.save_rounded,
-            themePack: theme,
-            onPressed: _save,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ParamSlider extends StatelessWidget {
-  final String label;
-  final String valueText;
-  final double value;
-  final double min;
-  final double max;
-  final int divisions;
-  final ThemePack themePack;
-  final ValueChanged<double> onChanged;
-
-  const _ParamSlider({
-    required this.label,
-    required this.valueText,
-    required this.value,
-    required this.min,
-    required this.max,
-    required this.divisions,
-    required this.themePack,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Row(
-          children: [
-            Text(label, style: TextStyle(fontSize: 12, color: themePack.textSecondary)),
-            const Spacer(),
-            Text(
-              valueText,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: themePack.accent),
+                    TextButton(
+                      onPressed: () => _edit(context, preset),
+                      child: const Text('编辑'),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
-        Slider(
-          value: value.clamp(min, max),
-          min: min,
-          max: max,
-          divisions: divisions,
-          activeColor: themePack.accent,
-          onChanged: onChanged,
-        ),
-      ],
+          );
+        },
+      ),
     );
   }
 }

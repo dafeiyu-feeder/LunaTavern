@@ -244,18 +244,25 @@ class AppState extends ChangeNotifier {
 
   List<ChatMessage> get activeMessages => List.unmodifiable(_activeMessages);
 
-  ChatCompletionPreset get activePreset {
-    final targetId = activeSession?.presetId ?? _activePresetId;
-    if (targetId != null) {
-      for (final p in _presets) {
-        if (p.id == targetId) return p;
-      }
-    }
-    return _presets.isNotEmpty ? _presets.first : defaultChatPreset;
+  ChatCompletionPreset? _presetById(String? id) =>
+      id == null ? null : _presets.where((p) => p.id == id).firstOrNull;
+
+  ChatCompletionPreset get globalPreset =>
+      _presetById(_activePresetId) ?? _presets.firstOrNull ?? defaultChatPreset;
+
+  ChatCompletionPreset get activePreset =>
+      _presetById(activeSession?.presetId) ?? globalPreset;
+
+  int presetUsageCount(String id) {
+    final fallback = globalPreset.id;
+    final ids = _presets.map((p) => p.id).toSet();
+    return _sessions.where((s) => (ids.contains(s.presetId) ? s.presetId : fallback) == id).length;
   }
 
-  Persona get activePersona {
-    final targetId = activeSession?.personaId ?? _activePersonaId;
+  Persona get activePersona => _personaFor(activeSession);
+
+  Persona _personaFor(ChatSession? session) {
+    final targetId = session?.personaId ?? _activePersonaId;
     if (targetId != null) {
       for (final p in _personas) {
         if (p.id == targetId) return p;
@@ -351,6 +358,15 @@ class AppState extends ChangeNotifier {
     _characters = await repository.listCharacters();
     _worldBooks = await repository.listWorldBooks();
     _presets = await repository.listPresets();
+    if (_presets.isEmpty) {
+      await repository.savePreset(defaultChatPreset);
+      _presets = [defaultChatPreset];
+    }
+    if (_presetById(_activePresetId) == null) {
+      _activePresetId = _presets.first.id;
+      _settings['activePresetId'] = _activePresetId;
+      await repository.saveSettings(_settings);
+    }
     _personas = await repository.listPersonas();
     _sessions = await repository.listSessions();
     _memories = await repository.listMemories();
@@ -483,7 +499,6 @@ class AppState extends ChangeNotifier {
       id: sessionId,
       characterId: char.id,
       personaId: activePersona.id,
-      presetId: activePreset.id,
       title: title ?? '${char.name} · 新篇章',
       worldBookIds: List<String>.from(char.worldBookIds),
       createdAt: now,
@@ -559,28 +574,7 @@ class AppState extends ChangeNotifier {
     _lastError = null;
     _replySuggestions = [];
 
-    // Run onBeforeSend plugin hooks
-    final hookPayload = await pluginManager.runBeforeSend(MessageHookPayload(
-      role: 'user',
-      text: text,
-      character: char,
-      sessionId: session.id,
-      depth: 0,
-      macroContext: _buildMacroContext(char),
-      regexScripts: _regexScripts,
-    ));
-
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final userMsg = ChatMessage(
-      id: 'msg_${_uuid.v4()}',
-      sessionId: session.id,
-      role: 'user',
-      content: hookPayload.text,
-      swipes: [hookPayload.text],
-      swipeId: 0,
-      parentMessageId: _activeMessages.isNotEmpty ? _activeMessages.last.id : null,
-      timestamp: now,
-    );
+    final userMsg = await _prepareInput(char, session, _activeMessages, text);
 
     pluginManager.events.emit(LunaEvents.messageSending, {'sessionId': session.id, 'text': userMsg.content});
     _activeMessages = [..._activeMessages, userMsg];
@@ -722,6 +716,91 @@ class AppState extends ChangeNotifier {
     return branched;
   }
 
+  Future<ChatMessage> _prepareInput(
+    LunaCharacter char, ChatSession session, List<ChatMessage> history, String text,
+  ) async {
+    final payload = await pluginManager.runBeforeSend(MessageHookPayload(
+      role: 'user',
+      text: text,
+      character: char,
+      sessionId: session.id,
+      depth: 0,
+      macroContext: _buildMacroContext(char, history: history, persona: _personaFor(session)),
+      regexScripts: _regexScripts,
+    ));
+    return ChatMessage(
+      id: 'msg_${_uuid.v4()}',
+      sessionId: session.id,
+      role: 'user',
+      content: payload.text,
+      swipes: [payload.text],
+      parentMessageId: history.lastOrNull?.id,
+      timestamp: DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
+  /// Builds a draft against a snapshot without selecting the chat or sending it.
+  Future<PromptBuildResult> previewPreset(
+    ChatCompletionPreset preset,
+    ChatSession session, {
+    String draftText = '',
+  }) async {
+    final char = _characters.firstWhere((c) => c.id == session.characterId);
+    final history = session.id == _activeSessionId
+        ? List<ChatMessage>.of(_activeMessages)
+        : await repository.loadMessages(session.id);
+    if (draftText.trim().isNotEmpty) {
+      history.add(await _prepareInput(char, session, history, draftText.trim()));
+    }
+    return _assemblePrompt(char, session, preset, history);
+  }
+
+  Future<PromptBuildResult> _assemblePrompt(
+    LunaCharacter char, ChatSession session, ChatCompletionPreset preset, List<ChatMessage> history,
+  ) async {
+    final linked = {...char.worldBookIds, ...session.worldBookIds};
+    final persona = _personaFor(session);
+    final before = BeforePromptBuildContext(
+      character: char,
+      persona: persona,
+      preset: preset,
+      messages: history,
+      worldBooks: _worldBooks.where((b) => linked.contains(b.id)).toList(),
+      storyMemories: memoriesForCharacter(char.id),
+      regexScripts: List.of(_regexScripts),
+      customMacros: pluginManager.resolveCustomMacros(
+        _buildMacroContext(char, history: history, persona: persona),
+      ),
+      extraInjections: [],
+    );
+    await pluginManager.runBeforePromptBuild(before);
+    final built = rustBridge.buildPrompt(
+      character: char,
+      persona: persona,
+      preset: preset,
+      messages: before.messages,
+      worldBooks: before.worldBooks,
+      storyMemories: before.storyMemories,
+      regexScripts: before.regexScripts,
+      extraInjections: before.extraInjections.map((e) => e.toJson()).toList(),
+      customMacros: before.customMacros,
+    );
+    final after = AfterPromptBuildContext(
+      character: char,
+      persona: persona,
+      preset: preset,
+      promptMessages: built.messages,
+      estimatedTokens: built.estimatedTokens,
+    );
+    await pluginManager.runAfterPromptBuild(after);
+    return PromptBuildResult(
+      messages: after.promptMessages,
+      estimatedTokens: after.estimatedTokens,
+      trimmedHistoryCount: built.trimmedHistoryCount,
+      activatedWorldInfo: built.activatedWorldInfo,
+    );
+  }
+
   Future<void> _generateAssistantReply({
     required LunaCharacter char,
     required ChatSession session,
@@ -739,50 +818,9 @@ class AppState extends ChangeNotifier {
         ? _activeMessages.where((m) => m.id != appendSwipeToMessageId).toList()
         : List<ChatMessage>.from(_activeMessages);
 
-    final linkedBookIds = <String>{...char.worldBookIds, ...session.worldBookIds};
-    final activeBooks = _worldBooks.where((b) => linkedBookIds.contains(b.id)).toList();
-    final charMemories = memoriesForCharacter(char.id);
     final preset = activePreset;
-    final persona = activePersona;
+    final prompt = await _assemblePrompt(char, session, preset, historyForPrompt);
 
-    // 1. Run plugin beforePromptBuild hooks
-    final beforeCtx = BeforePromptBuildContext(
-      character: char,
-      persona: persona,
-      preset: preset,
-      messages: historyForPrompt,
-      worldBooks: List<WorldInfoBook>.from(activeBooks),
-      storyMemories: List<StoryMemoryEntry>.from(charMemories),
-      regexScripts: List<RegexScript>.from(_regexScripts),
-      customMacros: pluginManager.resolveCustomMacros(_buildMacroContext(char)),
-      extraInjections: <PromptInjectionItem>[],
-    );
-    await pluginManager.runBeforePromptBuild(beforeCtx);
-
-    // 2. Assemble prompt via RustBridge (Rust FFI on Android / Pure-Dart fallback)
-    final built = rustBridge.buildPrompt(
-      character: char,
-      persona: persona,
-      preset: preset,
-      messages: beforeCtx.messages,
-      worldBooks: beforeCtx.worldBooks,
-      storyMemories: beforeCtx.storyMemories,
-      regexScripts: beforeCtx.regexScripts,
-      extraInjections: beforeCtx.extraInjections.map((e) => e.toJson()).toList(),
-      customMacros: beforeCtx.customMacros,
-    );
-
-    // 3. Run plugin afterPromptBuild hooks
-    final afterCtx = AfterPromptBuildContext(
-      character: char,
-      persona: persona,
-      preset: preset,
-      promptMessages: List<ChatMessageInput>.from(built.messages),
-      estimatedTokens: built.estimatedTokens,
-    );
-    await pluginManager.runAfterPromptBuild(afterCtx);
-
-    // 4. Stream completion
     _isStreaming = true;
     _streamingContent = '';
     _streamingReasoning = '';
@@ -798,7 +836,7 @@ class AppState extends ChangeNotifier {
     try {
       await for (final chunk in llmProvider.streamChat(
         profile: profile,
-        messages: afterCtx.promptMessages,
+        messages: prompt.messages,
         preset: preset,
         cancelToken: cancelToken,
       )) {
@@ -832,7 +870,7 @@ class AppState extends ChangeNotifier {
       return;
     }
 
-    // 5. Run onAfterReceive plugin hooks (e.g. ReasoningFoldPlugin)
+    // Run onAfterReceive plugin hooks (e.g. ReasoningFoldPlugin)
     final received = await pluginManager.runAfterReceive(MessageHookPayload(
       role: 'assistant',
       text: contentBuf.toString(),
@@ -1190,8 +1228,18 @@ class AppState extends ChangeNotifier {
   String exportWorldInfoJson(WorldInfoBook book) => const JsonEncoder.withIndent('  ').convert(book.toSTJson());
 
   Future<void> setActivePreset(String id) async {
-    _activePresetId = id;
-    await _persistSettings();
+    if (_presetById(id) == null) throw ArgumentError.value(id, 'id');
+    await repository.saveSettings({..._settings, 'activePresetId': id});
+    _settings['activePresetId'] = _activePresetId = id;
+    notifyListeners();
+  }
+
+  Future<void> setSessionPreset(String? id) async {
+    final session = activeSession;
+    if (session == null) throw StateError('未选择聊天');
+    if (id != null && _presetById(id) == null) throw ArgumentError.value(id, 'id');
+    await repository.saveSession(session.copyWith(presetId: id, followDefault: id == null));
+    _sessions = await repository.listSessions();
     notifyListeners();
   }
 
@@ -1201,16 +1249,34 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> deletePreset(String id) async {
+  Future<void> deletePreset(String id, {String? replacementId}) async {
+    if (_presets.length <= 1) throw StateError('至少保留一份预设');
+    if (globalPreset.id == id) {
+      if (replacementId == null || replacementId == id) throw StateError('请选择新的默认预设');
+      await setActivePreset(replacementId);
+    }
+    if (_sessions.any((s) => s.presetId == id)) {
+      await repository.unpinPreset(id);
+      _sessions = await repository.listSessions();
+    }
     await repository.deletePreset(id);
     _presets = await repository.listPresets();
     notifyListeners();
   }
 
   Future<ChatCompletionPreset> importPresetJson(String rawJson, {String? name}) async {
-    final preset = rustBridge.importPresetJson(rawJson, name: name);
+    final source = rustBridge.importPresetJson(rawJson, name: name);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final base = source.name.trim().isEmpty ? '导入的预设' : source.name.trim();
+    final names = _presets.map((p) => p.name).toSet();
+    var unique = base;
+    for (var i = 2; names.contains(unique); i++) {
+      unique = '$base ($i)';
+    }
+    final preset = source.copyWith(
+      id: 'preset_${_uuid.v4()}', name: unique, createdAt: now, updatedAt: now,
+    );
     await savePreset(preset);
-    await setActivePreset(preset.id);
     return preset;
   }
 
@@ -1381,11 +1447,12 @@ class AppState extends ChangeNotifier {
   // Internal Helpers
   // =========================================================================
 
-  Map<String, dynamic> _buildMacroContext(LunaCharacter char) {
+  Map<String, dynamic> _buildMacroContext(LunaCharacter char, {List<ChatMessage>? history, Persona? persona}) {
+    persona ??= activePersona;
     String lastMsg = '';
     String lastUser = '';
     String lastChar = '';
-    for (final m in _activeMessages.reversed) {
+    for (final m in (history ?? _activeMessages).reversed) {
       final t = m.activeContent;
       if (lastMsg.isEmpty && t.isNotEmpty) lastMsg = t;
       if (m.role == 'user' && lastUser.isEmpty && t.isNotEmpty) lastUser = t;
@@ -1393,8 +1460,8 @@ class AppState extends ChangeNotifier {
     }
     return {
       'char': char.name,
-      'user': activePersona.name,
-      'persona': activePersona.description,
+      'user': persona.name,
+      'persona': persona.description,
       'description': char.description,
       'personality': char.personality,
       'scenario': char.scenario,

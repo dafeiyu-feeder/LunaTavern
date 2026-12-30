@@ -124,11 +124,15 @@ class LocalDataRepository implements DataRepository {
     if (!await f.exists()) return [];
     try {
       final raw = await f.readAsString();
-      if (raw.trim().isEmpty) return [];
       final decoded = jsonDecode(raw);
-      if (decoded is! List) return [];
+      if (decoded is! List) throw const FormatException('Expected a JSON array');
+      if (T == ChatCompletionPreset && decoded.any((item) => item is! Map)) {
+        throw const FormatException('预设列表中有无效条目');
+      }
       return decoded.whereType<Map>().map((m) => fromJson(Map<String, dynamic>.from(m))).toList();
     } catch (_) {
+      // Seeding an empty collection would overwrite a damaged preset library.
+      if (T == ChatCompletionPreset) rethrow;
       return [];
     }
   }
@@ -273,6 +277,18 @@ class LocalDataRepository implements DataRepository {
         : sessions.where((s) => s.characterId == characterId).toList();
     filtered.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     return filtered;
+  }
+
+  /// Remove all bindings in one atomic write, without rewriting chat messages.
+  Future<void> unpinPreset(String id) async {
+    final rows = jsonDecode(await _file('sessions.json').readAsString()) as List;
+    for (final row in rows.whereType<Map>()) {
+      if (row['presetId'] == id) {
+        row.remove('presetId');
+        row.remove('presetPinned');
+      }
+    }
+    await _writeJsonAtomic('sessions.json', rows);
   }
 
   @override

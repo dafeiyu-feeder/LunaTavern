@@ -70,7 +70,12 @@ class ChatMessageInput {
   final String role; // 'system' | 'user' | 'assistant'
   final String content;
 
-  const ChatMessageInput({required this.role, required this.content});
+  /// Source block this message was assembled from: a preset prompt identifier,
+  /// `chatHistory`, or a World Info prefix. Diagnostic provenance only;
+  /// [toJson] never sends it to the model.
+  final String? identifier;
+
+  const ChatMessageInput({required this.role, required this.content, this.identifier});
 
   Map<String, dynamic> toJson() => {'role': role, 'content': content};
 }

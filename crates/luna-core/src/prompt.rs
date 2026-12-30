@@ -947,23 +947,32 @@ pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
     let mut kept_history: Vec<PromptMessage> = Vec::new();
     let mut history_tokens = 0usize;
 
-    // Keep newest messages first within budget; always keep at least the newest message
-    for msg in processed_history.iter().rev() {
-        let msg_tokens = estimate_tokens(&msg.content) + 4;
-        if kept_history.is_empty() || history_tokens + msg_tokens <= history_budget {
-            kept_history.push(msg.clone());
-            history_tokens += msg_tokens;
-        } else {
-            break;
+    // Chat history is injected only when the preset enables a `chatHistory`
+    // order entry; disabling or removing it drops the history from the prompt.
+    if seen_chat_history {
+        // Keep newest messages first within budget; always keep at least the newest message
+        for msg in processed_history.iter().rev() {
+            let msg_tokens = estimate_tokens(&msg.content) + 4;
+            if kept_history.is_empty() || history_tokens + msg_tokens <= history_budget {
+                kept_history.push(msg.clone());
+                history_tokens += msg_tokens;
+            } else {
+                break;
+            }
         }
+        kept_history.reverse();
     }
-    kept_history.reverse();
 
     let trimmed_history_count = processed_history.len().saturating_sub(kept_history.len());
 
     // Apply in-chat depth injections onto kept_history
-    for (depth, msg) in depth_injections {
-        insert_at_depth(&mut kept_history, depth, msg);
+    if seen_chat_history {
+        for (depth, msg) in depth_injections {
+            insert_at_depth(&mut kept_history, depth, msg);
+        }
+    } else {
+        // Without chat history, in-chat injections fall to the bottom of the prompt.
+        after_history.extend(depth_injections.into_iter().map(|(_, m)| m));
     }
 
     let mut prompt_messages =

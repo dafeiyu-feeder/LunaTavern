@@ -125,10 +125,10 @@ class _ProfileCenterScreenState extends State<ProfileCenterScreen> {
       ),
       _HubEntry(
         title: 'Chat Completion 预设',
-        subtitle: '采样滑块 · Prompt 编排 · 酒馆 JSON',
+        subtitle: 'Prompt 编排 · 参数 · 预览',
         icon: Icons.tune_rounded,
         color: const Color(0xFF10B981),
-        badge: state.activePreset.name,
+        badge: state.globalPreset.name,
         onTap: () => _push(const PresetsScreen()),
       ),
       _HubEntry(

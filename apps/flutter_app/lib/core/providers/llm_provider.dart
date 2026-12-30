@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../../models/models.dart';
 import '../contracts/modes.dart';
+import 'preset_capabilities.dart';
 
 /// Native Dart HTTP/SSE LLM & Image Generation Provider (100% CORS-free on Android).
 class LlmProvider implements GenerationProvider {
@@ -103,21 +104,17 @@ class LlmProvider implements GenerationProvider {
       final endpoint = base.endsWith('/chat/completions') ? base : '$base/chat/completions';
       final uri = Uri.parse(endpoint);
 
+      final stream = presetStreamEnabled(preset);
       final body = <String, dynamic>{
         'model': profile.model,
         'messages': messages.map((m) => m.toJson()).toList(),
-        'stream': preset?.stream ?? true,
-        'temperature': preset?.temperature ?? 0.85,
-        'top_p': preset?.topP ?? 0.92,
-        'max_tokens': preset?.maxTokens ?? 1024,
-        if (preset != null && preset.frequencyPenalty != 0) 'frequency_penalty': preset.frequencyPenalty,
-        if (preset != null && preset.presencePenalty != 0) 'presence_penalty': preset.presencePenalty,
+        ...openAiCompatiblePresetFields(preset),
       };
 
       final request = http.Request('POST', uri);
       request.headers.addAll({
         'Content-Type': 'application/json',
-        'Accept': 'text/event-stream, application/json',
+        'Accept': stream ? 'text/event-stream, application/json' : 'application/json',
         if (profile.apiKey.trim().isNotEmpty) 'Authorization': 'Bearer ${profile.apiKey.trim()}',
         ...profile.customHeaders,
       });
@@ -134,21 +131,42 @@ class LlmProvider implements GenerationProvider {
       }
 
       final contentType = (response.headers['content-type'] ?? '').toLowerCase();
-      if (!contentType.contains('text/event-stream') && body['stream'] == false) {
+      if (!contentType.contains('text/event-stream')) {
         final raw = await response.stream.bytesToString();
-        final decoded = jsonDecode(raw);
-        if (decoded is Map) {
-          final choices = decoded['choices'];
-          if (choices is List && choices.isNotEmpty && choices.first is Map) {
-            final msg = choices.first['message'];
-            if (msg is Map) {
-              final reasoning = (msg['reasoning_content'] ?? msg['reasoning'] ?? '').toString();
-              final content = (msg['content'] ?? '').toString();
-              if (reasoning.isNotEmpty || content.isNotEmpty) {
-                yield StreamChunk(contentDelta: content, reasoningDelta: reasoning);
+        if (raw.trimLeft().startsWith('data:')) {
+          for (final rawLine in raw.split('\n')) {
+            final line = rawLine.trim();
+            if (!line.startsWith('data:')) continue;
+            final data = line.substring(5).trim();
+            if (data.isEmpty) continue;
+            if (data == '[DONE]') break;
+            try {
+              final decodedLine = jsonDecode(data);
+              if (decodedLine is Map) {
+                if (decodedLine['error'] != null) {
+                  yield StreamChunk(error: _extractErrorMessage(data), done: true);
+                  return;
+                }
+                final chunk = _openAiChunkFromJson(decodedLine);
+                if (chunk != null) yield chunk;
               }
-            }
+            } catch (_) {}
           }
+          yield const StreamChunk(done: true);
+          return;
+        }
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is Map) {
+            if (decoded['error'] != null) {
+              yield StreamChunk(error: _extractErrorMessage(raw), done: true);
+              return;
+            }
+            final chunk = _openAiChunkFromJson(decoded);
+            if (chunk != null) yield chunk;
+          }
+        } catch (_) {
+          // Ignore malformed non-SSE payloads and finish cleanly.
         }
         yield const StreamChunk(done: true);
         return;
@@ -167,18 +185,8 @@ class LlmProvider implements GenerationProvider {
             yield StreamChunk(error: _extractErrorMessage(dataLine), done: true);
             return;
           }
-          final choices = json['choices'];
-          if (choices is List && choices.isNotEmpty && choices.first is Map) {
-            final choice = choices.first as Map;
-            final delta = choice['delta'] ?? choice['message'];
-            if (delta is Map) {
-              final content = (delta['content'] ?? '').toString();
-              final reasoning = (delta['reasoning_content'] ?? delta['reasoning'] ?? '').toString();
-              if (content.isNotEmpty || reasoning.isNotEmpty) {
-                yield StreamChunk(contentDelta: content, reasoningDelta: reasoning);
-              }
-            }
-          }
+          final chunk = _openAiChunkFromJson(json);
+          if (chunk != null) yield chunk;
         } catch (_) {
           // Skip keepalive or malformed partial chunks cleanly.
         }
@@ -234,19 +242,22 @@ class LlmProvider implements GenerationProvider {
         convo.insert(0, {'role': 'user', 'content': '请继续演绎当前剧情。'});
       }
 
+      if (preset != null && preset.maxTokens < 1) {
+        yield const StreamChunk(error: 'Max Tokens 必须大于 0', done: true);
+        return;
+      }
+      final stream = presetStreamEnabled(preset);
       final body = <String, dynamic>{
         'model': profile.model,
-        'max_tokens': preset?.maxTokens ?? 1024,
-        'temperature': (preset?.temperature ?? 0.85).clamp(0.0, 1.0),
+        ...anthropicPresetFields(preset, model: profile.model),
         if (systemParts.isNotEmpty) 'system': systemParts.join('\n\n'),
         'messages': convo,
-        'stream': true,
       };
 
       final request = http.Request('POST', uri);
       request.headers.addAll({
         'Content-Type': 'application/json',
-        'Accept': 'text/event-stream',
+        'Accept': stream ? 'text/event-stream' : 'application/json',
         'x-api-key': profile.apiKey.trim(),
         'anthropic-version': '2023-06-01',
         ...profile.customHeaders,
@@ -260,6 +271,26 @@ class LlmProvider implements GenerationProvider {
           error: 'Anthropic API 错误 (${response.statusCode}): ${_extractErrorMessage(errBody)}',
           done: true,
         );
+        return;
+      }
+
+      if (!stream) {
+        final raw = await response.stream.bytesToString();
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is Map) {
+            if (decoded['error'] != null) {
+              yield StreamChunk(error: _extractErrorMessage(raw), done: true);
+              return;
+            }
+            final chunk = _anthropicChunkFromJson(decoded);
+            if (chunk != null) yield chunk;
+          }
+        } catch (_) {
+          yield const StreamChunk(error: 'Anthropic 响应解析失败', done: true);
+          return;
+        }
+        yield const StreamChunk(done: true);
         return;
       }
 
@@ -318,9 +349,12 @@ class LlmProvider implements GenerationProvider {
       final base = _trimSlash(profile.baseUrl);
       final modelName = profile.model.startsWith('models/') ? profile.model : 'models/${profile.model}';
       final apiRoot = base.endsWith('/v1beta') ? base : '$base/v1beta';
-      final uri = Uri.parse(
-        '$apiRoot/$modelName:streamGenerateContent?alt=sse&key=${Uri.encodeQueryComponent(profile.apiKey.trim())}',
-      );
+      final stream = presetStreamEnabled(preset);
+      final method = stream ? 'streamGenerateContent' : 'generateContent';
+      final query = stream
+          ? 'alt=sse&key=${Uri.encodeQueryComponent(profile.apiKey.trim())}'
+          : 'key=${Uri.encodeQueryComponent(profile.apiKey.trim())}';
+      final uri = Uri.parse('$apiRoot/$modelName:$method?$query');
 
       final systemParts = <String>[];
       final contents = <Map<String, dynamic>>[];
@@ -354,18 +388,13 @@ class LlmProvider implements GenerationProvider {
             ],
           },
         'contents': contents,
-        'generationConfig': {
-          'temperature': preset?.temperature ?? 0.85,
-          'topP': preset?.topP ?? 0.92,
-          if (preset?.topK != null) 'topK': preset!.topK,
-          'maxOutputTokens': preset?.maxTokens ?? 1024,
-        },
+        'generationConfig': geminiGenerationConfig(preset),
       };
 
       final request = http.Request('POST', uri);
       request.headers.addAll({
         'Content-Type': 'application/json',
-        'Accept': 'text/event-stream',
+        'Accept': stream ? 'text/event-stream' : 'application/json',
         ...profile.customHeaders,
       });
       request.body = jsonEncode(body);
@@ -380,28 +409,37 @@ class LlmProvider implements GenerationProvider {
         return;
       }
 
+      if (!stream) {
+        final raw = await response.stream.bytesToString();
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is Map) {
+            if (decoded['error'] != null) {
+              yield StreamChunk(error: _extractErrorMessage(raw), done: true);
+              return;
+            }
+            final chunk = _geminiChunkFromJson(decoded);
+            if (chunk != null) yield chunk;
+          }
+        } catch (_) {
+          yield const StreamChunk(error: 'Gemini 响应解析失败', done: true);
+          return;
+        }
+        yield const StreamChunk(done: true);
+        return;
+      }
+
       await for (final dataLine in _parseSseDataLines(response.stream, cancelToken)) {
         if (cancelToken?.isCancelled == true) break;
         try {
           final json = jsonDecode(dataLine);
           if (json is! Map) continue;
-          final candidates = json['candidates'];
-          if (candidates is List && candidates.isNotEmpty && candidates.first is Map) {
-            final content = candidates.first['content'];
-            if (content is Map && content['parts'] is List) {
-              for (final part in content['parts'] as List) {
-                if (part is Map) {
-                  final txt = (part['text'] ?? '').toString();
-                  if (txt.isEmpty) continue;
-                  if (part['thought'] == true) {
-                    yield StreamChunk(reasoningDelta: txt);
-                  } else {
-                    yield StreamChunk(contentDelta: txt);
-                  }
-                }
-              }
-            }
+          if (json['error'] != null) {
+            yield StreamChunk(error: _extractErrorMessage(dataLine), done: true);
+            return;
           }
+          final chunk = _geminiChunkFromJson(json);
+          if (chunk != null) yield chunk;
         } catch (_) {}
       }
 
@@ -618,6 +656,73 @@ class LlmProvider implements GenerationProvider {
   // =========================================================================
   // Helpers
   // =========================================================================
+
+  StreamChunk? _openAiChunkFromJson(Map<dynamic, dynamic> json) {
+    final choices = json['choices'];
+    if (choices is List && choices.isNotEmpty && choices.first is Map) {
+      final choice = choices.first as Map;
+      final delta = choice['delta'] ?? choice['message'];
+      if (delta is Map) {
+        final content = (delta['content'] ?? '').toString();
+        final reasoning = (delta['reasoning_content'] ?? delta['reasoning'] ?? '').toString();
+        if (content.isNotEmpty || reasoning.isNotEmpty) {
+          return StreamChunk(contentDelta: content, reasoningDelta: reasoning);
+        }
+      }
+    }
+    return null;
+  }
+
+  StreamChunk? _anthropicChunkFromJson(Map<dynamic, dynamic> json) {
+    final blocks = json['content'];
+    if (blocks is! List) return null;
+    final content = StringBuffer();
+    final reasoning = StringBuffer();
+    for (final block in blocks) {
+      if (block is! Map) continue;
+      final type = block['type']?.toString();
+      if (type == 'text') {
+        final text = (block['text'] ?? '').toString();
+        if (text.isNotEmpty) content.write(text);
+      } else if (type == 'thinking') {
+        final thinking = (block['thinking'] ?? '').toString();
+        if (thinking.isNotEmpty) reasoning.write(thinking);
+      }
+    }
+    if (content.isEmpty && reasoning.isEmpty) return null;
+    return StreamChunk(
+      contentDelta: content.toString(),
+      reasoningDelta: reasoning.toString(),
+    );
+  }
+
+  StreamChunk? _geminiChunkFromJson(Map<dynamic, dynamic> json) {
+    final candidates = json['candidates'];
+    if (candidates is List && candidates.isNotEmpty && candidates.first is Map) {
+      final content = candidates.first['content'];
+      if (content is Map && content['parts'] is List) {
+        final text = StringBuffer();
+        final reasoning = StringBuffer();
+        for (final part in content['parts'] as List) {
+          if (part is! Map) continue;
+          final txt = (part['text'] ?? '').toString();
+          if (txt.isEmpty) continue;
+          if (part['thought'] == true) {
+            reasoning.write(txt);
+          } else {
+            text.write(txt);
+          }
+        }
+        if (text.isNotEmpty || reasoning.isNotEmpty) {
+          return StreamChunk(
+            contentDelta: text.toString(),
+            reasoningDelta: reasoning.toString(),
+          );
+        }
+      }
+    }
+    return null;
+  }
 
   String _sizeForAspectRatio(String ratio, {required bool isSiliconFlow}) {
     switch (ratio) {
