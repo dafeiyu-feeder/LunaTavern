@@ -1,8 +1,11 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:luna_tavern/core/rust_bridge.dart';
 import 'package:luna_tavern/core/storage/local_repository.dart';
+import 'package:luna_tavern/models/models.dart';
+import 'package:luna_tavern/widgets/chat/message_bubble.dart';
 import 'package:luna_tavern/screens/chat_screen.dart';
 import 'package:luna_tavern/screens/home_shell.dart';
 import 'package:luna_tavern/state/app_state.dart';
@@ -11,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   group('LunaTavern Widget Smoke Tests', () {
     late Directory tempDir;
 
@@ -24,6 +28,36 @@ void main() {
       }
     });
 
+    testWidgets('opens a long chat at the newest bubble on a small screen', (tester) async {
+      tester.view.physicalSize = const Size(720, 1280);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final bridge = RustBridge(forceFallback: true);
+      final repo = await tester.runAsync(() async => LocalDataRepository(baseDirectory: tempDir, rustBridge: bridge));
+      final state = AppState(repository: repo!, rustBridge: bridge);
+      late ChatSession chat;
+      await tester.runAsync(() async {
+        await state.initialize();
+        chat = await state.createNewSession(state.characters.first.id);
+        await repo.saveMessages(chat.id, List.generate(1000, (i) => ChatMessage(
+          id: 'm$i', sessionId: chat.id, role: 'user', content: 'message $i', timestamp: i,
+        )));
+      });
+      await tester.pumpWidget(ChangeNotifierProvider.value(
+        value: state,
+        child: MaterialApp(home: ChatScreen(characterId: chat.characterId, sessionId: chat.id)),
+      ));
+      for (var i = 0; i < 100 && state.activeMessages.length != 1000; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await tester.pump();
+      }
+      await tester.pump();
+      final bubbles = tester.widgetList<MessageBubble>(find.byType(MessageBubble));
+      expect(bubbles.first.message!.id, 'm999');
+      expect(bubbles.length, lessThan(30));
+      expect(find.text('输入消息…'), findsOneWidget);
+    });
+
     testWidgets(
       'boots HomeShell, renders seed characters, toggles MaoBox mode, switches 4 tabs, and opens ChatScreen without exceptions',
       (WidgetTester tester) async {
@@ -35,8 +69,8 @@ void main() {
         });
 
         final bridge = RustBridge(forceFallback: true);
-        final repo = LocalDataRepository(baseDirectory: tempDir, rustBridge: bridge);
-        final appState = AppState(repository: repo, rustBridge: bridge);
+        final repo = await tester.runAsync(() async => LocalDataRepository(baseDirectory: tempDir, rustBridge: bridge));
+        final appState = AppState(repository: repo!, rustBridge: bridge);
 
         await tester.runAsync(() async {
           await appState.initialize();

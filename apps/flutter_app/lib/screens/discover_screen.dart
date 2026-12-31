@@ -705,7 +705,6 @@ class _XingyeCharacterCard extends StatelessWidget {
                 PortraitImage(
                   source: character.displayCover,
                   fallbackLabel: character.name,
-                  heroTag: 'char_portrait_${character.id}',
                   fit: BoxFit.cover,
                   alignment: const Alignment(0, -0.22),
                   accentColor: charAccent,

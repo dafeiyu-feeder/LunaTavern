@@ -98,6 +98,16 @@ class ThemeManager {
   }
 }
 
+class _Reply {
+  _Reply(this.messages, this.replacing);
+
+  List<ChatMessage> messages;
+  final String? replacing;
+  final token = CancelToken();
+  String content = '';
+  String reasoning = '';
+}
+
 /// Central reactive state controller for LunaTavern.
 class AppState extends ChangeNotifier {
   final reading = ReadingStore();
@@ -150,10 +160,9 @@ class AppState extends ChangeNotifier {
   List<ChatMessage> _activeMessages = [];
 
   // Streaming & Inspiration State
-  bool _isStreaming = false;
-  String _streamingContent = '';
-  String _streamingReasoning = '';
-  CancelToken? _activeCancelToken;
+  final _replies = <String, _Reply>{};
+  _Reply? get _reply => _replies[_activeSessionId];
+  int _selection = 0;
   List<String> _replySuggestions = [];
   bool _isGeneratingSuggestions = false;
 
@@ -295,9 +304,10 @@ class AppState extends ChangeNotifier {
     return _profiles.isNotEmpty ? _profiles.first : null;
   }
 
-  bool get isStreaming => _isStreaming;
-  String get streamingContent => _streamingContent;
-  String get streamingReasoning => _streamingReasoning;
+  bool get isStreaming => _reply != null;
+  String get streamingContent => _reply?.content ?? '';
+  String get streamingReasoning => _reply?.reasoning ?? '';
+  String? get regeneratingMessageId => _reply?.replacing;
   List<String> get replySuggestions => List.unmodifiable(_replySuggestions);
   bool get isGeneratingSuggestions => _isGeneratingSuggestions;
 
@@ -467,7 +477,6 @@ class AppState extends ChangeNotifier {
   // =========================================================================
 
   Future<ChatSession> openCharacterChat(String characterId, {bool createNew = false}) async {
-    _activeCharacterId = characterId;
     final char = _characters.firstWhere((c) => c.id == characterId);
     pluginManager.events.emit(LunaEvents.characterLoaded, {'characterId': char.id, 'name': char.name});
 
@@ -484,6 +493,7 @@ class AppState extends ChangeNotifier {
     int greetingIndex = 0,
     String? title,
   }) async {
+    final selection = ++_selection;
     final char = _characters.firstWhere((c) => c.id == characterId);
     final now = DateTime.now().millisecondsSinceEpoch;
     final sessionId = 'chat_${_uuid.v4()}';
@@ -519,6 +529,7 @@ class AppState extends ChangeNotifier {
     await repository.saveSession(session);
     await repository.saveMessages(sessionId, messages);
     _sessions = await repository.listSessions();
+    if (selection != _selection) return session;
     _activeCharacterId = char.id;
     _activeSessionId = session.id;
     _activeMessages = messages;
@@ -530,9 +541,13 @@ class AppState extends ChangeNotifier {
 
   Future<void> selectSession(String sessionId) async {
     final target = _sessions.firstWhere((s) => s.id == sessionId);
+    final selection = ++_selection;
+    final pending = _replies[sessionId];
+    final messages = pending?.messages ?? await repository.loadMessages(sessionId);
+    if (selection != _selection) return;
     _activeCharacterId = target.characterId;
     _activeSessionId = target.id;
-    _activeMessages = await repository.loadMessages(target.id);
+    _activeMessages = _replies[sessionId]?.messages ?? messages;
     _replySuggestions = [];
     pluginManager.events.emit(LunaEvents.chatChanged, {
       'sessionId': target.id,
@@ -542,6 +557,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> deleteSession(String sessionId) async {
+    _replies.remove(sessionId)?.token.cancel();
     await repository.deleteSession(sessionId);
     _sessions = await repository.listSessions();
     if (_activeSessionId == sessionId) {
@@ -577,37 +593,29 @@ class AppState extends ChangeNotifier {
     final idx = greetingIndex.clamp(0, first.swipes.length - 1);
     final updated = first.copyWith(swipeId: idx, content: first.swipes[idx]);
     _activeMessages = [updated, ..._activeMessages.skip(1)];
+    final pending = _reply;
+    if (pending != null) pending.messages = _activeMessages;
     await repository.saveMessages(_activeSessionId!, _activeMessages);
     notifyListeners();
   }
 
   Future<void> sendMessage(String rawText) async {
     final text = rawText.trim();
-    if (text.isEmpty || _isStreaming) return;
+    if (text.isEmpty || isStreaming) return;
     final char = activeCharacter;
     if (char == null) return;
 
     final session = activeSession ?? await createNewSession(char.id);
-    _lastError = null;
     _replySuggestions = [];
-
-    final userMsg = await _prepareInput(char, session, _activeMessages, text);
-
-    pluginManager.events.emit(LunaEvents.messageSending, {'sessionId': session.id, 'text': userMsg.content});
-    _activeMessages = [..._activeMessages, userMsg];
-    await _saveActiveSessionMessages(preview: userMsg.content);
-    pluginManager.events.emit(LunaEvents.messageSent, {'sessionId': session.id, 'messageId': userMsg.id});
-    notifyListeners();
-
-    await _generateAssistantReply(char: char, session: session);
+    await _generateAssistantReply(char: char, session: session, input: text);
   }
 
   void cancelGeneration() {
-    _activeCancelToken?.cancel();
+    _reply?.token.cancel();
   }
 
   Future<void> regenerateLastResponse() async {
-    if (_isStreaming || _activeSessionId == null || _activeMessages.isEmpty) return;
+    if (isStreaming || _activeSessionId == null || _activeMessages.isEmpty) return;
     final char = activeCharacter;
     final session = activeSession;
     if (char == null || session == null) return;
@@ -637,7 +645,7 @@ class AppState extends ChangeNotifier {
         idx == _activeMessages.length - 1 &&
         msg.role == 'assistant' &&
         msg.extra['isGreeting'] != true &&
-        !_isStreaming) {
+        !isStreaming) {
       await regenerateLastResponse();
       return;
     }
@@ -823,6 +831,7 @@ class AppState extends ChangeNotifier {
     required LunaCharacter char,
     required ChatSession session,
     String? appendSwipeToMessageId,
+    String? input,
   }) async {
     final profile = activeProfile;
     if (profile == null) {
@@ -830,23 +839,44 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return;
     }
-
-    // Build message history excluding the message being swiped/regenerated
-    final historyForPrompt = appendSwipeToMessageId != null
-        ? _activeMessages.where((m) => m.id != appendSwipeToMessageId).toList()
-        : List<ChatMessage>.from(_activeMessages);
-
-    final preset = activePreset;
-    final prompt = await _assemblePrompt(char, session, preset, historyForPrompt);
-
-    _isStreaming = true;
-    _streamingContent = '';
-    _streamingReasoning = '';
+    if (_replies.containsKey(session.id) || session.id != _activeSessionId) return;
+    final reply = _Reply(_activeMessages, appendSwipeToMessageId);
+    final preset = _presetById(session.presetId) ?? globalPreset;
+    _replies[session.id] = reply;
     _lastError = null;
-    final cancelToken = CancelToken();
-    _activeCancelToken = cancelToken;
     notifyListeners();
+    try {
+      if (input != null) {
+        final userMsg = await _prepareInput(char, session, reply.messages, input);
+        if (_replies[session.id] != reply) return;
+        pluginManager.events.emit(LunaEvents.messageSending, {'sessionId': session.id, 'text': userMsg.content});
+        reply.messages = [...reply.messages, userMsg];
+        if (_activeSessionId == session.id) _activeMessages = reply.messages;
+        await _saveMessages(session.id, reply.messages, preview: userMsg.content);
+        pluginManager.events.emit(LunaEvents.messageSent, {'sessionId': session.id, 'messageId': userMsg.id});
+        notifyListeners();
+      }
+      if (reply.token.isCancelled) return;
+      final history = reply.messages.where((m) => m.id != appendSwipeToMessageId).toList();
+      final prompt = await _assemblePrompt(char, session, preset, history);
+      if (reply.token.isCancelled) return;
+      await _consumeReply(reply, char, session, profile, preset, prompt);
+    } finally {
+      if (_replies[session.id] == reply) _replies.remove(session.id);
+      notifyListeners();
+    }
+  }
 
+  Future<void> _consumeReply(
+    _Reply reply,
+    LunaCharacter char,
+    ChatSession session,
+    ConnectionProfile profile,
+    ChatCompletionPreset preset,
+    PromptBuildResult prompt,
+  ) async {
+    final appendSwipeToMessageId = reply.replacing;
+    final cancelToken = reply.token;
     final contentBuf = StringBuffer();
     final reasoningBuf = StringBuffer();
     String? streamError;
@@ -864,27 +894,23 @@ class AppState extends ChangeNotifier {
         }
         if (chunk.reasoningDelta.isNotEmpty) {
           reasoningBuf.write(chunk.reasoningDelta);
-          _streamingReasoning = reasoningBuf.toString();
-          notifyListeners();
+          reply.reasoning = reasoningBuf.toString();
+          if (_activeSessionId == session.id) notifyListeners();
         }
         if (chunk.contentDelta.isNotEmpty) {
           contentBuf.write(chunk.contentDelta);
-          _streamingContent = contentBuf.toString();
-          notifyListeners();
+          reply.content = contentBuf.toString();
+          if (_activeSessionId == session.id) notifyListeners();
         }
       }
     } catch (e) {
       streamError = e.toString();
-    } finally {
-      _isStreaming = false;
-      _activeCancelToken = null;
     }
 
-    if (streamError != null && contentBuf.isEmpty) {
-      _lastError = streamError;
-      _streamingContent = '';
-      _streamingReasoning = '';
-      notifyListeners();
+    if (_replies[session.id] != reply) return;
+    if (contentBuf.isEmpty || (appendSwipeToMessageId != null &&
+        (cancelToken.isCancelled || streamError != null))) {
+      if (_activeSessionId == session.id) _lastError = streamError;
       return;
     }
 
@@ -896,31 +922,35 @@ class AppState extends ChangeNotifier {
       character: char,
       sessionId: session.id,
       depth: 0,
-      macroContext: _buildMacroContext(char),
+      macroContext: _buildMacroContext(char, history: reply.messages, persona: _personaFor(session)),
       regexScripts: _regexScripts,
     ));
 
+    if (_replies[session.id] != reply ||
+        (appendSwipeToMessageId != null && cancelToken.isCancelled)) {
+      return;
+    }
     final finalText = received.text.trim().isNotEmpty ? received.text : contentBuf.toString();
     final finalReasoning = received.reasoning;
 
     if (appendSwipeToMessageId != null) {
-      final idx = _activeMessages.indexWhere((m) => m.id == appendSwipeToMessageId);
+      final idx = reply.messages.indexWhere((m) => m.id == appendSwipeToMessageId);
       if (idx >= 0) {
-        final orig = _activeMessages[idx];
+        final orig = reply.messages[idx];
         final swipes = [...(orig.swipes.isEmpty ? [orig.content] : orig.swipes), finalText];
         final rSwipes = List<String?>.from(orig.reasoningSwipes);
         while (rSwipes.length < swipes.length - 1) {
           rSwipes.add(null);
         }
         rSwipes.add(finalReasoning);
-        final next = List<ChatMessage>.from(_activeMessages);
+        final next = List<ChatMessage>.from(reply.messages);
         next[idx] = orig.copyWith(
           content: finalText,
           swipes: swipes,
           swipeId: swipes.length - 1,
           reasoningSwipes: rSwipes,
         );
-        _activeMessages = next;
+        reply.messages = next;
       }
     } else {
       final aiMsg = ChatMessage(
@@ -931,20 +961,18 @@ class AppState extends ChangeNotifier {
         swipes: [finalText],
         swipeId: 0,
         reasoningSwipes: [finalReasoning],
-        parentMessageId: _activeMessages.isNotEmpty ? _activeMessages.last.id : null,
+        parentMessageId: reply.messages.isNotEmpty ? reply.messages.last.id : null,
         timestamp: DateTime.now().millisecondsSinceEpoch,
       );
-      _activeMessages = [..._activeMessages, aiMsg];
+      reply.messages = [...reply.messages, aiMsg];
     }
 
-    _streamingContent = '';
-    _streamingReasoning = '';
-    await _saveActiveSessionMessages(preview: finalText);
+    await _saveMessages(session.id, reply.messages, preview: finalText);
+    if (_activeSessionId == session.id) _activeMessages = reply.messages;
     pluginManager.events.emit(LunaEvents.messageReceived, {
       'sessionId': session.id,
       'characterId': char.id,
     });
-    notifyListeners();
   }
 
   /// Synchronously processes a message for display (macros, reasoning fold, regex, HTML status extraction).
@@ -1012,8 +1040,14 @@ class AppState extends ChangeNotifier {
 
   Future<void> _saveActiveSessionMessages({String? preview}) async {
     if (_activeSessionId == null) return;
-    await repository.saveMessages(_activeSessionId!, _activeMessages);
-    final idx = _sessions.indexWhere((s) => s.id == _activeSessionId);
+    final reply = _reply;
+    if (reply != null) reply.messages = _activeMessages;
+    await _saveMessages(_activeSessionId!, _activeMessages, preview: preview);
+  }
+
+  Future<void> _saveMessages(String id, List<ChatMessage> messages, {String? preview}) async {
+    await repository.saveMessages(id, messages);
+    final idx = _sessions.indexWhere((s) => s.id == id);
     if (idx >= 0) {
       final updated = _sessions[idx].copyWith(
         updatedAt: DateTime.now().millisecondsSinceEpoch,
@@ -1481,6 +1515,7 @@ class AppState extends ChangeNotifier {
       if (lastMsg.isEmpty && t.isNotEmpty) lastMsg = t;
       if (m.role == 'user' && lastUser.isEmpty && t.isNotEmpty) lastUser = t;
       if (m.role == 'assistant' && lastChar.isEmpty && t.isNotEmpty) lastChar = t;
+      if (lastUser.isNotEmpty && lastChar.isNotEmpty) break;
     }
     return {
       'char': char.name,

@@ -31,26 +31,13 @@ class _HomeShellState extends State<HomeShell> {
   }) async {
     final result = await Navigator.of(context).push<String>(
       PageRouteBuilder<String>(
-        transitionDuration: const Duration(milliseconds: 300),
-        reverseTransitionDuration: const Duration(milliseconds: 240),
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
         pageBuilder: (_, _, _) => ChatScreen(
           characterId: characterId,
           sessionId: sessionId,
           initialMessage: initialMessage,
         ),
-        transitionsBuilder: (_, animation, _, child) {
-          final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
-          return FadeTransition(
-            opacity: curved,
-            child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0, 0.03),
-                end: Offset.zero,
-              ).animate(curved),
-              child: child,
-            ),
-          );
-        },
       ),
     );
 

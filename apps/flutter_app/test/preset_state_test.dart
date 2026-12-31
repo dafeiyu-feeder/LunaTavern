@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:luna_tavern/core/contracts/modes.dart';
 import 'package:luna_tavern/core/providers/llm_provider.dart';
 import 'package:luna_tavern/core/rust_bridge.dart';
@@ -12,6 +14,7 @@ import 'package:luna_tavern/state/app_state.dart';
 class _Capture extends LlmProvider {
   final requests = <List<ChatMessageInput>>[];
   String? selected;
+  final waiting = <Completer<String>>[];
 
   @override
   Stream<StreamChunk> streamChat({
@@ -22,11 +25,13 @@ class _Capture extends LlmProvider {
   }) async* {
     selected = preset?.id;
     requests.add(messages);
-    yield const StreamChunk(contentDelta: 'response', done: true);
+    final answer = waiting.isEmpty ? 'response' : await waiting.removeAt(0).future;
+    yield StreamChunk(contentDelta: answer, done: true);
   }
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   late Directory root;
   late AppState state;
   late _Capture capture;
@@ -49,6 +54,46 @@ void main() {
     state = await open();
   });
   tearDown(() => root.delete(recursive: true));
+
+  test('concurrent replies stay with the session that sent them', () async {
+    final a = await state.createNewSession(state.characters.first.id);
+    final first = Completer<String>();
+    final second = Completer<String>();
+    capture.waiting.addAll([first, second]);
+    final pendingA = state.sendMessage('A');
+    expect(state.isStreaming, isTrue);
+    final b = await state.createNewSession(state.characters.last.id);
+    expect(state.isStreaming, isFalse);
+    expect(state.streamingContent, isEmpty);
+    final pendingB = state.sendMessage('B');
+    first.complete('reply A');
+    await pendingA;
+    expect(state.isStreaming, isTrue);
+    expect(state.activeSession!.id, b.id);
+    second.complete('reply B');
+    await pendingB;
+    for (final entry in {a.id: 'reply A', b.id: 'reply B'}.entries) {
+      await state.selectSession(entry.key);
+      expect(state.activeMessages.last.content, entry.value);
+      expect(state.activeMessages.every((m) => m.sessionId == entry.key), isTrue);
+      expect(state.activeSession!.lastMessagePreview, entry.value);
+    }
+  });
+
+  test('regeneration hides the target immediately and restores it on cancel', () async {
+    await state.createNewSession(state.characters.first.id);
+    await state.sendMessage('test');
+    final previous = state.activeMessages.last;
+    final pending = state.regenerateLastResponse();
+    expect(state.regeneratingMessageId, previous.id);
+    state.cancelGeneration();
+    await pending;
+    expect(state.regeneratingMessageId, isNull);
+    expect(state.activeMessages.last, previous);
+    await state.regenerateLastResponse();
+    expect(state.activeMessages.last.id, previous.id);
+    expect(state.activeMessages.last.swipes, hasLength(2));
+  });
 
   test(
     'saving over a damaged library never replaces it with defaults',

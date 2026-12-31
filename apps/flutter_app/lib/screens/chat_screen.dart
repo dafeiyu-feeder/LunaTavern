@@ -145,6 +145,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _initChat() async {
+    if (!mounted) return;
     final state = context.read<AppState>();
     try {
       if (widget.sessionId != null &&
@@ -182,7 +183,8 @@ class _ChatScreenState extends State<ChatScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _pending = false;
       if (!mounted || !_follow || !_scrollController.hasClients) return;
-      final target = _scrollController.position.maxScrollExtent;
+      final target = _scrollController.position.minScrollExtent;
+      if (_scrollController.offset == target) return;
       if (animated) {
         _scrollController.animateTo(
           target,
@@ -209,7 +211,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _handleSendText(String rawText) async {
     final text = rawText.trim();
-    if (text.isEmpty) return;
+    if (_loadingSession || text.isEmpty) return;
 
     final state = context.read<AppState>();
     if (state.isStreaming) return;
@@ -376,8 +378,12 @@ class _ChatScreenState extends State<ChatScreen> {
       _reading = state.reading.resolve(session);
     }
     final blur = _reduced ? 0.0 : _reading.number('background');
-    final messages = state.activeMessages;
-    final isStreaming = state.isStreaming;
+    final history = state.activeMessages;
+    final replacing = state.regeneratingMessageId;
+    final messages = replacing == null
+        ? history
+        : history.where((m) => m.id != replacing).toList();
+    final isStreaming = !_loadingSession && state.isStreaming;
     final historyKey = (
       session,
       _reading,
@@ -450,7 +456,6 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: PortraitImage(
                       source: char.displayCover,
                       fallbackLabel: char.name,
-                      heroTag: 'char_portrait_${char.id}',
                       fit: BoxFit.cover,
                       alignment: const Alignment(0, -0.25),
                       accentColor: charAccent,
@@ -552,7 +557,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                           n.dragDetails != null &&
                                           n.metrics.axis == Axis.vertical) {
                                         final follow =
-                                            n.metrics.extentAfter < 4;
+                                            n.metrics.extentBefore < 4;
                                         if (follow != _follow) {
                                           setState(() => _follow = follow);
                                         }
@@ -560,6 +565,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                       return false;
                                     },
                                     child: ListView.builder(
+                                      reverse: true,
                                       controller: _scrollController,
                                       physics: const BouncingScrollPhysics(
                                         parent: AlwaysScrollableScrollPhysics(),
@@ -576,9 +582,11 @@ class _ChatScreenState extends State<ChatScreen> {
                                       itemCount:
                                           messages.length +
                                           (isStreaming ? 1 : 0),
-                                      itemBuilder: (context, index) {
-                                        if (isStreaming &&
-                                            index == messages.length) {
+                                      itemBuilder: (context, slot) {
+                                        // Slot zero is the live reply or newest message.
+                                        final index = messages.length -
+                                            (isStreaming ? 0 : 1) - slot;
+                                        if (isStreaming && slot == 0) {
                                           return MessageBubble(
                                             key: const ValueKey('stream'),
                                             reading: _reading,
@@ -1312,7 +1320,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             contentPadding: const EdgeInsets.symmetric(
                               vertical: 8,
                             ),
-                            hintText: '对 ${char.name} 说点什么… (可用 *动作*)',
+                            hintText: '输入消息…',
                             hintStyle: TextStyle(
                               color: Colors.white.withValues(alpha: 0.48),
                               fontSize: 14,
@@ -1337,7 +1345,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           ),
                         ),
                       ),
-                      if (state.isStreaming)
+                      if (!_loadingSession && state.isStreaming)
                         GestureDetector(
                           onTap: () {
                             HapticFeedback.mediumImpact();

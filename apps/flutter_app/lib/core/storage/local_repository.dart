@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
@@ -291,24 +292,33 @@ class LocalDataRepository implements DataRepository {
     await _writeJsonAtomic('sessions.json', rows);
   }
 
+  // Concurrent replies share one read-modify-write session index.
+  Future<void> _indexTail = Future.value();
+
+  Future<void> _updateIndex(Future<void> Function() update) {
+    final result = _indexTail.then((_) => update());
+    _indexTail = result.catchError((Object _) {});
+    return result;
+  }
+
   @override
-  Future<void> saveSession(ChatSession session) => _upsertInList(
+  Future<void> saveSession(ChatSession session) => _updateIndex(() => _upsertInList(
         'sessions.json',
         session,
         (s) => s.id,
         ChatSession.fromJson,
         (s) => s.toJson(),
-      );
+      ));
 
   @override
   Future<void> deleteSession(String sessionId) async {
-    await _deleteFromList(
+    await _updateIndex(() => _deleteFromList(
       'sessions.json',
       sessionId,
       (s) => s.id,
       ChatSession.fromJson,
       (s) => s.toJson(),
-    );
+    ));
     final f = _chatFile(sessionId);
     if (await f.exists()) {
       await f.delete();
@@ -320,14 +330,18 @@ class LocalDataRepository implements DataRepository {
     final f = _chatFile(sessionId);
     if (!await f.exists()) return [];
     try {
-      final raw = await f.readAsString();
-      if (raw.trim().isEmpty) return [];
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return [];
-      return decoded.whereType<Map>().map((m) => ChatMessage.fromJson(Map<String, dynamic>.from(m))).toList();
+      final bytes = await f.readAsBytes();
+      if (bytes.length < 64 * 1024) return _decodeMessages(bytes);
+      return await Isolate.run(() => _decodeMessages(bytes));
     } catch (_) {
       return [];
     }
+  }
+
+  static List<ChatMessage> _decodeMessages(Uint8List bytes) {
+    final decoded = jsonDecode(utf8.decode(bytes));
+    if (decoded is! List) return [];
+    return decoded.whereType<Map<String, dynamic>>().map(ChatMessage.fromJson).toList();
   }
 
   @override
