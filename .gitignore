@@ -80,3 +80,10 @@ apps/desktop/src-tauri/gen/
 packages/core/node_modules/
 packages/core/dist/
 packages/core/package-lock.json
+
+# Reference APKs and unpacked assets (keep Markdown analysis docs tracked)
+references/**/apks/
+references/**/unpacked/
+references/**/*.apk
+references/**/*.xapk
+references/**/*.apks
