@@ -1141,7 +1141,15 @@ class RustBridge {
               character.postHistoryInstructions.trim().isNotEmpty,
             _ => false,
           };
-      if (instruction != null &&
+      if (wordRange != null && preset.isHfeilong && item != null) {
+        if (ord.identifier == ChatCompletionPreset.lengthId) {
+          item = item.copyWith(content: wordRange.instruction);
+          instruction = null;
+        } else if (ord.identifier == ChatCompletionPreset.readingId) {
+          final base = item.content.split('本轮表达：').first.trimRight();
+          item = item.copyWith(content: '$base\n本轮表达：${wordRange.strategy}');
+        }
+      } else if (instruction != null &&
           !overridden &&
           item != null &&
           item.marker != true &&

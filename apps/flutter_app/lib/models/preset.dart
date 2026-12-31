@@ -233,6 +233,30 @@ class ChatCompletionPreset {
   /// Unknown non-sensitive top-level fields kept from the source JSON,
   /// re-emitted by [toJson] and [toSTJson].
   final Map<String, dynamic> extraFields;
+  static const lengthId = 'hfeilong_length_v1';
+  static const readingId = 'hfeilong_reading_v1';
+  bool _active(String id) =>
+      promptOrder.any((e) => e.enabled && e.identifier == id) &&
+      prompts.any((p) => p.identifier == id);
+  bool get isHfeilong => prompts.any((p) => p.identifier == lengthId);
+  bool get enhancesReading => isHfeilong && _active(readingId);
+
+  WordRange? get defaultRange {
+    if (!_active(lengthId)) return null;
+    final content = prompts.firstWhere((p) => p.identifier == lengthId).content;
+    final match = RegExp(r'^本次正文目标约 \d+ 字，常规范围 (\d+)～(\d+) 字。')
+        .firstMatch(content);
+    if (match == null) return null;
+    final range = WordRange.parse({
+      'min': int.tryParse(match[1]!),
+      'max': int.tryParse(match[2]!),
+    });
+    return WordRange.choices
+            .where((e) => e.min == range?.min && e.max == range?.max)
+            .firstOrNull ??
+        range;
+  }
+
   Map get _extensions => extraFields['extensions'] is Map
       ? extraFields['extensions'] as Map
       : const {};

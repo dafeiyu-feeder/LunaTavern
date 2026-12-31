@@ -12,7 +12,7 @@ const defaults = <String, dynamic>{
   'light': 85.0,
   'background': 0.0,
   'quick': '（|）\n“|”\n**|**\n【|】\n「|」',
-  'action.italic': true,
+  'action.italic': false,
   'strong.bold': true,
   'plain.day': '303744',
   'plain.night': 'E6ECF7',
@@ -37,13 +37,11 @@ class Reading {
     void add(String a, String b, String k, [bool show = true]) =>
         result.add((open: a, close: b, kind: k, visible: show));
     add('（', '）', 'action');
-    add('(', ')', 'action');
     add('“', '”', 'speech');
     add('"', '"', 'speech');
     if (!on('off「')) add('「', '」', 'speech');
     if (!on('off『')) add('『', '』', 'speech');
     add('**', '**', 'strong', false);
-    add('*', '*', 'action', false);
     for (final key in values.keys.where((k) => k.startsWith('rule:'))) {
       final v = values[key];
       if (v != false) add(key.substring(5), v[0], v[1], v[2]);

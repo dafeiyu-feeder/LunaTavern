@@ -8,12 +8,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/models.dart';
 import '../../state/app_state.dart';
-import 'html_status_renderer.dart';
 
 /// MaoBox / Xingye frosted-glass chat message bubble with:
-/// - Narrative (`*actions*` / `（心理）`) & Dialogue (`「对话」` / `“对话”`) typography
+/// - Narrative and actions & Dialogue (`「对话」` / `“对话”`) typography
 /// - Collapsible Reasoning / Thinking Card (`luna.reasoning-fold`)
-/// - Sandboxed HTML Status Bar cards (`luna.html-status-bar`)
 /// - Swipe controls (`< 1 / 3 >` + Regenerate) and Alternate Greeting switcher (`< 开场白 1 / 3 >`)
 class MessageBubble extends StatelessWidget {
   final Reading reading;
@@ -59,6 +57,11 @@ class MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!isStreaming &&
+        display.text.trim().isEmpty &&
+        (display.reasoning ?? "").trim().isEmpty) {
+      return const SizedBox.shrink();
+    }
     final radius = themePack.bubbleRadius.clamp(10.0, 28.0);
     final sigma = reduced ? 0.0 : reading.number('blur');
     final scale = themePack.fontScale.clamp(0.85, 1.35);
@@ -200,19 +203,6 @@ class MessageBubble extends StatelessWidget {
                                 scale: scale,
                               ),
                       ),
-                    ),
-                  ),
-                ),
-
-              // Sandboxed HTML Status Cards
-              if (!isUser && display.htmlBlocks.isNotEmpty)
-                ...display.htmlBlocks.map(
-                  (html) => Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: HtmlStatusRenderer(
-                      html: html,
-                      themePack: themePack,
-                      characterAccent: accent,
                     ),
                   ),
                 ),

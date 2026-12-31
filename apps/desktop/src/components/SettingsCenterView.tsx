@@ -1,3 +1,4 @@
+import { HtmlSandboxFrame } from './HtmlSandboxFrame';
 import React, { useRef, useState } from 'react';
 import {
     SlidersHorizontal,
@@ -1081,6 +1082,10 @@ export const SettingsCenterView: React.FC = () => {
                                                     <p className="text-xs text-luna-muted mt-1 leading-relaxed">
                                                         {p.description}
                                                     </p>
+                                                    {p.id === 'luna.html-status-bar' && p.enabled && (
+                                                        <HtmlSandboxFrame block={{ id: 'sample', kind: 'status_div', placeholder: '',
+                                                            html: '<div class="status-card"><strong>月光小站</strong><p>候车室 · 雨夜</p></div>' }} />
+                                                    )}
                                                     {p.lastError && (
                                                         <p className="text-[11px] text-red-300 mt-1">{p.lastError}</p>
                                                     )}

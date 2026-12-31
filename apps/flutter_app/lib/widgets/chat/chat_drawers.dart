@@ -1,3 +1,4 @@
+import '../../data/catalog.dart';
 import 'dart:ui';
 
 import 'package:flutter/services.dart';
@@ -155,20 +156,35 @@ Future<void> showSessionBranchSheet({
             themePack: pack,
             title: '对话篇章与剧情分支',
             subtitle: '${character.name} · 共 ${sessions.length} 条时间线',
-            trailing: FilledButton.icon(
-              onPressed: () async {
-                final greetingIdx = await _pickGreetingIndexIfMultiple(ctx, character, pack);
-                if (greetingIdx == null) return;
-                await state.createNewSession(character.id, greetingIndex: greetingIdx);
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
-              icon: const Icon(Icons.add_rounded, size: 17),
-              label: const Text('新篇章'),
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-              ),
-            ),
+            trailing: retired(character)
+                ? null
+                : FilledButton.icon(
+                    onPressed: () async {
+                      final greetingIdx = await _pickGreetingIndexIfMultiple(
+                        ctx,
+                        character,
+                        pack,
+                      );
+                      if (greetingIdx == null) return;
+                      await state.createNewSession(
+                        character.id,
+                        greetingIndex: greetingIdx,
+                      );
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    },
+                    icon: const Icon(Icons.add_rounded, size: 17),
+                    label: const Text('新篇章'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -307,6 +323,13 @@ Future<void> showSessionBranchSheet({
                                   await state.deleteSession(s.id);
                                   if (state.activeSession == null &&
                                       state.sessionsForCharacter(character.id).isEmpty) {
+                                    if (retired(character)) {
+                                      if (ctx.mounted) {
+                                        Navigator.of(ctx)
+                                            .popUntil((r) => r.isFirst);
+                                      }
+                                      return;
+                                    }
                                     await state.createNewSession(character.id);
                                   } else if (state.activeSession == null) {
                                     await state.selectSession(state.sessionsForCharacter(character.id).first.id);
@@ -529,147 +552,6 @@ class _StoryMemorySheetBodyState extends State<_StoryMemorySheetBody> {
       ),
     );
   }
-}
-
-/// Reply Inspiration bottom sheet (`luna.reply-inspiration`).
-Future<void> showReplyInspirationSheet({
-  required BuildContext context,
-  required ValueChanged<String> onFillInput,
-  required ValueChanged<String> onSendImmediately,
-}) async {
-  final state = context.read<AppState>();
-  if (state.replySuggestions.isEmpty && !state.isGeneratingSuggestions) {
-    state.generateReplySuggestions();
-  }
-
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (ctx) {
-      return Consumer<AppState>(
-        builder: (ctx, st, _) {
-          final pack = st.activeTheme;
-          final suggestions = st.replySuggestions;
-          final loading = st.isGeneratingSuggestions;
-
-          return _GlassSheetShell(
-            themePack: pack,
-            title: '灵感回复助手',
-            subtitle: '结合当前氛围为你构思 3 种不同推进方向',
-            trailing: TextButton.icon(
-              onPressed: loading ? null : () => st.generateReplySuggestions(),
-              icon: const Icon(Icons.refresh_rounded, size: 16),
-              label: const Text('换一批'),
-            ),
-            child: loading
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 34),
-                    child: Column(
-                      children: [
-                        CircularProgressIndicator(color: pack.accent, strokeWidth: 2.4),
-                        const SizedBox(height: 12),
-                        Text('正在捕捉剧情灵感...', style: TextStyle(color: pack.textSecondary)),
-                      ],
-                    ),
-                  )
-                : suggestions.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 28),
-                        child: Column(
-                          children: [
-                            Text('暂时没有生成灵感，请检查模型连接后重试', style: TextStyle(color: pack.textSecondary)),
-                            const SizedBox(height: 12),
-                            FilledButton(
-                              onPressed: () => st.generateReplySuggestions(),
-                              child: const Text('重新生成'),
-                            ),
-                          ],
-                        ),
-                      )
-                    : ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: suggestions.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (_, idx) {
-                          final text = suggestions[idx];
-                          final styleLabels = ['温柔推进', '机智试探', '戏剧转折'];
-                          final badge = idx < styleLabels.length ? styleLabels[idx] : '灵感 ${idx + 1}';
-
-                          return GlassCard(
-                            themePack: pack,
-                            blur: 10,
-                            borderRadius: BorderRadius.circular(16),
-                            padding: const EdgeInsets.all(13),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: pack.accent.withValues(alpha: 0.18),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text(
-                                    badge,
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: pack.accent,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 7),
-                                Text(
-                                  text,
-                                  style: TextStyle(
-                                    fontSize: 13.8,
-                                    height: 1.52,
-                                    color: pack.textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.end,
-                                  children: [
-                                    OutlinedButton.icon(
-                                      onPressed: () {
-                                        Navigator.pop(ctx);
-                                        onFillInput(text);
-                                      },
-                                      icon: const Icon(Icons.edit_note_rounded, size: 16),
-                                      label: const Text('填入编辑'),
-                                      style: OutlinedButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                                        textStyle: const TextStyle(fontSize: 12),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    FilledButton.icon(
-                                      onPressed: () {
-                                        Navigator.pop(ctx);
-                                        onSendImmediately(text);
-                                      },
-                                      icon: const Icon(Icons.send_rounded, size: 15),
-                                      label: const Text('直接发送'),
-                                      style: FilledButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                                        textStyle: const TextStyle(fontSize: 12),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-          );
-        },
-      );
-    },
-  );
 }
 
 /// Character Dossier & Linked World Info Sheet.

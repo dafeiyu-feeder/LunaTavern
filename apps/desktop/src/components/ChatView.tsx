@@ -1,3 +1,4 @@
+import { retired } from '../data/catalog';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
     Send,
@@ -23,28 +24,25 @@ import {
 } from 'lucide-react';
 import {
     applyRegexScripts,
-    extractHtmlBlocks,
     extractReasoningSegments,
     type ChatMessage,
 } from '@lunatavern/core';
 import { useLunaStore } from '../store/useLunaStore';
-import { HtmlSandboxFrame } from './HtmlSandboxFrame';
+import { storyText } from '../data/storyText';
 
 function renderFormattedParagraphs(text: string): React.ReactNode {
-    // Simple lightweight roleplay formatter: *actions* in muted italic, 「dialogue」 highlighted
     const paragraphs = text.split(/\n{2,}/).filter((p) => p.trim().length > 0);
     return paragraphs.map((para, pIdx) => {
-        const parts = para.split(/(\*[^*\n]+\*)/g);
+        const parts = para.split(/(\*\*[^*\n]+\*\*|（[^（）\n]+）|“[^”\n]+”)/g);
         return (
             <p key={pIdx} className="leading-relaxed whitespace-pre-wrap mb-2 last:mb-0">
                 {parts.map((part, idx) => {
-                    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
-                        return (
-                            <em key={idx} className="text-purple-200/75 not-italic italic">
-                                {part.slice(1, -1)}
-                            </em>
-                        );
-                    }
+                    if (part.startsWith('**') && part.endsWith('**') && part.length > 4)
+                        return <strong key={idx}>{part.slice(2, -2)}</strong>;
+                    if (part.startsWith('（') && part.endsWith('）'))
+                        return <span key={idx} className="text-purple-200/75">{part}</span>;
+                    if (part.startsWith('“') && part.endsWith('”'))
+                        return <span key={idx} className="text-blue-200">{part}</span>;
                     return <React.Fragment key={idx}>{part}</React.Fragment>;
                 })}
             </p>
@@ -99,9 +97,16 @@ export const ChatView: React.FC = () => {
     const [memTitle, setMemTitle] = useState('');
     const [memContent, setMemContent] = useState('');
     const endRef = useRef<HTMLDivElement>(null);
+    const draft = useRef<HTMLTextAreaElement>(null);
+    const setActionOptions = useLunaStore(s => s.setActionOptions);
+    const canSuggest = pluginSnapshots.some(p => p.id === 'luna.reply-inspiration' && p.enabled);
 
-    const character = characters.find((c) => c.id === activeCharacterId) ?? characters[0] ?? null;
+    const character = characters.find((c) => c.id === activeCharacterId) ?? characters.find(c => !retired(c)) ?? null;
     const chat = chats.find((c) => c.id === activeChatId) ?? null;
+
+    const actionsEnabled = canSuggest && chat?.extra?.actionOptions === true;
+    useEffect(() => () => clearReplyInspirations(),
+        [activeChatId, activeBranchId, messages, actionsEnabled, isGenerating, clearReplyInspirations]);
 
     const branches = useMemo(() => {
         const setIds = new Set<string>(['main']);
@@ -126,8 +131,7 @@ export const ChatView: React.FC = () => {
 
     const reasoningEnabled =
         pluginSnapshots.find((p) => p.id === 'luna.reasoning-fold')?.enabled ?? true;
-    const htmlBarEnabled =
-        pluginSnapshots.find((p) => p.id === 'luna.html-status-bar')?.enabled ?? true;
+
     const regexEnabled =
         pluginSnapshots.find((p) => p.id === 'luna.regex-processor')?.enabled ?? true;
 
@@ -195,10 +199,7 @@ export const ChatView: React.FC = () => {
                 ? extractReasoningSegments(processedText, rawReasoning)
                 : { visibleText: processedText, segments: [], combinedReasoning: '' };
 
-        const htmlResult =
-            msg.role === 'assistant' && htmlBarEnabled
-                ? extractHtmlBlocks(reasoningResult.visibleText)
-                : { cleanedText: reasoningResult.visibleText, blocks: [] };
+        const story = msg.role === 'assistant' ? storyText(reasoningResult.visibleText) : reasoningResult.visibleText;
 
         const isReasoningOpen = Boolean(expandedReasoning[msg.id]);
 
@@ -230,17 +231,7 @@ export const ChatView: React.FC = () => {
                     </div>
                 )}
 
-                {htmlResult.cleanedText && (
-                    <div className="text-sm text-white/95">
-                        {renderFormattedParagraphs(
-                            htmlResult.cleanedText.replace(/\[\[LUNA_HTML_BLOCK:[^\]]+\]\]/g, '').trim(),
-                        )}
-                    </div>
-                )}
-
-                {htmlResult.blocks.map((block) => (
-                    <HtmlSandboxFrame key={block.id} block={block} />
-                ))}
+                {story && <div className="text-sm text-white/95">{renderFormattedParagraphs(story)}</div>}
             </div>
         );
     };
@@ -380,6 +371,8 @@ export const ChatView: React.FC = () => {
                 {/* Messages Feed */}
                 <div className="flex-1 overflow-y-auto px-5 py-5 space-y-4">
                     {visibleMessages.map((msg, idx) => {
+                        const original = msg.swipes[msg.swipeId] ?? msg.content;
+                        if (msg.role === 'assistant' && original && !storyText(original)) return null;
                         const isUser = msg.role === 'user';
                         const idxFromEnd = visibleMessages.length - 1 - idx;
                         const isEditing = editingId === msg.id;
@@ -498,7 +491,7 @@ export const ChatView: React.FC = () => {
                 </div>
 
                 {/* Reply Inspiration Suggestions Bar */}
-                {replyInspirations.length > 0 && (
+                {actionsEnabled && replyInspirations.length > 0 && (
                     <div className="px-5 pb-2 flex flex-col gap-1.5">
                         <div className="flex items-center justify-between text-[11px] text-purple-200">
                             <span className="flex items-center gap-1">
@@ -517,7 +510,13 @@ export const ChatView: React.FC = () => {
                                 <button
                                     key={i}
                                     onClick={() => {
-                                        setInput(sug);
+                                        const offset = draft.current?.selectionEnd ?? input.length;
+                                        if (input && !window.confirm('保留原文，在光标处插入建议？')) return;
+                                        setInput(input.slice(0, offset) + sug + input.slice(offset));
+                                        requestAnimationFrame(() => {
+                                            draft.current?.focus();
+                                            draft.current?.setSelectionRange(offset + sug.length, offset + sug.length);
+                                        });
                                         clearReplyInspirations();
                                     }}
                                     className="text-left p-2.5 rounded-xl glass-card hover:border-purple-400/50 text-xs text-white/90 line-clamp-2 transition"
@@ -533,14 +532,18 @@ export const ChatView: React.FC = () => {
                 <div className="shrink-0 p-4 glass-panel border-t border-white/10">
                     <div className="flex items-end gap-2.5">
                         <div className="flex items-center gap-1.5">
-                            <button
+                            <label className="text-xs text-white/80" title={canSuggest ? '获取建议会额外请求一次模型' : '请先在设置中开启回复灵感插件'}>
+                                <input type="checkbox" checked={actionsEnabled} disabled={!canSuggest || isGenerating}
+                                    onChange={e => void setActionOptions(e.target.checked)} /> 行动选项
+                            </label>
+                            {actionsEnabled && <button
                                 onClick={() => void generateReplyInspirations()}
                                 disabled={isGeneratingInspirations || isGenerating}
-                                title="生成 3 条回复灵感"
+                                title="获取建议 · 额外请求一次模型"
                                 className="p-2.5 rounded-xl bg-white/8 hover:bg-purple-500/25 border border-white/10 text-purple-200 disabled:opacity-40 transition"
                             >
                                 <Sparkles className={`w-4 h-4 ${isGeneratingInspirations ? 'animate-spin' : ''}`} />
-                            </button>
+                            </button>}
                             <button
                                 onClick={() => void continueGeneration()}
                                 disabled={isGenerating}
@@ -552,6 +555,7 @@ export const ChatView: React.FC = () => {
                         </div>
 
                         <textarea
+                            ref={draft}
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
                             onKeyDown={(e) => {

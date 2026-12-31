@@ -1,3 +1,4 @@
+import { retired } from '../data/catalog';
 import React, { useMemo, useRef, useState } from 'react';
 import {
     Search,
@@ -32,6 +33,7 @@ export const DiscoverView: React.FC = () => {
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
         return characters.filter((c) => {
+            if (retired(c)) return false;
             if (selectedCategory !== '全部' && c.category !== selectedCategory) return false;
             if (!q) return true;
             return (

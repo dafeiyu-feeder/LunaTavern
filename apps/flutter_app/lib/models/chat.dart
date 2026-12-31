@@ -179,9 +179,9 @@ class WordRange {
   final String label;
   const WordRange(this.min, this.max, [this.label = '自定义']);
   static const choices = [
-    WordRange(700, 1100, '短'),
-    WordRange(1700, 2400, '适中'),
-    WordRange(3000, 3800, '长'),
+    WordRange(60, 120, '短'),
+    WordRange(180, 320, '中'),
+    WordRange(500, 800, '长'),
   ];
   static WordRange? parse(Object? value) {
     if (value is! Map) return null;
@@ -199,11 +199,23 @@ class WordRange {
 
   Map<String, dynamic> toJson() => {'min': min, 'max': max, 'label': label};
   int get target => min + (max - min + 1) ~/ 2;
+  int get styleIndex => target <= 170
+      ? 0
+      : target <= 450
+      ? 1
+      : 2;
+  String get styleName => const ['即时互动', '沉浸互动', '深度叙事'][styleIndex];
+  String get strategy => const [
+    '即时互动：像聊天，先回应玩家，再用一句有辨识度的对白或一个动作交还话轮。',
+    '沉浸互动：像视觉小说，用一个场景细节、一轮回应和一次情绪转折写成完整片段。',
+    '深度叙事：像互动小说，围绕当前事件展开环境、动机与可见后果，不替玩家连续过场。',
+  ][styleIndex];
   String get instruction => '本次正文目标约 $target 字，常规范围 $min～$max 字。篇幅要求以此为准。';
 }
 
 /// Chat session metadata.
 class ChatSession {
+  bool get actionsEnabled => extra['actionOptions'] == true;
   WordRange? get wordRange => WordRange.parse(extra['wordRange']);
   ChatSession withWordRange(WordRange? range) {
     final data = Map<String, dynamic>.of(extra)..remove('wordRange');

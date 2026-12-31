@@ -1,3 +1,5 @@
+import '../data/catalog.dart';
+import '../models/story_text.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -157,7 +159,13 @@ class AppState extends ChangeNotifier {
   String? _activePresetId;
   String? _activePersonaId;
   String? _activeProfileId;
-  List<ChatMessage> _activeMessages = [];
+  List<ChatMessage> _story = [];
+  List<ChatMessage> get _activeMessages => _story;
+  set _activeMessages(List<ChatMessage> value) {
+    // Every edit, swipe and branch replaces the list, even for the same message ID.
+    _invalidateSuggestions();
+    _story = value;
+  }
 
   // Streaming & Inspiration State
   final _replies = <String, _Reply>{};
@@ -214,6 +222,7 @@ class AppState extends ChangeNotifier {
 
   List<LunaCharacter> get filteredCharacters {
     return _characters.where((c) {
+      if (retired(c)) return false;
       if (_discoverCategory != '全部' && (c.category ?? '') != _discoverCategory) {
         return false;
       }
@@ -245,11 +254,13 @@ class AppState extends ChangeNotifier {
       ];
 
   LunaCharacter? get activeCharacter {
-    if (_activeCharacterId == null) return _characters.isNotEmpty ? _characters.first : null;
+    if (_activeCharacterId == null) {
+      return _characters.where((c) => !retired(c)).firstOrNull;
+    }
     for (final c in _characters) {
       if (c.id == _activeCharacterId) return c;
     }
-    return _characters.isNotEmpty ? _characters.first : null;
+    return _characters.where((c) => !retired(c)).firstOrNull;
   }
 
   ChatSession? get activeSession {
@@ -495,6 +506,7 @@ class AppState extends ChangeNotifier {
   }) async {
     final selection = ++_selection;
     final char = _characters.firstWhere((c) => c.id == characterId);
+    if (retired(char)) throw StateError("该角色仅支持继续已有篇章");
     final now = DateTime.now().millisecondsSinceEpoch;
     final sessionId = 'chat_${_uuid.v4()}';
     final greetings = char.allGreetings;
@@ -533,7 +545,6 @@ class AppState extends ChangeNotifier {
     _activeCharacterId = char.id;
     _activeSessionId = session.id;
     _activeMessages = messages;
-    _replySuggestions = [];
     pluginManager.events.emit(LunaEvents.chatChanged, {'sessionId': session.id, 'characterId': char.id});
     notifyListeners();
     return session;
@@ -542,13 +553,13 @@ class AppState extends ChangeNotifier {
   Future<void> selectSession(String sessionId) async {
     final target = _sessions.firstWhere((s) => s.id == sessionId);
     final selection = ++_selection;
+    _invalidateSuggestions();
     final pending = _replies[sessionId];
     final messages = pending?.messages ?? await repository.loadMessages(sessionId);
     if (selection != _selection) return;
     _activeCharacterId = target.characterId;
     _activeSessionId = target.id;
     _activeMessages = _replies[sessionId]?.messages ?? messages;
-    _replySuggestions = [];
     pluginManager.events.emit(LunaEvents.chatChanged, {
       'sessionId': target.id,
       'characterId': target.characterId,
@@ -606,7 +617,6 @@ class AppState extends ChangeNotifier {
     if (char == null) return;
 
     final session = activeSession ?? await createNewSession(char.id);
-    _replySuggestions = [];
     await _generateAssistantReply(char: char, session: session, input: text);
   }
 
@@ -707,6 +717,7 @@ class AppState extends ChangeNotifier {
     if (idx < 0) return null;
 
     final now = DateTime.now().millisecondsSinceEpoch;
+    final selection = ++_selection;
     final newSessionId = 'chat_${_uuid.v4()}';
     final branchId = 'branch_${_uuid.v4().substring(0, 8)}';
     final clonedMsgs = _activeMessages
@@ -725,12 +736,18 @@ class AppState extends ChangeNotifier {
       createdAt: now,
       updatedAt: now,
       lastMessagePreview: clonedMsgs.isNotEmpty ? _previewText(clonedMsgs.last.activeContent) : null,
-      extra: {'parentSessionId': current.id, 'branchedFromMessageId': messageId},
+      extra: {
+        'parentSessionId': current.id,
+        'branchedFromMessageId': messageId,
+        if (current.wordRange != null) 'wordRange': current.wordRange!.toJson(),
+        'actionOptions': current.actionsEnabled,
+      },
     );
 
     await repository.saveSession(branched);
     await repository.saveMessages(newSessionId, clonedMsgs);
     _sessions = await repository.listSessions();
+    if (selection != _selection) return branched;
     _activeSessionId = branched.id;
     _activeMessages = clonedMsgs;
     pluginManager.events.emit(LunaEvents.chatBranched, {
@@ -783,6 +800,8 @@ class AppState extends ChangeNotifier {
   Future<PromptBuildResult> _assemblePrompt(
     LunaCharacter char, ChatSession session, ChatCompletionPreset preset, List<ChatMessage> history,
   ) async {
+    char = storyCharacter(char);
+    history = storyHistory(history);
     final linked = {...char.worldBookIds, ...session.worldBookIds};
     final persona = _personaFor(session);
     final before = BeforePromptBuildContext(
@@ -807,7 +826,7 @@ class AppState extends ChangeNotifier {
       worldBooks: before.worldBooks,
       storyMemories: before.storyMemories,
       regexScripts: before.regexScripts,
-      wordRange: session.wordRange,
+      wordRange: session.wordRange ?? preset.defaultRange,
       extraInjections: before.extraInjections.map((e) => e.toJson()).toList(),
       customMacros: before.customMacros,
     );
@@ -842,6 +861,7 @@ class AppState extends ChangeNotifier {
     if (_replies.containsKey(session.id) || session.id != _activeSessionId) return;
     final reply = _Reply(_activeMessages, appendSwipeToMessageId);
     final preset = _presetById(session.presetId) ?? globalPreset;
+    _invalidateSuggestions();
     _replies[session.id] = reply;
     _lastError = null;
     notifyListeners();
@@ -975,14 +995,13 @@ class AppState extends ChangeNotifier {
     });
   }
 
-  /// Synchronously processes a message for display (macros, reasoning fold, regex, HTML status extraction).
+  /// Synchronously processes a message for display (macros, reasoning fold, regex, story text).
   ProcessedMessageDisplay processMessageForDisplay(ChatMessage message, {int depth = 0}) {
     final char = activeCharacter;
     final macroCtx = char != null ? _buildMacroContext(char) : const <String, dynamic>{};
     var text = rustBridge.applyMacros(message.activeContent, macroCtx);
     String? reasoning = message.activeReasoning;
     bool closed = true;
-    List<String> htmlBlocks = const [];
 
     // 1. Reasoning fold plugin
     if (message.role == 'assistant' && pluginManager.isEnabled('luna.reasoning-fold')) {
@@ -1018,23 +1037,12 @@ class AppState extends ChangeNotifier {
       );
     }
 
-    // 3. HTML status bar plugin
-    if (message.role == 'assistant' && pluginManager.isEnabled('luna.html-status-bar')) {
-      final res = rustBridge.extractHtmlStatus(text);
-      if (res.htmlBlocks.isNotEmpty) {
-        htmlBlocks = res.htmlBlocks;
-        final strip = pluginManager.getPluginConfigValue<bool>('luna.html-status-bar', 'stripFromMainText', true);
-        if (strip) {
-          text = res.cleanContent;
-        }
-      }
-    }
+    if (message.role == 'assistant') text = storyText(text);
 
     return ProcessedMessageDisplay(
       text: text,
       reasoning: reasoning,
       reasoningClosed: closed,
-      htmlBlocks: htmlBlocks,
     );
   }
 
@@ -1098,8 +1106,8 @@ class AppState extends ChangeNotifier {
       final summary = await StoryMemoryPlugin.summarizeStory(
         provider: llmProvider,
         profile: profile,
-        character: char,
-        messages: _activeMessages,
+        character: storyCharacter(char),
+        messages: storyHistory(_activeMessages),
         persona: activePersona,
       );
       final now = DateTime.now().millisecondsSinceEpoch;
@@ -1124,33 +1132,93 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  int _suggestionRevision = 0;
+  String? _suggestionError;
+  int get suggestionRevision => _suggestionRevision;
+  String? get suggestionError => _suggestionError;
+  bool get actionsEnabled =>
+      activeSession?.actionsEnabled == true &&
+      pluginManager.isEnabled('luna.reply-inspiration');
+
+  Future<void> setActionOptions(String sessionId, bool enabled) async {
+    final session = _sessions.firstWhere((s) => s.id == sessionId);
+    if (enabled && !pluginManager.isEnabled('luna.reply-inspiration')) return;
+    await repository.saveSession(
+      session.copyWith(extra: {...session.extra, 'actionOptions': enabled}),
+    );
+    _sessions = await repository.listSessions();
+    if (_activeSessionId == sessionId) _invalidateSuggestions();
+    notifyListeners();
+  }
+
+  void _invalidateSuggestions() {
+    _suggestionRevision++;
+    _suggestionError = null;
+    _replySuggestions = [];
+    _isGeneratingSuggestions = false;
+  }
+
+  @override
+  void dispose() {
+    _invalidateSuggestions();
+    super.dispose();
+  }
+
+  void leaveSuggestions(String? sessionId) {
+    if (sessionId == _activeSessionId) _invalidateSuggestions();
+  }
+
   Future<List<String>> generateReplySuggestions() async {
     final char = activeCharacter;
     final profile = activeProfile;
-    if (char == null || profile == null) return const [];
-
+    final sessionId = _activeSessionId;
+    if (!actionsEnabled ||
+        char == null ||
+        isStreaming ||
+        isGeneratingSuggestions) {
+      return const [];
+    }
+    _invalidateSuggestions();
+    if (profile == null || !profile.hasApiKey) {
+      _suggestionError = '请先在模型连接中配置可用的 API Key';
+      notifyListeners();
+      return const [];
+    }
+    final revision = _suggestionRevision;
+    bool current() =>
+        revision == _suggestionRevision &&
+        sessionId == _activeSessionId &&
+        actionsEnabled;
     _isGeneratingSuggestions = true;
     notifyListeners();
     try {
-      _replySuggestions = await ReplyInspirationPlugin.generateSuggestions(
+      final result = await ReplyInspirationPlugin.generateSuggestions(
         provider: llmProvider,
         profile: profile,
-        character: char,
-        messages: _activeMessages,
+        character: storyCharacter(char),
+        messages: storyHistory(_activeMessages),
         persona: activePersona,
       );
-      return _replySuggestions;
-    } catch (e) {
-      _lastError = '生成回复灵感失败: $e';
+      if (!current()) return const [];
+      if (result.length != 3) {
+        _suggestionError = '没有收到三条有效建议，请重试';
+        return const [];
+      }
+      _replySuggestions = result;
+      return result;
+    } catch (_) {
+      if (current()) _suggestionError = '获取建议失败，请检查模型连接';
       return const [];
     } finally {
-      _isGeneratingSuggestions = false;
-      notifyListeners();
+      if (current()) {
+        _isGeneratingSuggestions = false;
+        notifyListeners();
+      }
     }
   }
 
   void clearReplySuggestions() {
-    _replySuggestions = [];
+    _invalidateSuggestions();
     notifyListeners();
   }
 
@@ -1226,7 +1294,7 @@ class AppState extends ChangeNotifier {
       messages: [
         const ChatMessageInput(
           role: 'system',
-          content: '你是专业互动故事角色卡设计师。根据用户的灵感，生成一张高质量中文 SillyTavern V2 角色卡 JSON，严格只输出纯 JSON 对象（不要 markdown 代码块），包含字段：name, category (从 古风/科幻/都市/奇幻/校园/悬疑 中选一), tagline, tags (字符串数组), description, personality, scenario, first_mes, alternate_greetings (2条字符串数组), system_prompt, mes_example, image_prompt (英文绘画面向立绘提示词)。',
+          content: '你是专业互动故事角色卡设计师。根据用户的灵感，生成一张高质量中文 SillyTavern V2 角色卡 JSON，严格只输出纯 JSON 对象（不要 markdown 代码块），包含字段：name, category (从 古风/科幻/都市/奇幻/校园/悬疑 中选一), tagline, tags (字符串数组), description, personality, scenario, first_mes, alternate_greetings (2条字符串数组), system_prompt, mes_example, image_prompt (英文绘画面向立绘提示词)。开场与示例使用普通叙述、（动作）和“对白”，不要生成状态面板或标签。',
         ),
         ChatMessageInput(role: 'user', content: '角色灵感：$idea'),
       ],
@@ -1418,6 +1486,9 @@ class AppState extends ChangeNotifier {
 
   Future<void> togglePlugin(String pluginId, bool enabled) async {
     await pluginManager.setEnabled(pluginId, enabled);
+    if (pluginId == 'luna.reply-inspiration' && !enabled) {
+      _invalidateSuggestions();
+    }
     themeManager.syncPluginThemes(pluginManager.pluginThemes);
     notifyListeners();
   }
@@ -1511,7 +1582,9 @@ class AppState extends ChangeNotifier {
     String lastUser = '';
     String lastChar = '';
     for (final m in (history ?? _activeMessages).reversed) {
-      final t = m.activeContent;
+      final t = m.role == 'assistant'
+          ? storyText(m.activeContent)
+          : m.activeContent;
       if (lastMsg.isEmpty && t.isNotEmpty) lastMsg = t;
       if (m.role == 'user' && lastUser.isEmpty && t.isNotEmpty) lastUser = t;
       if (m.role == 'assistant' && lastChar.isEmpty && t.isNotEmpty) lastChar = t;
@@ -1531,8 +1604,13 @@ class AppState extends ChangeNotifier {
   }
 
   String _previewText(String raw) {
-    final singleLine = raw.replaceAll(RegExp(r'```[\s\S]*?```'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
-    return singleLine.length > 60 ? '${singleLine.substring(0, 60)}...' : singleLine;
+    final singleLine = storyText(raw)
+        .replaceAll(RegExp(r'```[\s\S]*?```'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    return singleLine.length > 60
+        ? '${singleLine.substring(0, 60)}...'
+        : singleLine;
   }
 
   String _extractJsonObject(String raw) {

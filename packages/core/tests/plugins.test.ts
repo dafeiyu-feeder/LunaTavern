@@ -195,8 +195,9 @@ describe('PluginManager, External Plugins & 5 Built-in Plugins', () => {
             text: sample,
             metadata: {},
         });
-        expect(Array.isArray(transformed.metadata.htmlBlocks)).toBe(true);
-        expect(transformed.text).toContain('[[LUNA_HTML_BLOCK:luna_html_0]]');
+        expect(htmlStatusBarPlugin.defaultEnabled).toBe(false);
+        expect(transformed.metadata.htmlBlocks).toBeUndefined();
+        expect(transformed.text).toBe(sample);
     });
 
     it('verifies Built-in #4 storyMemoryPlugin (luna.story-memory)', async () => {

@@ -10,6 +10,7 @@ import '../../models/models.dart';
 import '../../state/app_state.dart';
 import 'luna_glass_ui.dart';
 import 'preset_editor.dart';
+import 'plugin_center_screen.dart';
 import 'preset_preview.dart';
 
 Future<void> _edit(
@@ -80,6 +81,42 @@ Future<void> showChatPresets(
               ),
             ),
             const Divider(height: 1),
+            Consumer<AppState>(
+              builder: (context, app, _) {
+                final session = app.activeSession;
+                final enabled = app.pluginManager.isEnabled(
+                  'luna.reply-inspiration',
+                );
+                if (!enabled) {
+                  return ListTile(
+                    title: const Text('行动选项 · 回复灵感插件已关闭'),
+                    subtitle: const Text('前往插件中心开启'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const PluginCenterScreen(),
+                      ),
+                    ),
+                  );
+                }
+                return SwitchListTile(
+                  title: const Text('行动选项 · 当前聊天'),
+                  subtitle: const Text('点击「获取建议」才会额外请求一次模型'),
+                  value: session?.actionsEnabled ?? false,
+                  onChanged: session == null || app.isStreaming
+                      ? null
+                      : (value) async {
+                          try {
+                            await app.setActionOptions(session.id, value);
+                          } catch (_) {
+                            if (context.mounted) {
+                              showLunaSnack(context, '行动选项保存失败', isError: true);
+                            }
+                          }
+                        },
+                );
+              },
+            ),
             Flexible(
               child: ListView.builder(
                 shrinkWrap: true,

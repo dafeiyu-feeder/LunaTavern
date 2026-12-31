@@ -233,7 +233,7 @@ class _Editor extends State<ReadingEditor> {
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: ReadingText(
-                    '夜色渐深。（她抬眼）“别**回头**。” *微微一笑* ${config.rules.where((e) => config.values.containsKey("rule:${e.open}")).map((e) => "${e.open}示例${e.close}").join(" ")}',
+                    '夜色渐深。（她抬眼）“别**回头**。” ${config.rules.where((e) => config.values.containsKey("rule:${e.open}")).map((e) => "${e.open}示例${e.close}").join(" ")}',
                     config,
                     dark,
                   ),

@@ -3,6 +3,8 @@ import '../widgets/chat/reading_editor.dart';
 
 import 'dart:ui';
 
+import '../models/story_text.dart';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -35,7 +37,10 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
-  final TextEditingController _inputController = TextEditingController();
+  final _drafts = <String?, TextEditingController>{};
+  TextEditingController get _inputController =>
+      _drafts.putIfAbsent(_session, TextEditingController.new);
+  AppState? _owner;
   final FocusNode _inputFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
 
@@ -147,6 +152,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _initChat() async {
     if (!mounted) return;
     final state = context.read<AppState>();
+    _owner = state;
     try {
       if (widget.sessionId != null &&
           state.sessions.any((s) => s.id == widget.sessionId)) {
@@ -171,7 +177,10 @@ class _ChatScreenState extends State<ChatScreen> {
   void dispose() {
     WidgetsBinding.instance.removeTimingsCallback(_timings);
     _display.invokeMethod<void>('chat', false);
-    _inputController.dispose();
+    _owner?.leaveSuggestions(_session);
+    for (final draft in _drafts.values) {
+      draft.dispose();
+    }
     _inputFocusNode.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -244,7 +253,6 @@ class _ChatScreenState extends State<ChatScreen> {
         ? state.streamingReasoning
         : null;
     bool closed = true;
-    List<String> htmlBlocks = const [];
 
     if (state.pluginManager.isEnabled('luna.reasoning-fold') &&
         text.isNotEmpty) {
@@ -263,28 +271,58 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     }
 
-    if (state.pluginManager.isEnabled('luna.html-status-bar') &&
-        text.isNotEmpty) {
-      final res = state.rustBridge.extractHtmlStatus(text);
-      if (res.htmlBlocks.isNotEmpty) {
-        htmlBlocks = res.htmlBlocks;
-        final strip = state.pluginManager.getPluginConfigValue<bool>(
-          'luna.html-status-bar',
-          'stripFromMainText',
-          true,
-        );
-        if (strip) {
-          text = res.cleanContent;
-        }
-      }
-    }
+    text = storyText(text);
 
     return ProcessedMessageDisplay(
       text: text,
       reasoning: reasoning,
       reasoningClosed: closed,
-      htmlBlocks: htmlBlocks,
     );
+  }
+
+  Future<void> _insertSuggestion(AppState state, String text) async {
+    final revision = state.suggestionRevision;
+    final controller = _inputController;
+    final before = controller.value;
+    if (before.text.isNotEmpty) {
+      final insert = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          scrollable: true,
+          title: const Text('保留已有草稿'),
+          content: Text(text),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('在光标处插入'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted ||
+          insert != true ||
+          controller != _inputController ||
+          controller.value != before) {
+        return;
+      }
+    }
+    if (revision != state.suggestionRevision ||
+        !state.replySuggestions.contains(text)) {
+      return;
+    }
+    final offset = before.selection.isValid
+        ? before.selection.end
+        : before.text.length;
+    controller.value = TextEditingValue(
+      text: before.text.replaceRange(offset, offset, text),
+      selection: TextSelection.collapsed(offset: offset + text.length),
+    );
+    state.clearReplySuggestions();
+    _inputFocusNode.requestFocus();
   }
 
   void _handlePluginSlotTap(
@@ -295,17 +333,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }) {
     if (slot.actionId == 'generate_reply_inspiration' ||
         slot.pluginId == 'luna.reply-inspiration') {
-      showReplyInspirationSheet(
-        context: context,
-        onFillInput: (text) {
-          _inputController.text = text;
-          _inputController.selection = TextSelection.fromPosition(
-            TextPosition(offset: text.length),
-          );
-          _inputFocusNode.requestFocus();
-        },
-        onSendImmediately: (text) => _handleSendText(text),
-      );
+      state.generateReplySuggestions();
       return;
     }
 
@@ -584,8 +612,10 @@ class _ChatScreenState extends State<ChatScreen> {
                                           (isStreaming ? 1 : 0),
                                       itemBuilder: (context, slot) {
                                         // Slot zero is the live reply or newest message.
-                                        final index = messages.length -
-                                            (isStreaming ? 0 : 1) - slot;
+                                        final index =
+                                            messages.length -
+                                            (isStreaming ? 0 : 1) -
+                                            slot;
                                         if (isStreaming && slot == 0) {
                                           return MessageBubble(
                                             key: const ValueKey('stream'),
@@ -1136,7 +1166,12 @@ class _ChatScreenState extends State<ChatScreen> {
     required List<PluginSlotRegistration> toolbarSlots,
     required List<PluginSlotRegistration> drawerSlots,
   }) {
-    final allQuickSlots = [...toolbarSlots, ...drawerSlots];
+    final allQuickSlots = [...toolbarSlots, ...drawerSlots]
+        .where(
+          (slot) =>
+              slot.pluginId != 'luna.reply-inspiration' || state.actionsEnabled,
+        )
+        .toList();
 
     return SafeArea(
       top: false,
@@ -1178,7 +1213,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     final session = state.activeSession;
                     return ActionChip(
                       label: Text(
-                        '字数 · ${session?.wordRange?.label ?? "跟随预设"}',
+                        '篇幅 · ${(session?.wordRange ?? state.activePreset.defaultRange)?.label ?? "跟随"}',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 12,
@@ -1193,6 +1228,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                     context: context,
                                     builder: (_) => WordRangeDialog(
                                       initial: session.wordRange,
+                                      preset: state.activePreset,
                                       maxTokens: state.activePreset.maxTokens,
                                     ),
                                   );
@@ -1205,7 +1241,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               } catch (e) {
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('字数设置保存失败：$e')),
+                                    SnackBar(content: Text('篇幅设置保存失败：$e')),
                                   );
                                 }
                               }
@@ -1231,7 +1267,12 @@ class _ChatScreenState extends State<ChatScreen> {
                         color: Colors.black.withValues(alpha: 0.44),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(999),
-                          onTap: () => _handlePluginSlotTap(slot, state, char),
+                          onTap:
+                              isInsp &&
+                                  (state.isStreaming ||
+                                      state.isGeneratingSuggestions)
+                              ? null
+                              : () => _handlePluginSlotTap(slot, state, char),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 11,
@@ -1278,6 +1319,69 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
             const SizedBox(height: 8),
 
+            if (state.actionsEnabled &&
+                (state.isGeneratingSuggestions ||
+                    state.suggestionError != null ||
+                    state.replySuggestions.isNotEmpty))
+              Material(
+                color: Colors.black87,
+                borderRadius: BorderRadius.circular(16),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * .22,
+                  ),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                state.suggestionError ??
+                                    (state.isGeneratingSuggestions
+                                        ? '正在获取建议…'
+                                        : '行动建议'),
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                            ),
+                            if (!state.isGeneratingSuggestions)
+                              TextButton(
+                                onPressed: state.generateReplySuggestions,
+                                child: Text(
+                                  state.suggestionError == null ? '换一组' : '重试',
+                                ),
+                              ),
+                            IconButton(
+                              tooltip: '关闭建议',
+                              onPressed: state.clearReplySuggestions,
+                              icon: const Icon(
+                                Icons.close,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                        for (final text in state.replySuggestions)
+                          ListTile(
+                            title: Text(
+                              text,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                              ),
+                            ),
+                            subtitle: const Text(
+                              '填入编辑',
+                              style: TextStyle(color: Colors.white70),
+                            ),
+                            onTap: () => _insertSuggestion(state, text),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             // Frosted Glass Input Field + Send / Stop Button
             ClipRRect(
               borderRadius: BorderRadius.circular(24),

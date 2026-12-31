@@ -161,7 +161,7 @@ void main() {
         expect(
           output.messages.any(
             (m) =>
-                m.content.startsWith('本次正文目标约 900 字') &&
+                m.content.startsWith('本次正文目标约 90 字') &&
                 m.content.contains('<length_target>'),
           ),
           isTrue,

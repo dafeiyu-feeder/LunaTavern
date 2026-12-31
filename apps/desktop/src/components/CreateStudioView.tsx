@@ -255,7 +255,7 @@ export const CreateStudioView: React.FC = () => {
                                     <input
                                         value={draft.name}
                                         onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                                        placeholder="如：林汐 / 沈清河"
+                                        placeholder="如：林汐 / 塞拉菲娜"
                                         className="w-full rounded-xl bg-black/35 border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-400"
                                     />
                                 </div>

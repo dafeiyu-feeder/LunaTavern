@@ -1,3 +1,5 @@
+import { storyCharacter, storyHistory, storyText } from '../data/storyText';
+import { retired } from '../data/catalog';
 import { create } from 'zustand';
 import {
     BUILTIN_PLUGINS,
@@ -214,6 +216,8 @@ export interface LunaDesktopState {
     deleteMessage: (messageId: string) => Promise<void>;
     forkBranchFromMessage: (messageId: string) => Promise<void>;
     switchBranch: (branchId: string) => Promise<void>;
+    setActionOptions: (enabled: boolean) => Promise<void>;
+    suggestionRevision: number;
     generateReplyInspirations: () => Promise<void>;
     clearReplyInspirations: () => void;
 
@@ -302,6 +306,7 @@ export const useLunaStore = create<LunaDesktopState>((set, get) => ({
     lastPromptTokens: 0,
     replyInspirations: [],
     isGeneratingInspirations: false,
+    suggestionRevision: 0,
     isSummarizingMemory: false,
     toast: null,
 
@@ -424,7 +429,7 @@ export const useLunaStore = create<LunaDesktopState>((set, get) => ({
             customPlugins,
             themePacks,
             pluginSnapshots: sharedPluginManager.listPlugins(),
-            activeCharacterId: latestChat?.characterId ?? characters[0]?.id ?? null,
+            activeCharacterId: latestChat?.characterId ?? characters.find(c => !retired(c))?.id ?? null,
             activeChatId: latestChat?.id ?? null,
             activeBranchId: latestChat?.activeBranchId ?? 'main',
             activeProfileId,
@@ -468,7 +473,7 @@ export const useLunaStore = create<LunaDesktopState>((set, get) => ({
         const character = state.characters.find((c) => c.id === characterId);
         if (!character) return;
 
-        if (!forceNew) {
+        if (!forceNew || retired(character)) {
             const existing = state.chats.find((c) => c.characterId === characterId);
             if (existing) {
                 const msgs = await desktopRepo.listMessages(existing.id);
@@ -487,6 +492,7 @@ export const useLunaStore = create<LunaDesktopState>((set, get) => ({
         const persona = state.personas.find((p) => p.id === state.activePersonaId) ?? DEFAULT_PERSONA;
         const now = Date.now();
         const chatId = generateId();
+        if (retired(character)) return;
         const greetings = [
             character.first_mes,
             ...(character.alternate_greetings ?? []).filter((g) => g.trim().length > 0),
@@ -501,7 +507,7 @@ export const useLunaStore = create<LunaDesktopState>((set, get) => ({
             }),
         );
 
-        const openingContent = greetings[0] || `*${character.name} 抬眸看向你。*`;
+        const openingContent = greetings[0] || `（${character.name} 抬眸看向你。）`;
         const firstMessage: ChatMessage = {
             id: generateId(),
             sessionId: chatId,
@@ -621,7 +627,7 @@ export const useLunaStore = create<LunaDesktopState>((set, get) => ({
             character = {
                 ...parsed,
                 id: generateId(),
-                avatar: parsed.avatar || '/presets/characters/char_luochen.jpg',
+                avatar: parsed.avatar || '/presets/characters/char_linxi.jpg',
                 category: parsed.category || '奇幻',
                 tagline: parsed.tagline || parsed.creator_notes?.slice(0, 60) || 'JSON 角色卡导入',
                 createdAt: Date.now(),
@@ -804,8 +810,25 @@ export const useLunaStore = create<LunaDesktopState>((set, get) => ({
         });
     },
 
+    async setActionOptions(enabled) {
+        const state = get();
+        const chat = state.chats.find(c => c.id === state.activeChatId);
+        if (!chat || state.isGenerating) return;
+        const updated = { ...chat, extra: { ...chat.extra, actionOptions: enabled } };
+        try {
+            await desktopRepo.saveChat(updated);
+            set({ chats: get().chats.map(c => c.id === chat.id ? updated : c) });
+            get().clearReplyInspirations();
+        } catch {
+            get().showToast('行动选项保存失败', 'error');
+        }
+    },
+
     async generateReplyInspirations() {
         const state = get();
+        const chat = state.chats.find(c => c.id === state.activeChatId);
+        if (state.isGenerating || state.isGeneratingInspirations || chat?.extra?.actionOptions !== true ||
+            !state.pluginSnapshots.some(p => p.id === 'luna.reply-inspiration' && p.enabled)) return;
         const character = state.characters.find((c) => c.id === state.activeCharacterId);
         if (!character) return;
         const persona = state.personas.find((p) => p.id === state.activePersonaId);
@@ -813,24 +836,20 @@ export const useLunaStore = create<LunaDesktopState>((set, get) => ({
         const profile = state.connectionProfiles.find((p) => p.id === state.activeProfileId);
 
         if (!profile || !profile.apiKey) {
-            set({
-                replyInspirations: [
-                    `*走近半步，目光直视 ${character.name} 的眼睛* 「你刚才没说完的那半句话，现在可以告诉我了吗？」`,
-                    `*轻笑一声，顺手接过话头* 「听起来很有趣，不过我更想知道你的真实想法。」`,
-                    `*沉默片刻，放轻了声音* 「无论接下来发生什么，我都会站在这边。」`,
-                ],
-            });
+            get().showToast('请先配置模型连接', 'error');
             return;
         }
-
-        set({ isGeneratingInspirations: true });
+        const revision = state.suggestionRevision + 1;
+        const current = () => get().suggestionRevision === revision && get().messages === state.messages &&
+            get().activeChatId === state.activeChatId && get().activeBranchId === state.activeBranchId;
+        set({ suggestionRevision: revision, isGeneratingInspirations: true, replyInspirations: [] });
         try {
             const provider = createGenerationProvider(
                 profile,
                 createDesktopHttpTransport(),
                 state.pluginManager.providers,
             );
-            const promptMsgs = buildInspirationPrompt(character, persona, branchMsgs);
+            const promptMsgs = buildInspirationPrompt(storyCharacter(character), persona, storyHistory(branchMsgs));
             const res = await provider.completeChat({
                 messages: promptMsgs,
                 model: profile.model,
@@ -838,17 +857,19 @@ export const useLunaStore = create<LunaDesktopState>((set, get) => ({
                 max_tokens: 300,
                 stream: false,
             });
-            const suggestions = parseInspirationReplies(res.content, 3);
+            if (!current()) return;
+            const suggestions = parseInspirationReplies(res.content, 3).filter(s => !/<[^>]+>|```/.test(s));
+            if (suggestions.length !== 3) throw new Error('没有收到三条有效建议');
             set({ replyInspirations: suggestions });
-        } catch (err) {
-            get().showToast(`灵感生成失败: ${(err as Error).message}`, 'error');
+        } catch {
+            if (current()) get().showToast('获取建议失败，请重试', 'error');
         } finally {
-            set({ isGeneratingInspirations: false });
+            if (current()) set({ isGeneratingInspirations: false });
         }
     },
 
     clearReplyInspirations() {
-        set({ replyInspirations: [] });
+        set({ suggestionRevision: get().suggestionRevision + 1, replyInspirations: [], isGeneratingInspirations: false });
     },
 
     async addStoryMemory(title, content, importance = 5) {
@@ -908,7 +929,7 @@ export const useLunaStore = create<LunaDesktopState>((set, get) => ({
                 state.pluginManager.providers,
             );
             const existing = state.storyMemories.filter((m) => m.characterId === character.id);
-            const promptMsgs = buildSummaryPrompt(branchMsgs, character, existing);
+            const promptMsgs = buildSummaryPrompt(storyHistory(branchMsgs), storyCharacter(character), existing);
             const res = await provider.completeChat({
                 messages: promptMsgs,
                 model: profile.model,
@@ -1001,9 +1022,9 @@ export const useLunaStore = create<LunaDesktopState>((set, get) => ({
                 description: `围绕「${concept}」构筑的原创角色。拥有鲜明的外貌辨识度、细腻的微表情与层层递进的个人秘密。`,
                 personality: '外冷内热、观察敏锐，在关键时刻展现出令人安心的担当与微妙的幽默感。',
                 scenario: `夜色沉静，你在命运交汇的节点与角色初次重逢，围绕「${concept}」的故事由此拉开序幕。`,
-                first_mes: `*空气中弥漫着微妙的静谧，对方抬眸望向你，眼底映出微弱的流光。*\n\n「你终于来了，{{user}}。关于${concept}的事——我只对你一个人说。」`,
+                first_mes: `（对方抬眸望向你。）\n\n“你终于来了，{{user}}。关于${concept}的事——我只对你一个人说。”`,
                 alternate_greetings: [
-                    `*雨声敲打着窗棂，对方轻轻推过一杯温热的茶。*\n\n「别站在门口了，{{user}}，外面风大。先坐下聊聊吧。」`,
+                    `雨声敲打着窗棂。（对方推过一杯热茶。）\n\n“别站在门口了，{{user}}，外面风大。先坐下聊聊吧。”`,
                 ],
                 tags: [category, '原创', 'AI向导'],
             };
@@ -1019,7 +1040,7 @@ export const useLunaStore = create<LunaDesktopState>((set, get) => ({
                 {
                     role: 'system',
                     content:
-                        '你是顶级的 SillyTavern V2 中文角色卡设计师。请严格返回 JSON 对象（不要 markdown 代码块或多余文字），包含字段：name, tagline, description, personality, scenario, first_mes, alternate_greetings(字符串数组，2条), tags(字符串数组)。使用 {{char}} 与 {{user}} 占位符，开场白带 *动作* 与 「对话」。',
+                        '你是顶级的 SillyTavern V2 中文角色卡设计师。请严格返回 JSON 对象（不要 markdown 代码块或多余文字），包含字段：name, tagline, description, personality, scenario, first_mes, alternate_greetings(字符串数组，2条), tags(字符串数组)。使用 {{char}} 与 {{user}} 占位符，开场白使用（动作）与“对白”，环境用普通正文。',
                 },
                 {
                     role: 'user',
@@ -1302,10 +1323,10 @@ async function runAssistantGeneration(
     }
 
     const built = await buildPrompt({
-        character,
+        character: storyCharacter(character),
         persona,
         preset,
-        messages: historyForPrompt,
+        messages: storyHistory(historyForPrompt),
         worldBooks: activeBooks,
         storyMemories: memories,
         regexScripts: state.regexScripts,
@@ -1345,11 +1366,8 @@ async function runAssistantGeneration(
 
     // Helpful interactive offline demo when user has not configured an API key yet
     if (!profile || !profile.apiKey.trim()) {
-        const demoReasoning = `已激活 ${built.activatedWorldInfo.activated.length} 条世界书设定，估算上下文 ${built.estimatedTokens} tokens。\n当前未配置模型 API Key，正在展示 LunaTavern Desktop 离线演示（支持思维链折叠 + HTML 状态栏沙箱）。`;
-        const demoContent =
-            `*${character.name} 微微侧首，在暗夜磨砂玻璃的光晕下轻轻叹了口气。*\n\n` +
-            `「${persona.name}，你还没有在左侧 **设置 → 模型连接** 中填入 API Key 呢。配置 DeepSeek / Claude / OpenAI / Gemini 或硅基流动密钥后，Tauri Rust 引擎将通过原生无 CORS SSE 通道为你实时流式演绎！」\n\n` +
-            `\`\`\`html\n<div style="font-family:system-ui;background:linear-gradient(135deg,rgba(168,85,247,0.18),rgba(236,72,153,0.14));border:1px solid rgba(255,255,255,0.14);border-radius:12px;padding:10px 14px;color:#f5f3ff;font-size:12px;">\n  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">\n    <strong>🌙 角色状态栏 · ${character.name}</strong>\n    <span style="color:#c084fc;">好感度 ♥ 78/100</span>\n  </div>\n  <div style="opacity:0.85;">世界书命中：${built.activatedWorldInfo.activated.length} 条 · 引擎：${state.runtimeInfo.engineLabel}</div>\n</div>\n\`\`\``;
+        const demoReasoning = '当前未配置模型连接，正在展示离线演示。';
+        const demoContent = '（她抬起头。）\n\n“先去 **设置 → 模型连接** 选一个可用的模型，再回来接着聊吧。”';
 
         const fullContent = mode === 'continue' ? `${baseContentForContinue}\n\n${demoContent}` : demoContent;
         const nextSwipes = [...assistantMsg.swipes];
@@ -1435,7 +1453,7 @@ async function runAssistantGeneration(
         const updatedChat: ChatSession = {
             ...chat,
             updatedAt: Date.now(),
-            lastMessagePreview: finalContent.slice(0, 80),
+            lastMessagePreview: storyText(finalContent).slice(0, 80),
         };
         await desktopRepo.saveChat(updatedChat);
         set({

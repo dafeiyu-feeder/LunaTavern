@@ -20,6 +20,7 @@ use crate::world_info::{
 /// compatible with SillyTavern's Chat Completion preset structure.
 pub fn default_chat_preset() -> ChatCompletionPreset {
     ChatCompletionPreset {
+        other_orders: vec![],
         retained_sampling: Default::default(),
         extensions: Default::default(),
         id: "luna-default-rp".to_string(),
@@ -197,6 +198,10 @@ pub fn import_st_preset_json(raw: &Value, name: Option<&str>) -> LunaResult<Chat
                             .or_else(|| po.get("injectionDepth"))
                             .and_then(|v| v.as_u64())
                             .map(|n| n as usize),
+                        injection_order: po.get("injection_order").and_then(Value::as_i64),
+                        injection_trigger: po
+                            .get("injection_trigger")
+                            .and_then(|v| serde_json::from_value(v.clone()).ok()),
                         forbid_overrides: po
                             .get("forbid_overrides")
                             .or_else(|| po.get("forbidOverrides"))
@@ -208,6 +213,7 @@ pub fn import_st_preset_json(raw: &Value, name: Option<&str>) -> LunaResult<Chat
         .unwrap_or_default();
 
     let mut prompt_order: Vec<PromptOrderEntry> = Vec::new();
+    let mut other_orders = Vec::new();
     let raw_order_val = obj.get("prompt_order").or_else(|| obj.get("promptOrder"));
     if let Some(Value::Array(arr)) = raw_order_val {
         let first_has_nested = arr
@@ -227,6 +233,11 @@ pub fn import_st_preset_json(raw: &Value, name: Option<&str>) -> LunaResult<Chat
                         == Some(100001)
                 })
                 .or_else(|| arr.first());
+            other_orders = arr
+                .iter()
+                .filter(|g| Some(*g) != group)
+                .filter_map(|g| serde_json::from_value(g.clone()).ok())
+                .collect();
             group
                 .and_then(|g| g.as_object())
                 .and_then(|o| o.get("order"))
@@ -291,6 +302,7 @@ pub fn import_st_preset_json(raw: &Value, name: Option<&str>) -> LunaResult<Chat
         .unwrap_or_else(|| "Imported Preset".to_string());
 
     Ok(ChatCompletionPreset {
+        other_orders,
         retained_sampling: ["reasoning_effort", "top_a", "min_p", "show_thoughts"]
             .into_iter()
             .filter_map(|key| obj.get(key).map(|value| (key.to_owned(), value.clone())))
@@ -371,6 +383,30 @@ pub fn import_st_preset_json_str(
 
 /// Exports a `ChatCompletionPreset` into SillyTavern-compatible JSON.
 pub fn export_st_preset_json(preset: &ChatCompletionPreset) -> Value {
+    let prompts: Vec<_> = preset
+        .prompts
+        .iter()
+        .map(|p| {
+            let mut item = json!(p);
+            if let Some(fields) = item.as_object_mut() {
+                for (local, external) in [
+                    ("systemPrompt", "system_prompt"),
+                    ("injectionDepth", "injection_depth"),
+                    ("injectionPosition", "injection_position"),
+                    ("forbidOverrides", "forbid_overrides"),
+                    ("injectionOrder", "injection_order"),
+                    ("injectionTrigger", "injection_trigger"),
+                ] {
+                    if let Some(value) = fields.remove(local) {
+                        fields.insert(external.into(), value);
+                    }
+                }
+            }
+            item
+        })
+        .collect();
+    let mut groups: Vec<_> = preset.other_orders.iter().map(|g| json!(g)).collect();
+    groups.push(json!({"character_id": 100001, "order": preset.prompt_order}));
     let mut result = json!({
         "name": preset.name,
         "extensions": preset.extensions,
@@ -383,13 +419,8 @@ pub fn export_st_preset_json(preset: &ChatCompletionPreset) -> Value {
         "presence_penalty": preset.presence_penalty,
         "repetition_penalty": preset.repetition_penalty,
         "stream_openai": preset.stream,
-        "prompts": preset.prompts,
-        "prompt_order": [
-            {
-                "character_id": 100001,
-                "order": preset.prompt_order,
-            }
-        ]
+        "prompts": prompts,
+        "prompt_order": groups,
     });
     for key in ["reasoning_effort", "top_a", "min_p", "show_thoughts"] {
         if let Some(value) = preset.retained_sampling.get(key) {
@@ -518,12 +549,44 @@ pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
         let target = min + (max - min).div_ceil(2);
         let instruction =
             format!("本次正文目标约 {target} 字，常规范围 {min}～{max} 字。篇幅要求以此为准。");
+        let hfeilong = preset
+            .prompts
+            .iter()
+            .any(|p| p.identifier == "hfeilong_length_v1");
+        if hfeilong {
+            let strategy = match target {
+                ..=170 => {
+                    "即时互动：像聊天，先回应玩家，再用一句有辨识度的对白或一个动作交还话轮。"
+                }
+                171..=450 => {
+                    "沉浸互动：像视觉小说，用一个场景细节、一轮回应和一次情绪转折写成完整片段。"
+                }
+                _ => {
+                    "深度叙事：像互动小说，围绕当前事件展开环境、动机与可见后果，不替玩家连续过场。"
+                }
+            };
+            for p in &mut preset.prompts {
+                if p.identifier == "hfeilong_reading_v1" {
+                    let base = p
+                        .content
+                        .split("本轮表达：")
+                        .next()
+                        .unwrap_or_default()
+                        .trim_end();
+                    p.content = format!("{base}\n本轮表达：{strategy}");
+                }
+            }
+        }
         let candidate = preset
             .prompt_order
             .iter()
             .filter(|o| o.enabled)
             .find_map(|o| {
                 preset.prompts.iter().position(|p| {
+                    if hfeilong {
+                        return p.identifier == "hfeilong_length_v1"
+                            && p.identifier == o.identifier;
+                    }
                     let overridden = p.injection_position != Some(1)
                         && !p.forbid_overrides.unwrap_or(false)
                         && match p.identifier.as_str() {
@@ -543,9 +606,13 @@ pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
                 })
             });
         if let Some(index) = candidate {
-            preset.prompts[index]
-                .content
-                .insert_str(0, &format!("{instruction}\n"));
+            if hfeilong {
+                preset.prompts[index].content = instruction;
+            } else {
+                preset.prompts[index]
+                    .content
+                    .insert_str(0, &format!("{instruction}\n"));
+            }
         } else {
             fallback = Some(instruction);
         }

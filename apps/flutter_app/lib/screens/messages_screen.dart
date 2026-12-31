@@ -1,3 +1,4 @@
+import '../data/catalog.dart';
 import 'dart:ui';
 
 import 'package:flutter/services.dart';
@@ -453,7 +454,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                       }
                     },
                   ),
-                  if (char != null)
+                  if (char != null && !retired(char))
                     ListTile(
                       leading: Icon(Icons.add_comment_outlined, color: pack.accentSecondary),
                       title: Text('与 ${char.name} 开启新篇章'),

@@ -8,7 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../models/models.dart';
 
-/// Metadata for the 6 bundled character portraits in `assets/characters/`.
+/// Metadata for the bundled character portraits in `assets/characters/`.
 class BundledPortraitItem {
   final String assetPath;
   final String title;
@@ -23,19 +23,9 @@ class BundledPortraitItem {
 
 const List<BundledPortraitItem> kBundledPortraits = [
   BundledPortraitItem(
-    assetPath: 'assets/characters/char_shenqinghe.jpg',
-    title: '寒竹剑尊',
-    styleTag: '古风仙侠',
-  ),
-  BundledPortraitItem(
     assetPath: 'assets/characters/char_linxi.jpg',
     title: '雨夜赛博',
     styleTag: '近未来科幻',
-  ),
-  BundledPortraitItem(
-    assetPath: 'assets/characters/char_guyan.jpg',
-    title: '霓虹总裁',
-    styleTag: '都市暗夜',
   ),
   BundledPortraitItem(
     assetPath: 'assets/characters/char_seraphina.jpg',
@@ -46,11 +36,6 @@ const List<BundledPortraitItem> kBundledPortraits = [
     assetPath: 'assets/characters/char_suxiaonuan.jpg',
     title: '初晴学妹',
     styleTag: '清甜校园',
-  ),
-  BundledPortraitItem(
-    assetPath: 'assets/characters/char_luochen.jpg',
-    title: '雾都侦探',
-    styleTag: '复古悬疑',
   ),
 ];
 

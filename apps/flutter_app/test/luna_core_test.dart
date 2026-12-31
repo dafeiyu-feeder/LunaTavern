@@ -1,3 +1,4 @@
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -59,13 +60,15 @@ class _MockGenerationProvider implements GenerationProvider {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
   group('Models & Seed Data', () {
-    test('6 curated Chinese seed characters and 6 matching World Info books are intact', () {
-      expect(kSeedCharacters.length, 6);
-      expect(kSeedWorldBooks.length, 6);
+    test('3 curated Chinese seed characters and 3 matching World Info books are intact', () {
+      expect(kSeedCharacters.length, 3);
+      expect(kSeedWorldBooks.length, 3);
 
       final names = kSeedCharacters.map((c) => c.name).toList();
-      expect(names, containsAll(['沈清河', '林汐 (Zero-7)', '顾言', '塞拉菲娜', '苏小暖', '洛尘']));
+      expect(names, containsAll(['林汐 (Zero-7)', '塞拉菲娜', '苏小暖']));
 
       final bookIds = kSeedWorldBooks.map((b) => b.id).toSet();
       for (final char in kSeedCharacters) {
@@ -213,7 +216,9 @@ void main() {
       expect(unclosed.reasoning, '正在思考中...');
       expect(unclosed.closed, isFalse);
 
-      final htmlRes = bridge.extractHtmlStatus(kSeedCharacters.first.firstMes);
+      final htmlRes = bridge.extractHtmlStatus(
+        '```html\n<div class="status-card">测试</div>\n```',
+      );
       expect(htmlRes.htmlBlocks.length, 1);
       expect(htmlRes.htmlBlocks.first, contains('status-card'));
       expect(htmlRes.cleanContent, isNot(contains('```html')));
@@ -275,19 +280,19 @@ void main() {
       final state = AppState(repository: repo, rustBridge: bridge, llmProvider: mockLlm);
 
       await state.initialize();
-      expect(state.initialized, isTrue);
-      expect(state.characters.length, 6);
-      expect(state.worldBooks.length, 6);
-      expect(state.presets.length, 1);
+      expect(state.initialized, isTrue, reason: state.lastError);
+      expect(state.characters.length, 3);
+      expect(state.worldBooks.length, 3);
+      expect(state.presets.length, 2);
       expect(state.personas.length, 1);
       expect(state.profiles.length, 2);
       expect(state.plugins.length, 5);
 
-      // Open character chat & verify greeting + HTML status bar parsing
-      final session = await state.openCharacterChat('char_shenqinghe');
+      // Open character chat & verify a plain-text greeting
+      final session = await state.openCharacterChat('char_linxi');
       expect(state.activeMessages.length, 1);
       final processedGreeting = state.processMessageForDisplay(state.activeMessages.first);
-      expect(processedGreeting.htmlBlocks.length, 1);
+      expect(processedGreeting.htmlBlocks, isEmpty);
 
       // Send a user message -> streams mock response with reasoning
       await state.sendMessage('师尊，寒竹峰今晚风雪好大。');
@@ -310,11 +315,11 @@ void main() {
       final branched = await state.branchFromMessage(state.activeMessages[1].id, title: '雪夜支线');
       expect(branched, isNotNull);
       expect(state.activeMessages.length, 2);
-      expect(state.sessionsForCharacter('char_shenqinghe').length, 2);
+      expect(state.sessionsForCharacter('char_linxi').length, 2);
 
       // Export chat JSONL & TXT
       final jsonl = await state.exportActiveChatJsonl();
-      expect(jsonl, contains('沈清河'));
+      expect(jsonl, contains('林汐'));
       final txt = await state.exportActiveChatTxt();
       expect(txt, contains('雪夜支线'));
 
@@ -360,7 +365,7 @@ void main() {
       // 3. World Info activation via Rust FFI
       final wi = nativeBridge.activateWorldInfo(
         books: [kSeedWorldBooks.first],
-        messages: const [ChatMessageInput(role: 'user', content: '霜华剑气凌冽')],
+        messages: const [ChatMessageInput(role: 'user', content: '义体过载')],
       );
       expect(wi.activated.length, greaterThanOrEqualTo(2));
 
@@ -369,7 +374,9 @@ void main() {
       expect(reasoning.reasoning, '推演剑意');
       expect(reasoning.content, '出剑。');
 
-      final html = nativeBridge.extractHtmlStatus(char.firstMes);
+      final html = nativeBridge.extractHtmlStatus(
+        '```html\n<div class="status-card">测试</div>\n```',
+      );
       expect(html.htmlBlocks.length, 1);
 
       // 5. Full prompt build via Rust FFI

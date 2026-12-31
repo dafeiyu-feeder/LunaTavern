@@ -94,37 +94,19 @@ class RegexProcessorPlugin extends LunaPlugin {
 }
 
 /// 3. Built-in Plugin: `luna.html-status-bar`
-/// Extracts HTML/CSS status cards (such as ` ```html ` blocks or `.status-card` divs)
-/// via [RustBridge] so the Flutter UI can render them cleanly as structured/sandboxed HUD cards.
 class HtmlStatusBarPlugin extends LunaPlugin {
-  final RustBridge bridge;
-
-  HtmlStatusBarPlugin({RustBridge? rustBridge}) : bridge = rustBridge ?? RustBridge.instance;
-
   @override
   String get id => 'luna.html-status-bar';
   @override
-  String get name => 'HTML 状态栏渲染';
+  String get name => 'HTML 渲染 · 实验性';
   @override
-  String get description => '解析角色卡内置的 ```html / CSS 玻璃态状态栏并在气泡底部安全渲染';
+  String get description => '仅在插件设置里预览固定样例，不用于角色聊天。';
   @override
   bool get isBuiltin => true;
   @override
-  Map<String, dynamic> get defaultSettings => const {'stripFromMainText': true};
-
+  bool get defaultEnabled => false;
   @override
-  void setup(LunaPluginContext ctx) {
-    ctx.onDisplayTransform((payload) {
-      if (payload.role != 'assistant') return;
-      final res = bridge.extractHtmlStatus(payload.text);
-      if (res.htmlBlocks.isNotEmpty) {
-        payload.metadata['htmlStatusBlocks'] = res.htmlBlocks;
-        if (ctx.getConfig<bool>('stripFromMainText', true)) {
-          payload.text = res.cleanContent;
-        }
-      }
-    });
-  }
+  void setup(LunaPluginContext ctx) {}
 }
 
 /// 4. Built-in Plugin: `luna.story-memory`
@@ -221,16 +203,18 @@ class ReplyInspirationPlugin extends LunaPlugin {
 
   @override
   void setup(LunaPluginContext ctx) {
-    ctx.registerSlot(const PluginSlotRegistration(
-      id: 'reply_inspiration_btn',
-      pluginId: 'luna.reply-inspiration',
-      slot: PluginSlotName.chatToolbar,
-      title: '回复灵感',
-      icon: 'auto_awesome',
-      description: 'AI 生成 3 条沉浸式回复建议',
-      order: 20,
-      actionId: 'generate_reply_inspiration',
-    ));
+    ctx.registerSlot(
+      const PluginSlotRegistration(
+        id: 'reply_inspiration_btn',
+        pluginId: 'luna.reply-inspiration',
+        slot: PluginSlotName.chatToolbar,
+        title: '获取建议',
+        icon: 'auto_awesome',
+        description: 'AI 生成 3 条沉浸式回复建议',
+        order: 20,
+        actionId: 'generate_reply_inspiration',
+      ),
+    );
   }
 
   /// Generates 3 contextual Chinese roleplay reply suggestions.
@@ -241,14 +225,7 @@ class ReplyInspirationPlugin extends LunaPlugin {
     required List<ChatMessage> messages,
     Persona? persona,
   }) async {
-    if (!profile.hasApiKey) {
-      return [
-        '*微微走近一步，迎上${character.name}的目光，轻声试探着回应。*',
-        '「你刚刚说的那句话……能再告诉我多一点吗？」',
-        '*沉默片刻后浅浅一笑，决定换一种更轻松的方式打破眼前的微妙气氛。*',
-      ];
-    }
-
+    if (!profile.hasApiKey) return const [];
     final recent = messages.length > 6 ? messages.sublist(messages.length - 6) : messages;
     final userName = persona?.name ?? '旅人';
     final transcript = recent
@@ -260,11 +237,11 @@ class ReplyInspirationPlugin extends LunaPlugin {
       messages: [
         const ChatMessageInput(
           role: 'system',
-          content: '你是互动故事回复灵感助手。请站在用户视角，结合当前对话生成 3 条风格各异（例如：温柔推进 / 机智试探 / 戏剧转折）的下一句回复，每条 25~60 字，包含简洁动作或对话。请仅输出 3 行文本，每行一条，不要编号也不要解释。',
+          content: '你是互动故事回复灵感助手。请站在用户视角，结合当前对话生成 3 条风格各异（例如：温柔推进 / 机智试探 / 戏剧转折）的下一句回复，每条 25~60 字，只用普通正文、（动作）与“对白”，不要标签、代码或说明。请仅输出 3 行文本，每行一条，不要编号也不要解释。',
         ),
         ChatMessageInput(
           role: 'user',
-          content: '当前角色：${character.name}\n场景：${character.scenario}\n最近对话：\n$transcript',
+          content: '当前角色：${character.name}\n玩家：$userName\n玩家设定：${persona?.description ?? ''}\n场景：${character.scenario}\n最近对话：\n$transcript',
         ),
       ],
       preset: defaultChatPreset.copyWith(temperature: 0.9, maxTokens: 320),
@@ -272,26 +249,21 @@ class ReplyInspirationPlugin extends LunaPlugin {
 
     final lines = raw
         .split('\n')
-        .map((l) => l.trim().replaceFirst(RegExp(r'^[\d\-\*\.\、\s]+'), '').trim())
-        .where((l) => l.isNotEmpty)
+        .map((l) => l.trim().replaceFirst(RegExp(r'^(?:\d+[.、)]\s*|[-*•]\s+)'), '').trim())
+        .where((l) => l.isNotEmpty && !RegExp(r'<[^>]+>|```').hasMatch(l))
+        .toSet()
         .take(3)
         .toList();
 
-    return lines.isNotEmpty
-        ? lines
-        : [
-            '*抬眸望向${character.name}，指尖微微收紧，轻声开口回应。*',
-            '「我倒是很好奇，你接下来打算怎么做？」',
-            '*轻轻叹了口气，向前迈出半步，把话题拉回眼下最紧要的事。*',
-          ];
+    return lines;
   }
 }
 
 /// Returns fresh instances of all 5 built-in LunaTavern standard plugins.
 List<LunaPlugin> createBuiltinPlugins({RustBridge? rustBridge}) => [
-      ReasoningFoldPlugin(rustBridge: rustBridge),
-      RegexProcessorPlugin(rustBridge: rustBridge),
-      HtmlStatusBarPlugin(rustBridge: rustBridge),
-      StoryMemoryPlugin(),
-      ReplyInspirationPlugin(),
-    ];
+  ReasoningFoldPlugin(rustBridge: rustBridge),
+  RegexProcessorPlugin(rustBridge: rustBridge),
+  HtmlStatusBarPlugin(),
+  StoryMemoryPlugin(),
+  ReplyInspirationPlugin(),
+];

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
     BUILTIN_PLUGINS,
@@ -255,4 +256,20 @@ it('runs embedded rules last and prepends the length instruction without editing
     expect(preset.prompts[0].content).toBe('original');
     expect(exportSTPresetJson(preset).reasoning_effort).toBe('low');
     expect(exportSTPresetJson(preset).extensions).toEqual(extensions);
+});
+
+it('keeps both hfeilong orders and replaces the medium instruction for custom ranges', async () => {
+    const url = new URL('../../../apps/flutter_app/assets/presets/hfeilong.json', import.meta.url);
+    const raw = JSON.parse(readFileSync(url, 'utf8'));
+    const preset = importSTPresetJson(raw);
+    const out = exportSTPresetJson(preset);
+    expect(out.prompt_order).toEqual(raw.prompt_order);
+    expect(preset.prompts.filter(p => p.identifier.startsWith('hemini_r18')))
+        .toEqual(raw.prompts.filter((p: {identifier: string}) => p.identifier.startsWith('hemini_r18')));
+    const result = await buildPrompt({character: makeCharacter(), preset, messages: [], wordRange: [100, 201]});
+    const text = result.messages.map(m => m.content).join('\n');
+    expect(text.match(/本次正文目标/g)).toHaveLength(1);
+    expect(text).toContain('151 字');
+    expect(text).toContain('即时互动');
+    expect(text).not.toContain('180～320');
 });

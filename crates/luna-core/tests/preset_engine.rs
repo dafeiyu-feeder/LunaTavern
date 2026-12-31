@@ -7,7 +7,8 @@ use luna_core::models::{
     WorldInfoPosition,
 };
 use luna_core::prompt::{
-    build_prompt, default_chat_preset, import_st_preset_json_str, PromptBuildInput, PromptBuildResult,
+    build_prompt, default_chat_preset, import_st_preset_json_str, PromptBuildInput,
+    PromptBuildResult,
 };
 use serde_json::json;
 
@@ -49,7 +50,9 @@ fn identifiers(result: &PromptBuildResult) -> Vec<&str> {
 
 fn preset_without_chat_history() -> ChatCompletionPreset {
     let mut preset = default_chat_preset();
-    preset.prompt_order.retain(|e| e.identifier != "chatHistory");
+    preset
+        .prompt_order
+        .retain(|e| e.identifier != "chatHistory");
     preset
 }
 
@@ -408,8 +411,7 @@ fn dart_shaped_ffi_payload_parses_and_builds() {
         ]
     });
 
-    let input: PromptBuildInput =
-        serde_json::from_value(payload).expect("parse Dart FFI payload");
+    let input: PromptBuildInput = serde_json::from_value(payload).expect("parse Dart FFI payload");
     let preset = input.preset.as_ref().unwrap();
     assert_eq!(preset.id, "preset-ffi");
     assert_eq!(preset.max_tokens, 300);
@@ -502,4 +504,44 @@ fn local_hemini_import_and_build() {
         .iter()
         .any(|m| m.content.starts_with("本次正文目标约 900 字")
             && m.content.contains("<length_target>")));
+}
+
+#[test]
+fn hfeilong_preserves_protected_rows_and_switches_style() {
+    let raw = include_str!("../../../apps/flutter_app/assets/presets/hfeilong.json");
+    let source: serde_json::Value = serde_json::from_str(raw).unwrap();
+    let preset = import_st_preset_json_str(raw, None).unwrap();
+    let exported = luna_core::prompt::export_st_preset_json(&preset);
+    assert_eq!(source["prompt_order"], exported["prompt_order"]);
+    for (index, row) in source["prompts"].as_array().unwrap().iter().enumerate() {
+        if row["identifier"]
+            .as_str()
+            .unwrap()
+            .starts_with("hemini_r18")
+        {
+            assert_eq!(row, &exported["prompts"][index]);
+        }
+    }
+    for (range, style) in [
+        ([60, 120], "即时互动"),
+        ([350, 450], "沉浸互动"),
+        ([500, 800], "深度叙事"),
+    ] {
+        let built = build_prompt(&PromptBuildInput {
+            character: test_character(),
+            preset: Some(preset.clone()),
+            messages: history(2),
+            word_range: Some(range),
+            ..Default::default()
+        });
+        let text = built
+            .messages
+            .iter()
+            .map(|m| m.content.as_str())
+            .collect::<String>();
+        assert!(text.contains(style) && text.contains("在玩家需要作出决定的位置自然停笔"));
+        assert_eq!(text.matches("本轮表达：").count(), 1);
+        assert_eq!(text.matches("本次正文目标").count(), 1);
+        assert!(!text.contains("180～320"));
+    }
 }

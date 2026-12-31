@@ -159,6 +159,8 @@ export function importSTPresetJson(raw: unknown, name?: string): ChatCompletionP
     const prompts: PresetPromptItem[] = rawPrompts
         .filter((p): p is Record<string, unknown> => Boolean(p && typeof p === 'object'))
         .map((p, idx) => ({
+            ...(typeof p.injection_order === 'number' ? { injection_order: p.injection_order } : {}),
+            ...(Array.isArray(p.injection_trigger) ? { injection_trigger: p.injection_trigger.filter(x => typeof x === 'string') } : {}),
             identifier:
                 typeof p.identifier === 'string' && p.identifier ? p.identifier : `prompt_${idx}`,
             name: typeof p.name === 'string' ? p.name : `Prompt ${idx + 1}`,
@@ -175,6 +177,7 @@ export function importSTPresetJson(raw: unknown, name?: string): ChatCompletionP
         }));
 
     // SillyTavern stores prompt_order either as [{ character_id: 100001, order: [...] }] or directly as [{ identifier, enabled }]
+    const otherOrders: ChatCompletionPreset['otherOrders'] = [];
     let promptOrder: PresetPromptOrderEntry[] = [];
     if (Array.isArray(obj.prompt_order)) {
         const first = obj.prompt_order[0] as Record<string, unknown> | undefined;
@@ -183,6 +186,14 @@ export function importSTPresetJson(raw: unknown, name?: string): ChatCompletionP
                 (obj.prompt_order.find(
                     (g) => g && typeof g === 'object' && (g as Record<string, unknown>).character_id === 100001,
                 ) as Record<string, unknown> | undefined) ?? first;
+            for (const group of obj.prompt_order) {
+                if (group === globalGroup || !Array.isArray(group?.order)) continue;
+                const rows: PresetPromptOrderEntry[] = [];
+                for (const row of group.order) {
+                    if (typeof row?.identifier === 'string') rows.push({ identifier: row.identifier, enabled: row.enabled !== false });
+                }
+                otherOrders.push({ character_id: Number(group.character_id), order: rows });
+            }
             const rawOrder = Array.isArray(globalGroup.order) ? globalGroup.order : [];
             promptOrder = rawOrder
                 .filter((e): e is Record<string, unknown> => Boolean(e && typeof e === 'object'))
@@ -236,6 +247,7 @@ export function importSTPresetJson(raw: unknown, name?: string): ChatCompletionP
             ? obj.extensions as Record<string, unknown> : undefined,
         prompts: finalPrompts,
         prompt_order: finalOrder,
+        otherOrders,
         createdAt: typeof obj.createdAt === 'number' ? obj.createdAt : now,
         updatedAt: typeof obj.updatedAt === 'number' ? obj.updatedAt : now,
     };
@@ -260,6 +272,7 @@ export function exportSTPresetJson(preset: ChatCompletionPreset): Record<string,
         stream_openai: preset.stream,
         prompts: preset.prompts,
         prompt_order: [
+            ...(preset.otherOrders ?? []),
             {
                 character_id: 100001,
                 order: preset.prompt_order,
@@ -517,13 +530,28 @@ export async function buildPrompt(input: PromptBuildInput): Promise<PromptBuildR
     const [low, high] = input.wordRange ?? [0, 0];
     let instruction = Number.isInteger(low) && Number.isInteger(high) && low > 0 && low <= high && high <= 0xffffffff
         ? `本次正文目标约 ${Math.ceil((low + high) / 2)} 字，常规范围 ${low}～${high} 字。篇幅要求以此为准。` : '';
+    const hfeilong = promptMap.has('hfeilong_length_v1') && Boolean(instruction);
+    const target = Math.ceil((low + high) / 2);
+    const strategy = [
+        '即时互动：像聊天，先回应玩家，再用一句有辨识度的对白或一个动作交还话轮。',
+        '沉浸互动：像视觉小说，用一个场景细节、一轮回应和一次情绪转折写成完整片段。',
+        '深度叙事：像互动小说，围绕当前事件展开环境、动机与可见后果，不替玩家连续过场。',
+    ][target <= 170 ? 0 : target <= 450 ? 1 : 2];
     for (const orderItem of preset.prompt_order) {
         if (!orderItem.enabled) continue;
         let promptItem = promptMap.get(orderItem.identifier);
         const overridden = promptItem?.injection_position !== 1 && !promptItem?.forbid_overrides &&
             (orderItem.identifier === 'main' && character.system_prompt ||
              ['jailbreak', 'postHistoryInstructions'].includes(orderItem.identifier) && character.post_history_instructions);
-        if (instruction && !overridden && promptItem && !promptItem.marker && promptItem.content.trim() &&
+        if (hfeilong && promptItem) {
+            if (orderItem.identifier === 'hfeilong_length_v1') {
+                promptItem = { ...promptItem, content: instruction };
+                instruction = '';
+            } else if (orderItem.identifier === 'hfeilong_reading_v1') {
+                const base = promptItem.content.split('本轮表达：')[0].trimEnd();
+                promptItem = { ...promptItem, content: base + '\n本轮表达：' + strategy };
+            }
+        } else if (instruction && !overridden && promptItem && !promptItem.marker && promptItem.content.trim() &&
             (promptItem.content.includes('<length_target>') || /篇幅|字数/.test(promptItem.name))) {
             promptItem = { ...promptItem, content: instruction + '\n' + promptItem.content };
             instruction = '';

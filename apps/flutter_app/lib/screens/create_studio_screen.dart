@@ -909,7 +909,7 @@ class _CreateStudioScreenState extends State<CreateStudioScreen> {
             decoration: lunaInputDecoration(
               theme,
               labelText: '角色名称 *',
-              hintText: '例如：沈清河、林汐、星见夜...',
+              hintText: '例如：塞拉菲娜、林汐、星见夜...',
               prefixIcon: Icon(Icons.badge_rounded, color: theme.accent, size: 18),
             ),
             onChanged: (_) => setState(() {}),
@@ -1054,7 +1054,7 @@ class _CreateStudioScreenState extends State<CreateStudioScreen> {
             decoration: lunaInputDecoration(
               theme,
               labelText: '第一句开场白 (First Greeting)',
-              hintText: '角色主动发起对话的第一幕，建议包含 *动作神态* 与「对白」...',
+              hintText: '角色主动发起对话的第一幕，建议包含 （动作神态）与“对白”...',
             ),
           ),
         ],
@@ -1227,7 +1227,7 @@ class _CreateStudioScreenState extends State<CreateStudioScreen> {
                     decoration: lunaInputDecoration(
                       theme,
                       labelText: '后置指令 (Post-History Instructions)',
-                      hintText: '追加在聊天历史末尾的文风或状态栏输出规范',
+                      hintText: '追加在聊天历史末尾的文风或叙事规范',
                     ),
                   ),
                   const SizedBox(height: 12),

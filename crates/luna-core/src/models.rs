@@ -209,7 +209,11 @@ pub struct WorldInfoEntry {
     /// 0 = AND_ANY, 1 = NOT_ALL, 2 = NOT_ANY, 3 = AND_ALL
     #[serde(default, alias = "selective_logic")]
     pub selective_logic: u8,
-    #[serde(default = "default_order", alias = "insertion_order", alias = "priority")]
+    #[serde(
+        default = "default_order",
+        alias = "insertion_order",
+        alias = "priority"
+    )]
     pub order: i64,
     #[serde(default)]
     pub position: WorldInfoPosition,
@@ -243,11 +247,7 @@ pub struct WorldInfoEntry {
         skip_serializing_if = "Option::is_none"
     )]
     pub exclude_recursion: Option<bool>,
-    #[serde(
-        default,
-        alias = "scan_depth",
-        skip_serializing_if = "Option::is_none"
-    )]
+    #[serde(default, alias = "scan_depth", skip_serializing_if = "Option::is_none")]
     pub scan_depth: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extensions: Option<Map<String, Value>>,
@@ -290,11 +290,7 @@ pub struct WorldInfoBook {
     pub name: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
-    #[serde(
-        default,
-        alias = "scan_depth",
-        skip_serializing_if = "Option::is_none"
-    )]
+    #[serde(default, alias = "scan_depth", skip_serializing_if = "Option::is_none")]
     pub scan_depth: Option<usize>,
     #[serde(
         default,
@@ -378,11 +374,7 @@ pub struct CharacterBookV2Entry {
         skip_serializing_if = "Option::is_none"
     )]
     pub exclude_recursion: Option<bool>,
-    #[serde(
-        default,
-        alias = "scanDepth",
-        skip_serializing_if = "Option::is_none"
-    )]
+    #[serde(default, alias = "scanDepth", skip_serializing_if = "Option::is_none")]
     pub scan_depth: Option<usize>,
     #[serde(default)]
     pub extensions: Map<String, Value>,
@@ -562,6 +554,18 @@ pub struct PromptItem {
         skip_serializing_if = "Option::is_none"
     )]
     pub forbid_overrides: Option<bool>,
+    #[serde(
+        default,
+        alias = "injection_order",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub injection_order: Option<i64>,
+    #[serde(
+        default,
+        alias = "injection_trigger",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub injection_trigger: Option<Vec<String>>,
 }
 
 pub type PresetPromptItem = PromptItem;
@@ -576,6 +580,12 @@ pub struct PromptOrderEntry {
 }
 
 pub type PresetPromptOrderEntry = PromptOrderEntry;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct OrderGroup {
+    pub character_id: i64,
+    pub order: Vec<PromptOrderEntry>,
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -623,6 +633,8 @@ pub struct ChatCompletionPreset {
     pub prompts: Vec<PromptItem>,
     #[serde(default, alias = "prompt_order")]
     pub prompt_order: Vec<PromptOrderEntry>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub other_orders: Vec<OrderGroup>,
     #[serde(default, alias = "created_at", skip_serializing_if = "Option::is_none")]
     pub created_at: Option<i64>,
     #[serde(default, alias = "updated_at", skip_serializing_if = "Option::is_none")]

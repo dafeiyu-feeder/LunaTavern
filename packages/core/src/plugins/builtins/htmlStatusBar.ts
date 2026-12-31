@@ -77,34 +77,14 @@ export function extractHtmlBlocks(text: string): ExtractedHtmlResult {
     };
 }
 
-/**
- * Built-in plugin: `luna.html-status-bar`
- * Extracts HTML/CSS status bar widgets from AI messages for sandboxed rendering.
- */
+// The fixed example lives in Settings; chats never invoke the sandbox.
 export const htmlStatusBarPlugin: LunaPlugin = {
     id: 'luna.html-status-bar',
-    name: 'HTML 状态栏渲染 (HTML Status Bar)',
+    name: 'HTML 渲染 · 实验性',
     version: '1.0.0',
-    description: '提取角色回复中的 HTML/CSS 状态栏、属性面板与折叠卡片，交由安全沙箱独立渲染。',
+    description: '仅在这里预览固定样例，不用于角色聊天。',
     author: 'LunaTavern',
     isBuiltin: true,
-    defaultEnabled: true,
-    defaultSettings: {
-        sandboxAllowScripts: false,
-        replaceWithPlaceholder: true,
-    },
-    setup(ctx) {
-        ctx.onDisplayTransform((payload) => {
-            if (payload.role !== 'assistant') return;
-
-            const { cleanedText, blocks } = extractHtmlBlocks(payload.text);
-            if (blocks.length > 0) {
-                payload.metadata.htmlBlocks = blocks;
-                payload.metadata.htmlSandboxAllowScripts = ctx.getSetting('sandboxAllowScripts', false);
-                if (ctx.getSetting('replaceWithPlaceholder', true)) {
-                    payload.text = cleanedText;
-                }
-            }
-        });
-    },
+    defaultEnabled: false,
+    setup() {},
 };

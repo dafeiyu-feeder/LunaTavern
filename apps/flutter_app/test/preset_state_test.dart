@@ -9,6 +9,7 @@ import 'package:luna_tavern/core/providers/llm_provider.dart';
 import 'package:luna_tavern/core/rust_bridge.dart';
 import 'package:luna_tavern/core/storage/local_repository.dart';
 import 'package:luna_tavern/models/models.dart';
+import 'package:luna_tavern/models/story_text.dart';
 import 'package:luna_tavern/state/app_state.dart';
 
 class _Capture extends LlmProvider {
@@ -25,12 +26,15 @@ class _Capture extends LlmProvider {
   }) async* {
     selected = preset?.id;
     requests.add(messages);
-    final answer = waiting.isEmpty ? 'response' : await waiting.removeAt(0).future;
+    final answer = waiting.isEmpty
+        ? 'response'
+        : await waiting.removeAt(0).future;
     yield StreamChunk(contentDelta: answer, done: true);
   }
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
   late Directory root;
   late AppState state;
@@ -75,25 +79,31 @@ void main() {
     for (final entry in {a.id: 'reply A', b.id: 'reply B'}.entries) {
       await state.selectSession(entry.key);
       expect(state.activeMessages.last.content, entry.value);
-      expect(state.activeMessages.every((m) => m.sessionId == entry.key), isTrue);
+      expect(
+        state.activeMessages.every((m) => m.sessionId == entry.key),
+        isTrue,
+      );
       expect(state.activeSession!.lastMessagePreview, entry.value);
     }
   });
 
-  test('regeneration hides the target immediately and restores it on cancel', () async {
-    await state.createNewSession(state.characters.first.id);
-    await state.sendMessage('test');
-    final previous = state.activeMessages.last;
-    final pending = state.regenerateLastResponse();
-    expect(state.regeneratingMessageId, previous.id);
-    state.cancelGeneration();
-    await pending;
-    expect(state.regeneratingMessageId, isNull);
-    expect(state.activeMessages.last, previous);
-    await state.regenerateLastResponse();
-    expect(state.activeMessages.last.id, previous.id);
-    expect(state.activeMessages.last.swipes, hasLength(2));
-  });
+  test(
+    'regeneration hides the target immediately and restores it on cancel',
+    () async {
+      await state.createNewSession(state.characters.first.id);
+      await state.sendMessage('test');
+      final previous = state.activeMessages.last;
+      final pending = state.regenerateLastResponse();
+      expect(state.regeneratingMessageId, previous.id);
+      state.cancelGeneration();
+      await pending;
+      expect(state.regeneratingMessageId, isNull);
+      expect(state.activeMessages.last, previous);
+      await state.regenerateLastResponse();
+      expect(state.activeMessages.last.id, previous.id);
+      expect(state.activeMessages.last.swipes, hasLength(2));
+    },
+  );
 
   test(
     'saving over a damaged library never replaces it with defaults',
@@ -168,7 +178,7 @@ void main() {
       expect(sessions.singleWhere((s) => s.id == first.id).wordRange, isNull);
       expect(
         sessions.singleWhere((s) => s.id == second.id).wordRange!.max,
-        3800,
+        800,
       );
       final preview = await state.previewPreset(
         state.activePreset,
@@ -249,6 +259,127 @@ void main() {
         unorderedEquals([100000, 100001]),
       );
       expect(exported.keys, isNot(contains('proxy_password')));
+    },
+  );
+
+  test(
+    'only complete status panels are hidden, without changing raw history',
+    () async {
+      const panel =
+          '```html\n<div class="status-card"><div>心情</div></div>\n```';
+      expect(storyText('前$panel后'), '前后');
+      expect(
+        storyText('前<div class="status-card">未闭合'),
+        '前<div class="status-card">未闭合',
+      );
+      expect(storyText('<code>普通示例</code>'), '<code>普通示例</code>');
+      final chat = await state.createNewSession(state.characters.first.id);
+      final id = state.activeMessages.first.id;
+      await state.togglePlugin('luna.html-status-bar', true);
+      await state.editMessage(id, '前$panel后');
+      final shown = state.processMessageForDisplay(state.activeMessages.first);
+      expect(shown.htmlBlocks, isEmpty);
+      expect(shown.text, '前后');
+      final preview = await state.previewPreset(state.activePreset, chat);
+      expect(
+        preview.messages.map((m) => m.content).join(),
+        isNot(contains('status-card')),
+      );
+      expect(
+        (await state.repository.loadMessages(chat.id)).first.activeContent,
+        contains(panel),
+      );
+      await state.editMessage(id, panel);
+      expect(storyHistory(state.activeMessages), isEmpty);
+    },
+  );
+
+  test(
+    'hfeilong resolves one range and one style in preview and send',
+    () async {
+      final preset = state.presets.singleWhere((p) => p.isHfeilong);
+      expect(preset.defaultRange?.label, '中');
+      expect(preset.enhancesReading, isTrue);
+      final parent = await state.createNewSession(state.characters.first.id);
+      await state.setSessionPreset(preset.id);
+      for (final range in [
+        null,
+        ...WordRange.choices,
+        const WordRange(350, 450),
+        const WordRange(700, 1100),
+      ]) {
+        await state.setWordRange(parent.id, range);
+        final preview = await state.previewPreset(
+          preset,
+          state.activeSession!,
+          draftText: '出发？',
+        );
+        final expected = range ?? WordRange.choices[1];
+        final text = preview.messages.map((m) => m.content).join('\n');
+        expect('本次正文目标'.allMatches(text), hasLength(1));
+        expect(text, contains(expected.instruction));
+        expect(text, contains(expected.strategy));
+        expect('本轮表达：'.allMatches(text), hasLength(1));
+        expect(text, contains('在玩家需要作出决定的位置自然停笔'));
+        await state.sendMessage('出发？');
+        expect(capture.requests.last.map((m) => m.content).join('\n'), text);
+      }
+      final disabled = preset.copyWith(
+        promptOrder: [
+          for (final e in preset.promptOrder)
+            e.identifier == ChatCompletionPreset.readingId
+                ? e.copyWith(enabled: false)
+                : e,
+        ],
+      );
+      final result = await state.previewPreset(disabled, state.activeSession!);
+      expect(
+        result.messages.map((m) => m.content).join(),
+        isNot(contains('本轮表达：')),
+      );
+    },
+  );
+
+  test(
+    'branches inherit settings and reject late suggestions after edits',
+    () async {
+      final parent = await state.createNewSession(state.characters.first.id);
+      await state.saveProfile(
+        state.activeProfile!.copyWith(apiKey: 'test-only'),
+      );
+      await state.generateReplySuggestions();
+      expect(capture.requests, isEmpty);
+      await state.setWordRange(parent.id, WordRange.choices.first);
+      await state.setActionOptions(parent.id, true);
+      final a = Completer<String>(), b = Completer<String>();
+      capture.waiting.addAll([a, b]);
+      final old = state.generateReplySuggestions();
+      await Future<void>.delayed(Duration.zero);
+      final branch = (await state.branchFromMessage(
+        state.activeMessages.first.id,
+      ))!;
+      expect(branch.wordRange!.min, 60);
+      expect(branch.actionsEnabled, isTrue);
+      await state.setWordRange(branch.id, WordRange.choices.last);
+      final fresh = state.generateReplySuggestions();
+      await state.generateReplySuggestions();
+      await Future<void>.delayed(Duration.zero);
+      expect(capture.requests, hasLength(2));
+      a.complete('A\nB\nC');
+      await old;
+      expect(state.isGeneratingSuggestions, isTrue);
+      expect(state.replySuggestions, isEmpty);
+      b.complete('甲\n乙\n丙');
+      await fresh;
+      expect(state.replySuggestions, ['甲', '乙', '丙']);
+      expect(state.activeMessages, hasLength(1));
+      await state.editMessage(state.activeMessages.first.id, '新内容');
+      expect(state.replySuggestions, isEmpty);
+      final restored = await open();
+      await restored.selectSession(parent.id);
+      expect(restored.activeSession!.wordRange!.max, 120);
+      await restored.selectSession(branch.id);
+      expect(restored.activeSession!.wordRange!.max, 800);
     },
   );
 }

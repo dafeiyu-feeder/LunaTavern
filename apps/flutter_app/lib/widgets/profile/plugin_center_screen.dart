@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../chat/html_status_renderer.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -377,10 +378,7 @@ List<_BadgeSpec> _pluginCapabilityBadges(AppState state, PluginInfoSnapshot p) {
         _BadgeSpec('Display Hook', Color(0xFF38BDF8)),
       ];
     case 'luna.html-status-bar':
-      return const [
-        _BadgeSpec('HTML 沙箱渲染', Color(0xFFF59E0B)),
-        _BadgeSpec('Display Hook', Color(0xFF38BDF8)),
-      ];
+      return const [_BadgeSpec('仅固定样例', Color(0xFFF59E0B))];
     case 'luna.story-memory':
       return const [
         _BadgeSpec('beforePromptBuild', Color(0xFF8B5CF6)),
@@ -549,6 +547,12 @@ class _PluginSettingsSheetState extends State<_PluginSettingsSheet> {
               const SizedBox(height: 8),
               Text(plugin.description, style: TextStyle(fontSize: 12, color: theme.textSecondary, height: 1.45)),
               const SizedBox(height: 16),
+              if (plugin.id == 'luna.html-status-bar' && plugin.enabled)
+                HtmlStatusRenderer(
+                  html: '<div class="status-card"><strong>月光小站</strong><p>候车室 · 雨夜</p></div>',
+                  themePack: theme,
+                ),
+              if (plugin.id != 'luna.html-status-bar') ...[
               LunaSectionHeader(title: '独立持久化配置参数', themePack: theme),
               const SizedBox(height: 10),
               if (plugin.settings.isEmpty)
@@ -643,6 +647,7 @@ class _PluginSettingsSheetState extends State<_PluginSettingsSheet> {
                   ),
                 ],
               ),
+              ],
               if (externalPkg != null) ...[
                 const SizedBox(height: 18),
                 LunaSectionHeader(title: '声明式扩展内容清单', themePack: theme),

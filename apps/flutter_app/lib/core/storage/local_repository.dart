@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show rootBundle;
+import '../../data/catalog.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../data/seed_characters.dart';
@@ -57,6 +59,7 @@ class LocalDataRepository implements DataRepository {
     await _mediaDir!.create(recursive: true);
 
     await _seedIfFirstLaunch();
+    await _installPreset();
     _initialized = true;
   }
 
@@ -65,7 +68,7 @@ class LocalDataRepository implements DataRepository {
     if (settings['seeded_v1'] == true) return;
 
     final existingChars = await _readListFile('characters.json', LunaCharacter.fromJson);
-    if (existingChars.isEmpty) {
+    if (existingChars.isEmpty && !await _file('characters.json').exists()) {
       await _writeJsonAtomic('characters.json', kSeedCharacters.map((e) => e.toJson()).toList());
     }
 
@@ -99,6 +102,24 @@ class LocalDataRepository implements DataRepository {
     await saveSettings(settings);
   }
 
+  Future<void> _installPreset() async {
+    final settings = await loadSettings();
+    if (settings['hfeilong_v1'] == true) return;
+    const id = 'luna.hfeilong.v1';
+    // Append the new preset without normalizing a player's existing JSON.
+    final file = _file('presets.json');
+    final rows = await file.exists() ? jsonDecode(await file.readAsString()) : [];
+    if (rows is! List || rows.any((row) => row is! Map)) {
+      throw const FormatException('预设列表中有无效条目');
+    }
+    if (!rows.any((row) => row['id'] == id)) {
+      final raw = await rootBundle.loadString('assets/presets/hfeilong.json');
+      final preset = ChatCompletionPreset.fromJson(jsonDecode(raw)).copyWith(id: id);
+      await _writeJsonAtomic('presets.json', [...rows, preset.toJson()]);
+    }
+    await saveSettings({...settings, 'hfeilong_v1': true});
+  }
+
   File _file(String name) => File('${rootDirectory.path}/$name');
   File _chatFile(String sessionId) {
     final safeId = sessionId.replaceAll(RegExp(r'[^a-zA-Z0-9_\-]'), '_');
@@ -126,14 +147,17 @@ class LocalDataRepository implements DataRepository {
     try {
       final raw = await f.readAsString();
       final decoded = jsonDecode(raw);
-      if (decoded is! List) throw const FormatException('Expected a JSON array');
-      if (T == ChatCompletionPreset && decoded.any((item) => item is! Map)) {
+      if (decoded is! List) {
+        throw const FormatException('Expected a JSON array');
+      }
+      if ((T == ChatCompletionPreset || T == LunaCharacter) &&
+          decoded.any((item) => item is! Map)) {
         throw const FormatException('预设列表中有无效条目');
       }
       return decoded.whereType<Map>().map((m) => fromJson(Map<String, dynamic>.from(m))).toList();
     } catch (_) {
       // Seeding an empty collection would overwrite a damaged preset library.
-      if (T == ChatCompletionPreset) rethrow;
+      if (T == ChatCompletionPreset || T == LunaCharacter) rethrow;
       return [];
     }
   }
@@ -177,7 +201,7 @@ class LocalDataRepository implements DataRepository {
       if (a.pinned != b.pinned) return a.pinned ? -1 : 1;
       return b.updatedAt.compareTo(a.updatedAt);
     });
-    return chars;
+    return chars.map(catalogCharacter).toList();
   }
 
   @override
@@ -553,9 +577,8 @@ class LocalDataRepository implements DataRepository {
       for (final entry in payload.messagesBySession.entries) {
         await saveMessages(entry.key, entry.value);
       }
-      if (payload.appSettings.isNotEmpty) {
-        await saveSettings({...payload.appSettings, 'seeded_v1': true});
-      }
+      await saveSettings({...payload.appSettings, 'seeded_v1': true});
+      await _installPreset();
       return;
     }
 

@@ -167,6 +167,7 @@ export interface PresetPromptOrderEntry {
  * Chat Completion preset compatible with SillyTavern Chat Completion preset JSON.
  */
 export interface ChatCompletionPreset {
+    otherOrders?: { character_id: number; order: PresetPromptOrderEntry[] }[];
     extensions?: Record<string, unknown>;
     retainedSampling?: Record<string, unknown>;
     id: string;

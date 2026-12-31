@@ -1,3 +1,6 @@
+import { catalogCharacter } from '../data/catalog';
+import hfeilong from '../../../flutter_app/assets/presets/hfeilong.json';
+import { importSTPresetJson } from '@lunatavern/core';
 import { openDB, type IDBPDatabase } from 'idb';
 import {
     DEFAULT_CHAT_PRESET,
@@ -148,7 +151,9 @@ export class DesktopIndexedDbRepository implements IDataRepository {
     async ensureSeeded(): Promise<void> {
         const db = await getDb();
         const existingChars = await db.count('characters');
-        if (existingChars === 0) {
+        if (await db.get('meta', 'catalog-v2')) return;
+        if (existingChars === 0 && !(await db.count('presets')) && !(await db.count('personas')) &&
+            !(await db.count('chats')) && !(await db.count('worldBooks'))) {
             const tx = db.transaction(['characters', 'worldBooks', 'presets', 'personas', 'themePacks'], 'readwrite');
             for (const char of SEED_CHARACTERS) {
                 await tx.objectStore('characters').put(char as unknown as LunaCharacter);
@@ -163,17 +168,30 @@ export class DesktopIndexedDbRepository implements IDataRepository {
             }
             await tx.done;
         }
+        await this.ensureCatalogPreset();
+    }
+
+    private async ensureCatalogPreset(): Promise<void> {
+        const db = await getDb();
+        const tx = db.transaction(['presets', 'meta'], 'readwrite');
+        const id = 'luna.hfeilong.v1';
+        if (!await tx.objectStore('presets').get(id)) {
+            await tx.objectStore('presets').put({ ...importSTPresetJson(hfeilong), id, updatedAt: 0 });
+        }
+        await tx.objectStore('meta').put({ id: 'catalog-v2' });
+        await tx.done;
     }
 
     async listCharacters(): Promise<LunaCharacter[]> {
         const db = await getDb();
         const all = (await db.getAll('characters')) as LunaCharacter[];
-        return all.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt);
+        return (await Promise.all(all.map(catalogCharacter))).sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt);
     }
 
     async getCharacter(id: string): Promise<LunaCharacter | null> {
         const db = await getDb();
-        return ((await db.get('characters', id)) as LunaCharacter | undefined) ?? null;
+        const c = await db.get('characters', id);
+        return c ? catalogCharacter(c) : null;
     }
 
     async saveCharacter(character: LunaCharacter): Promise<void> {
@@ -455,6 +473,7 @@ export class DesktopIndexedDbRepository implements IDataRepository {
             }
             await tx.done;
         }
+        if (!merge) await this.ensureCatalogPreset();
     }
 }
 
