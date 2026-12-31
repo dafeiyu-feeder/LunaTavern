@@ -168,6 +168,9 @@ class ReadingText extends StatefulWidget {
   final Reading reading;
   final bool dark, live;
   final double scale;
+  final int? previewLines;
+  final VoidCallback? onExpand;
+  final VoidCallback? onCollapse;
   const ReadingText(
     this.text,
     this.reading,
@@ -175,6 +178,9 @@ class ReadingText extends StatefulWidget {
     super.key,
     this.live = false,
     this.scale = 1,
+    this.previewLines,
+    this.onExpand,
+    this.onCollapse,
   });
   @override
   State<ReadingText> createState() => _ReadingTextState();
@@ -219,18 +225,74 @@ class _ReadingTextState extends State<ReadingText> {
       parts.add(parser.parse(block, false));
       offset = end + 2;
     }
-    return Text.rich(
-      TextSpan(
-        children: [
-          ...parts,
-          parser.parse(text.substring(offset), widget.live),
-          if (widget.live) const TextSpan(text: '▏'),
-        ],
-      ),
-      style: TextStyle(
-        fontSize: 15 * widget.scale,
-        height: 1.6,
-      ).merge(parser.styles['plain']),
+    final style = TextStyle(
+      fontFamily: 'serif',
+      fontSize: 16 * widget.scale,
+      height: 1.6,
+    ).merge(parser.styles['plain']);
+    final span = TextSpan(
+      children: [
+        ...parts,
+        parser.parse(text.substring(offset), widget.live),
+        if (widget.live) const TextSpan(text: '▏'),
+      ],
+    );
+    final lines = widget.previewLines;
+    final expanded = widget.onCollapse != null;
+    if (lines == null && !expanded) return Text.rich(span, style: style);
+
+    Widget withToggle(InlineSpan body) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text.rich(
+          body,
+          style: style,
+          maxLines: lines,
+          overflow: expanded ? TextOverflow.clip : TextOverflow.ellipsis,
+        ),
+        TextButton.icon(
+          onPressed: expanded ? widget.onCollapse : widget.onExpand,
+          style: TextButton.styleFrom(
+            foregroundColor: widget.dark
+                ? const Color(0xffc3dcff)
+                : const Color(0xff345478),
+            minimumSize: const Size(0, 40),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+          ),
+          iconAlignment: IconAlignment.end,
+          label: Text(expanded ? '收起全文' : '展开全文'),
+          icon: Icon(
+            expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+            size: 18,
+          ),
+        ),
+      ],
+    );
+    if (expanded) return withToggle(span);
+
+    // Only the unopened greeting needs measurement. History stays lazy.
+    return LayoutBuilder(
+      builder: (context, box) {
+        final painter = TextPainter(
+          text: TextSpan(
+            style: DefaultTextStyle.of(context).style.merge(style),
+            children: [span],
+          ),
+          maxLines: lines,
+          ellipsis: '…',
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          locale: Localizations.maybeLocaleOf(context),
+        )..layout(maxWidth: box.maxWidth);
+        final clipped = painter.didExceedMaxLines;
+        painter.dispose();
+        if (!clipped) return Text.rich(span, style: style);
+        return withToggle(
+          parser.parse(text.replaceAll(RegExp(r'\n{2,}'), '\n'), false),
+        );
+      },
     );
   }
 }

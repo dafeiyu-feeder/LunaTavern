@@ -1,6 +1,7 @@
 import '../../models/reading.dart';
 import '../../theme/glass_widgets.dart';
 import 'reading_text.dart';
+import 'story_chrome.dart';
 
 import 'dart:ui';
 
@@ -9,10 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 
-/// MaoBox / Xingye frosted-glass chat message bubble with:
-/// - Narrative and actions & Dialogue (`「对话」` / `“对话”`) typography
-/// - Collapsible Reasoning / Thinking Card (`luna.reasoning-fold`)
-/// - Swipe controls (`< 1 / 3 >` + Regenerate) and Alternate Greeting switcher (`< 开场白 1 / 3 >`)
+/// A story paragraph with optional reasoning and alternate replies.
 class MessageBubble extends StatelessWidget {
   final Reading reading;
   final bool reduced;
@@ -25,6 +23,8 @@ class MessageBubble extends StatelessWidget {
   final Color? characterAccent;
   final bool isUser;
   final bool isFirstGreeting;
+  final VoidCallback? onExpandGreeting;
+  final VoidCallback? onCollapseGreeting;
   final bool isLatestAssistant;
   final bool isStreaming;
   final bool autoCollapseReasoning;
@@ -46,6 +46,8 @@ class MessageBubble extends StatelessWidget {
     this.characterAccent,
     required this.isUser,
     this.isFirstGreeting = false,
+    this.onExpandGreeting,
+    this.onCollapseGreeting,
     this.isLatestAssistant = false,
     this.isStreaming = false,
     this.autoCollapseReasoning = true,
@@ -69,25 +71,14 @@ class MessageBubble extends StatelessWidget {
     final maxBubbleWidth =
         MediaQuery.sizeOf(context).width * reading.number('width') / 100;
 
-    final bubbleRadius = BorderRadius.only(
-      topLeft: Radius.circular(radius),
-      topRight: Radius.circular(radius),
-      bottomLeft: Radius.circular(isUser ? radius : 6),
-      bottomRight: Radius.circular(isUser ? 6 : radius),
-    );
-
+    final night = reading.isNight(themePack.isDark);
+    final bubbleRadius = BorderRadius.circular(radius * .76);
     final fillColor =
-        (themePack.isDark
+        (night
                 ? (isUser ? const Color(0xff253956) : const Color(0xff151f31))
-                : (isUser ? const Color(0xffdcecff) : const Color(0xfffafbff)))
+                : (isUser ? const Color(0xffdcecff) : const Color(0xfffdfdff)))
             .withValues(alpha: reading.number('opacity') / 100);
-    final borderColor = isUser
-        ? Colors.white.withValues(alpha: 0.22)
-        : (themePack.isDark
-              ? Colors.white.withValues(alpha: 0.14)
-              : Colors.black.withValues(alpha: 0.08));
-
-    final primaryTextColor = themePack.textPrimary;
+    final primaryTextColor = night ? Colors.white : const Color(0xff24354a);
     final swipeCount = message?.swipes.length ?? 1;
     final swipeIndex = message?.swipeId ?? 0;
     final showGreetingBar =
@@ -171,21 +162,10 @@ class MessageBubble extends StatelessWidget {
                       filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 15,
-                          vertical: 12,
+                          horizontal: 16,
+                          vertical: 11,
                         ),
-                        decoration: BoxDecoration(
-                          color: fillColor,
-                          borderRadius: bubbleRadius,
-                          border: Border.all(color: borderColor, width: 1),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.22),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
+                        color: fillColor,
                         child: display.text.trim().isEmpty && isStreaming
                             ? _TypingDots(
                                 color: primaryTextColor.withValues(alpha: 0.8),
@@ -198,7 +178,12 @@ class MessageBubble extends StatelessWidget {
                             : ReadingText(
                                 display.text,
                                 reading,
-                                themePack.isDark,
+                                night,
+                                previewLines: onExpandGreeting == null
+                                    ? null
+                                    : openingLines(context),
+                                onExpand: onExpandGreeting,
+                                onCollapse: onCollapseGreeting,
                                 live: isStreaming,
                                 scale: scale,
                               ),

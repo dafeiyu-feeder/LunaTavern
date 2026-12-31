@@ -87,10 +87,18 @@ void main() {
             ),
           ),
         );
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 50)),
-        );
+        for (
+          var i = 0;
+          i < 100 && find.byType(MessageBubble).evaluate().isEmpty;
+          i++
+        ) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 10)),
+          );
+          await tester.pump();
+        }
         await settle();
+        expect(find.byType(MessageBubble), findsOneWidget);
         await tester.tap(find.text('篇幅 · 中'));
         await settle();
         await tester.ensureVisible(find.text('自定义'));
@@ -173,7 +181,7 @@ void main() {
       );
       expect(bubbles.first.message!.id, 'm999');
       expect(bubbles.length, lessThan(30));
-      expect(find.text('输入消息…'), findsOneWidget);
+      expect(find.text('说点什么……'), findsOneWidget);
     });
 
     testWidgets(

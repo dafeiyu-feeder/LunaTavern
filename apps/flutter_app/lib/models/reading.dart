@@ -7,18 +7,18 @@ typedef Marker = ({String open, String close, String kind, bool visible});
 const labels = {'plain': '旁白', 'action': '动作', 'speech': '对白', 'strong': '强调'};
 const defaults = <String, dynamic>{
   'width': 85.0,
-  'opacity': 90.0,
-  'blur': 5.0,
-  'light': 85.0,
+  'opacity': 93.0,
+  'blur': 0.0,
+  'light': 100.0,
   'background': 0.0,
   'quick': '（|）\n“|”\n**|**\n【|】\n「|」',
   'action.italic': false,
   'strong.bold': true,
-  'plain.day': '303744',
+  'plain.day': '303643',
   'plain.night': 'E6ECF7',
-  'action.day': '536883',
+  'action.day': '505B70',
   'action.night': 'A7BDD7',
-  'speech.day': '183D70',
+  'speech.day': '132B49',
   'speech.night': 'BEDBFF',
 };
 
@@ -28,6 +28,13 @@ class Reading {
   dynamic get(String k) => values[k] ?? defaults[k];
   bool on(String k) => get(k) == true;
   double number(String k) => (get(k) as num).toDouble();
+  // Existing custom night colours should keep using the app theme.
+  String get paper =>
+      values['paper'] ??
+      (values.keys.any((key) => key.endsWith('.night')) ? 'theme' : 'day');
+  bool isNight(bool darkTheme) =>
+      paper == 'night' || (paper == 'theme' && darkTheme);
+
   List<Pair> get quick => [
     for (final line in (get('quick') as String).split('\n'))
       (line.split('|').first, line.split('|').last),

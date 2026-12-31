@@ -1,5 +1,6 @@
 import '../models/reading.dart';
 import '../widgets/chat/reading_editor.dart';
+import '../widgets/chat/story_chrome.dart';
 
 import 'dart:ui';
 
@@ -19,7 +20,7 @@ import '../widgets/chat/word_range_dialog.dart';
 import '../widgets/chat/message_bubble.dart';
 import '../widgets/profile/presets_screen.dart';
 
-/// Flagship MaoBox / Xingye full-screen portrait immersive chat screen.
+/// Full-screen portrait chat and continuous story reader.
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
     super.key,
@@ -136,8 +137,7 @@ class _ChatScreenState extends State<ChatScreen> {
   );
   bool _purePortraitMode = false;
   bool _loadingSession = true;
-  bool _showApiKeyBanner = false;
-  bool _dismissedApiKeyHint = false;
+  String? _expandedGreeting;
   int _lastRenderedMsgCount = 0;
   int _lastStreamingLen = 0;
 
@@ -227,10 +227,6 @@ class _ChatScreenState extends State<ChatScreen> {
 
     final profile = state.activeProfile;
     if (profile == null || !profile.hasApiKey) {
-      setState(() {
-        _showApiKeyBanner = true;
-        _dismissedApiKeyHint = false;
-      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('尚未配置 API Key，配置后即可开始沉浸对话'),
@@ -241,6 +237,7 @@ class _ChatScreenState extends State<ChatScreen> {
     }
 
     _inputController.clear();
+    _follow = true;
     HapticFeedback.selectionClick();
     _scrollToBottom();
     await state.sendMessage(text);
@@ -400,6 +397,7 @@ class _ChatScreenState extends State<ChatScreen> {
       if (_session != session) {
         _follow = true;
         _lastRenderedMsgCount = -1;
+        _expandedGreeting = null;
       }
       _session = session;
       _revision = state.readingRevision;
@@ -427,7 +425,11 @@ class _ChatScreenState extends State<ChatScreen> {
       _historyKey = historyKey;
     }
     final activeProfile = state.activeProfile;
-    final missingKey = activeProfile == null || !activeProfile.hasApiKey;
+    final opening =
+        !isStreaming &&
+        (messages.isEmpty ||
+            (messages.length == 1 &&
+                messages.first.extra['isGreeting'] == true));
 
     // Auto-scroll when messages arrive or streaming grows
     final streamLen =
@@ -449,9 +451,13 @@ class _ChatScreenState extends State<ChatScreen> {
           true,
         );
 
-    final topPadding = MediaQuery.paddingOf(context).top;
-    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
-    final screenHeight = MediaQuery.sizeOf(context).height;
+    final media = MediaQuery.of(context);
+    final topPadding = media.padding.top;
+    final keyboardInset = media.viewInsets.bottom;
+    final available =
+        media.size.height - keyboardInset - media.padding.vertical;
+    final isShort = available < 300;
+    final showIntro = opening && !_immersive && keyboardInset == 0;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
@@ -500,31 +506,33 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
               ),
             ),
-            // 2. Smooth Bottom-Heavy Gradient Scrim (fades subtly in Pure Portrait Mode)
-            IgnorePointer(
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 320),
-                curve: Curves.easeOutCubic,
-                opacity: _purePortraitMode || _peek ? 0.14 : 1.0,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: const [0.0, 0.22, 0.48, 0.78, 1.0],
-                      colors: [
-                        Colors.black.withValues(alpha: 0.48),
-                        Colors.black.withValues(alpha: 0.08),
-                        Colors.black.withValues(alpha: 0.34),
-                        Colors.black.withValues(alpha: 0.72),
-                        Colors.black.withValues(alpha: 0.90),
-                      ],
+            // Keep the centre untouched; only the controls need a scrim.
+            Padding(
+              padding: EdgeInsets.only(bottom: keyboardInset),
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 240),
+                  opacity: _purePortraitMode || _peek || _immersive ? 0 : 1,
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [0, .19, .53, .73, .86, 1],
+                        colors: [
+                          Color(0xa6090c16),
+                          Color(0x00090c16),
+                          Color(0x00090c16),
+                          Color(0x49090c16),
+                          Color(0xb40d1323),
+                          Color(0xe5121928),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-
             // 3. Main Chat UI Layer (Fades out smoothly in Pure Portrait Mode)
             IgnorePointer(
               ignoring: _purePortraitMode,
@@ -534,22 +542,10 @@ class _ChatScreenState extends State<ChatScreen> {
                 opacity: _purePortraitMode || _peek ? 0.0 : 1.0,
                 child: Column(
                   children: [
-                    // Translucent Top Header Bar
-                    _chrome(
-                      _buildTopHeader(
-                        context: context,
-                        char: char,
-                        charAccent: charAccent,
-                        activeProfile: activeProfile,
-                        topPadding: topPadding,
-                      ),
-                    ),
-
-                    // Non-blocking API Key Hint or Error Banner
-                    if (!_immersive &&
-                        (_showApiKeyBanner || missingKey) &&
-                        !_dismissedApiKeyHint)
-                      _buildApiKeyBanner(pack, charAccent),
+                    if (isShort)
+                      SizedBox(height: topPadding)
+                    else
+                      _chrome(_buildTopHeader(activeProfile, topPadding)),
 
                     if (!_immersive &&
                         state.lastError != null &&
@@ -598,19 +594,28 @@ class _ChatScreenState extends State<ChatScreen> {
                                       physics: const BouncingScrollPhysics(
                                         parent: AlwaysScrollableScrollPhysics(),
                                       ),
-                                      padding: EdgeInsets.fromLTRB(
-                                        14,
-                                        // Leave airy space at top so character face shines on first load
-                                        messages.length <= 2
-                                            ? screenHeight * 0.24
-                                            : 16,
-                                        14,
-                                        18,
+                                      padding: const EdgeInsets.fromLTRB(
+                                        12,
+                                        12,
+                                        12,
+                                        9,
                                       ),
                                       itemCount:
                                           messages.length +
-                                          (isStreaming ? 1 : 0),
+                                          (isStreaming ? 1 : 0) +
+                                          (showIntro ? 1 : 0),
                                       itemBuilder: (context, slot) {
+                                        if (showIntro &&
+                                            slot == messages.length) {
+                                          return StoryIntro(
+                                            character: char,
+                                            onOpen: () =>
+                                                showCharacterInfoSheet(
+                                                  context: context,
+                                                  character: char,
+                                                ),
+                                          );
+                                        }
                                         // Slot zero is the live reply or newest message.
                                         final index =
                                             messages.length -
@@ -683,6 +688,28 @@ class _ChatScreenState extends State<ChatScreen> {
                                           characterAccent: charAccent,
                                           isUser: isUser,
                                           isFirstGreeting: isFirstGreeting,
+                                          onCollapseGreeting:
+                                              opening &&
+                                                  !_immersive &&
+                                                  _expandedGreeting ==
+                                                      '${msg.id}:${msg.swipeId}'
+                                              ? () {
+                                                  setState(() {
+                                                    _expandedGreeting = null;
+                                                    _follow = true;
+                                                  });
+                                                  _scrollToBottom(
+                                                    animated: false,
+                                                  );
+                                                }
+                                              : null,
+                                          onExpandGreeting:
+                                              opening &&
+                                                  !_immersive &&
+                                                  _expandedGreeting !=
+                                                      '${msg.id}:${msg.swipeId}'
+                                              ? () => _expandGreeting(msg)
+                                              : null,
                                           isLatestAssistant: isLatestAssistant,
                                           autoCollapseReasoning:
                                               autoCollapseReasoning,
@@ -736,7 +763,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                   ),
                             ),
                     ),
-                    if (!_follow)
+                    if (!_follow && !isShort)
                       Align(
                         alignment: Alignment.centerRight,
                         child: Padding(
@@ -756,11 +783,8 @@ class _ChatScreenState extends State<ChatScreen> {
                       Padding(
                         padding: EdgeInsets.only(bottom: keyboardInset),
                         child: _buildBottomComposer(
-                          context: context,
                           state: state,
                           char: char,
-                          pack: pack,
-                          charAccent: charAccent,
                           toolbarSlots: toolbarSlots,
                           drawerSlots: drawerSlots,
                         ),
@@ -827,288 +851,84 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Widget _buildTopHeader({
-    required BuildContext context,
-    required LunaCharacter char,
-    required Color charAccent,
-    required ConnectionProfile? activeProfile,
-    required double topPadding,
-  }) {
-    final hasKey = activeProfile != null && activeProfile.hasApiKey;
-    final profileLabel = activeProfile != null
-        ? (activeProfile.model.isNotEmpty
-              ? activeProfile.model
-              : activeProfile.name)
-        : '未配置模型';
+  void _expandGreeting(ChatMessage message) {
+    setState(() => _expandedGreeting = '${message.id}:${message.swipeId}');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      // A reversed list grows upward; start reading at the first line.
+      final top = _scrollController.position.maxScrollExtent;
+      _scrollController.jumpTo(top);
+      if (top > 4) setState(() => _follow = false);
+    });
+  }
 
+  Widget _buildTopHeader(ConnectionProfile? profile, double topPadding) {
+    final configured = profile?.hasApiKey ?? false;
+    final model = profile == null || !configured
+        ? '配置模型'
+        : profile.model.isEmpty
+        ? profile.name
+        : profile.model;
     return Padding(
-      padding: EdgeInsets.fromLTRB(12, topPadding + 8, 12, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              GlassIconButton(
-                icon: Icons.arrow_back_ios_new_rounded,
-                iconSize: 18,
-                size: 38,
-                tooltip: '返回',
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () =>
-                      showCharacterInfoSheet(context: context, character: char),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              char.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.2,
-                                shadows: [
-                                  Shadow(
-                                    color: Color(0xAA000000),
-                                    blurRadius: 8,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          if (char.category != null &&
-                              char.category!.isNotEmpty) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: charAccent.withValues(alpha: 0.28),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: charAccent.withValues(alpha: 0.55),
-                                ),
-                              ),
-                              child: Text(
-                                char.category!,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      if (char.tagline != null && char.tagline!.isNotEmpty)
-                        Text(
-                          char.tagline!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.78),
-                            fontSize: 11.5,
-                            shadows: const [
-                              Shadow(color: Color(0xAA000000), blurRadius: 6),
-                            ],
-                          ),
-                        ),
-                    ],
+      padding: EdgeInsets.fromLTRB(6, topPadding + 4, 8, 2),
+      child: IconTheme(
+        data: const IconThemeData(color: Colors.white, size: 24),
+        child: Row(
+          children: [
+            IconButton(
+              onPressed: () => Navigator.of(context).pop(),
+              tooltip: '返回',
+              icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 22),
+            ),
+            Flexible(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  iconAlignment: IconAlignment.end,
+                  icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+                  label: Text(
+                    model,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onPressed: () => showApiQuickSwitcherSheet(
+                    context: context,
+                    onOpenApiSettings: _openApiSettings,
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
-              GlassIconButton(
-                icon: Icons.account_tree_rounded,
-                iconSize: 18,
-                size: 36,
-                tooltip: '对话篇章与分支',
-                onPressed: () =>
-                    showSessionBranchSheet(context: context, character: char),
-              ),
-              const SizedBox(width: 6),
-              GlassIconButton(
-                icon: Icons.text_fields_rounded,
-                iconSize: 18,
-                size: 36,
-                tooltip: '阅读设置',
-                onPressed: () => Navigator.push(
+            ),
+            IconButton(
+              icon: const Icon(Icons.text_fields_rounded),
+              tooltip: '阅读设置',
+              onPressed: () {
+                final app = context.read<AppState>();
+                Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (_) => ReadingEditor(
-                      context.read<AppState>(),
+                      app,
                       _session ?? '',
-                      context.read<AppState>().activeTheme.isDark,
+                      app.activeTheme.isDark,
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              GlassIconButton(
-                icon: Icons.visibility_outlined,
-                iconSize: 18,
-                size: 36,
-                tooltip: '纯享立绘模式',
-                onPressed: _togglePurePortrait,
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          // Quick API Connection Profile Switcher Pill
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Padding(
-              padding: const EdgeInsets.only(left: 48),
-              child: GestureDetector(
-                onTap: () => showApiQuickSwitcherSheet(
-                  context: context,
-                  onOpenApiSettings: _openApiSettings,
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: BackdropFilter(
-                    enabled: !_reduced,
-                    filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.42),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: hasKey
-                              ? Colors.white.withValues(alpha: 0.18)
-                              : const Color(0x99FBBF24),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: hasKey
-                                  ? const Color(0xFF34D399)
-                                  : const Color(0xFFFBBF24),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 190),
-                            child: Text(
-                              profileLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11.2,
-                                color: Colors.white.withValues(alpha: 0.9),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.keyboard_arrow_down_rounded,
-                            size: 15,
-                            color: Colors.white.withValues(alpha: 0.72),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+                );
+              },
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildApiKeyBanner(ThemePack pack, Color charAccent) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: BackdropFilter(
-          enabled: !_reduced,
-          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: const Color(0xCC2A1E0A),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0x88FBBF24)),
+            IconButton(
+              icon: const Icon(Icons.visibility_outlined),
+              tooltip: '纯享立绘模式',
+              onPressed: _togglePurePortrait,
             ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.key_rounded,
-                  size: 17,
-                  color: Color(0xFFFBBF24),
-                ),
-                const SizedBox(width: 8),
-                const Expanded(
-                  child: Text(
-                    '尚未填写 API Key，配置 DeepSeek / OpenAI 等密钥即可对话',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.white,
-                      height: 1.35,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: _openApiSettings,
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFFFDE68A),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: const Text(
-                    '去配置',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12.5,
-                    ),
-                  ),
-                ),
-                InkWell(
-                  onTap: () => setState(() {
-                    _dismissedApiKeyHint = true;
-                    _showApiKeyBanner = false;
-                  }),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Icon(
-                      Icons.close_rounded,
-                      size: 15,
-                      color: Colors.white.withValues(alpha: 0.65),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          ],
         ),
       ),
     );
@@ -1157,167 +977,142 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  Future<void> _chooseLength(AppState state, ChatSession session) async {
+    final choice = await showDialog<({WordRange? value})>(
+      context: context,
+      builder: (_) => WordRangeDialog(
+        initial: session.wordRange,
+        preset: state.activePreset,
+        maxTokens: state.activePreset.maxTokens,
+      ),
+    );
+    if (choice == null || !mounted) return;
+    try {
+      await state.setWordRange(session.id, choice.value);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('篇幅设置保存失败：$e')));
+      }
+    }
+  }
+
+  Future<void> _openTools(
+    AppState state,
+    LunaCharacter char,
+    List<PluginSlotRegistration> slots,
+  ) async {
+    final current = _session;
+    final selected = await showModalBottomSheet<PluginSlotRegistration>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final slot in slots)
+              ListTile(
+                leading: Icon(resolvePluginSlotIcon(slot.icon)),
+                title: Text(slot.title),
+                trailing: slot.pluginId == 'luna.story-memory'
+                    ? Text(
+                        '${state.memoriesForCharacter(char.id).where((m) => m.enabled).length} 条启用',
+                      )
+                    : null,
+                onTap: () => Navigator.pop(ctx, slot),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && selected != null && current == _session) {
+      _handlePluginSlotTap(selected, state, char);
+    }
+  }
+
   Widget _buildBottomComposer({
-    required BuildContext context,
     required AppState state,
     required LunaCharacter char,
-    required ThemePack pack,
-    required Color charAccent,
     required List<PluginSlotRegistration> toolbarSlots,
     required List<PluginSlotRegistration> drawerSlots,
   }) {
-    final allQuickSlots = [...toolbarSlots, ...drawerSlots]
-        .where(
-          (slot) =>
-              slot.pluginId != 'luna.reply-inspiration' || state.actionsEnabled,
-        )
+    final slots = [...toolbarSlots, ...drawerSlots];
+    final suggestion = state.actionsEnabled
+        ? slots.where((s) => s.pluginId == 'luna.reply-inspiration').firstOrNull
+        : null;
+    final tools = slots
+        .where((s) => s.pluginId != 'luna.reply-inspiration')
         .toList();
-
+    final session = state.activeSession;
+    final busy = _loadingSession || state.isStreaming;
+    final range =
+        (session?.wordRange ?? state.activePreset.defaultRange)?.label ?? '跟随';
+    final media = MediaQuery.of(context);
+    final space =
+        media.size.height - media.viewInsets.bottom - media.padding.vertical;
+    final compact = space < 430;
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              height: 36,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: allQuickSlots.length + 2,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (_, idx) {
-                  if (idx == 0) {
-                    return ActionChip(
-                      avatar: Icon(
-                        Icons.tune_rounded,
-                        color: charAccent,
-                        size: 16,
-                      ),
-                      label: const Text(
-                        '预设',
-                        style: TextStyle(color: Colors.white, fontSize: 12),
-                      ),
-                      backgroundColor: Colors.black.withValues(alpha: 0.44),
-                      onPressed:
-                          state.isStreaming || state.activeSession == null
-                          ? null
-                          : () => showChatPresets(
-                              context,
-                              draftText: _inputController.text,
-                            ),
-                    );
-                  }
-                  if (idx == 1) {
-                    final session = state.activeSession;
-                    return ActionChip(
-                      label: Text(
-                        '篇幅 · ${(session?.wordRange ?? state.activePreset.defaultRange)?.label ?? "跟随"}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                        ),
-                      ),
-                      backgroundColor: Colors.black.withValues(alpha: 0.44),
-                      onPressed: session == null || state.isStreaming
-                          ? null
-                          : () async {
-                              final choice =
-                                  await showDialog<({WordRange? value})>(
-                                    context: context,
-                                    builder: (_) => WordRangeDialog(
-                                      initial: session.wordRange,
-                                      preset: state.activePreset,
-                                      maxTokens: state.activePreset.maxTokens,
-                                    ),
-                                  );
-                              if (choice == null || !context.mounted) return;
-                              try {
-                                await state.setWordRange(
-                                  session.id,
-                                  choice.value,
-                                );
-                              } catch (e) {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('篇幅设置保存失败：$e')),
-                                  );
-                                }
-                              }
-                            },
-                    );
-                  }
-                  final slot = allQuickSlots[idx - 2];
-                  final isInsp = slot.pluginId == 'luna.reply-inspiration';
-                  final isMem = slot.pluginId == 'luna.story-memory';
-                  final memCount = isMem
-                      ? state
-                            .memoriesForCharacter(char.id)
-                            .where((m) => m.enabled)
-                            .length
-                      : 0;
-
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: BackdropFilter(
-                      enabled: !_reduced,
-                      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                      child: Material(
-                        color: Colors.black.withValues(alpha: 0.44),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(999),
-                          onTap:
-                              isInsp &&
-                                  (state.isStreaming ||
-                                      state.isGeneratingSuggestions)
-                              ? null
-                              : () => _handlePluginSlotTap(slot, state, char),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: (isInsp || isMem)
-                                    ? charAccent.withValues(alpha: 0.42)
-                                    : Colors.white.withValues(alpha: 0.16),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  resolvePluginSlotIcon(slot.icon),
-                                  size: 14,
-                                  color: (isInsp || isMem)
-                                      ? charAccent
-                                      : Colors.white.withValues(alpha: 0.86),
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  isMem && memCount > 0
-                                      ? '${slot.title} ($memCount)'
-                                      : slot.title,
-                                  style: TextStyle(
-                                    fontSize: 11.8,
-                                    color: Colors.white.withValues(alpha: 0.92),
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+            if (space >= 300)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  if (!compact)
+                    Expanded(
+                      child: StoryIdentity(
+                        character: char,
+                        onOpen: () => showCharacterInfoSheet(
+                          context: context,
+                          character: char,
                         ),
                       ),
                     ),
-                  );
-                },
+                  StoryAction(
+                    icon: Icons.tune_rounded,
+                    label: '预设',
+                    onPressed: busy || session == null
+                        ? null
+                        : () => showChatPresets(
+                            context,
+                            draftText: _inputController.text,
+                          ),
+                  ),
+                  StoryAction(
+                    icon: Icons.format_align_left_rounded,
+                    label: '篇幅 · $range',
+                    width: 80,
+                    onPressed: busy || session == null
+                        ? null
+                        : () => _chooseLength(state, session),
+                  ),
+                  if (suggestion != null)
+                    StoryAction(
+                      icon: Icons.auto_awesome_rounded,
+                      label: suggestion.title,
+                      width: 60,
+                      onPressed: busy || state.isGeneratingSuggestions
+                          ? null
+                          : () => _handlePluginSlotTap(suggestion, state, char),
+                    ),
+                  StoryAction(
+                    icon: Icons.history_rounded,
+                    label: '历史',
+                    onPressed: _loadingSession
+                        ? null
+                        : () => showSessionBranchSheet(
+                            context: context,
+                            character: char,
+                          ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 8),
+            SizedBox(height: compact ? 2 : 10),
 
             if (state.actionsEnabled &&
                 (state.isGeneratingSuggestions ||
@@ -1327,9 +1122,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 color: Colors.black87,
                 borderRadius: BorderRadius.circular(16),
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.sizeOf(context).height * .22,
-                  ),
+                  constraints: BoxConstraints(maxHeight: space * .26),
                   child: SingleChildScrollView(
                     child: Column(
                       children: [
@@ -1382,131 +1175,118 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
               ),
-            // Frosted Glass Input Field + Send / Stop Button
-            ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: BackdropFilter(
-                enabled: !_reduced,
-                filter: ImageFilter.blur(
-                  sigmaX: pack.glassBlur.clamp(10.0, 24.0),
-                  sigmaY: pack.glassBlur.clamp(10.0, 24.0),
-                ),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.56),
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.18),
-                    ),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _inputController,
-                          focusNode: _inputFocusNode,
-                          minLines: 1,
-                          maxLines: 5,
-                          textInputAction: TextInputAction.newline,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 14.8,
-                            height: 1.4,
-                          ),
-                          decoration: InputDecoration(
-                            isDense: true,
-                            filled: false,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 8,
-                            ),
-                            hintText: '输入消息…',
-                            hintStyle: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.48),
-                              fontSize: 14,
-                            ),
+            Material(
+              color: const Color(0xa84c5466),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(19),
+                side: const BorderSide(color: Color(0x38ffffff)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (tools.isNotEmpty)
+                      IconButton(
+                        tooltip: '记忆本与快捷指令',
+                        icon: const Icon(
+                          Icons.add_circle_outline_rounded,
+                          color: Colors.white,
+                          size: 25,
+                        ),
+                        onPressed: _loadingSession
+                            ? null
+                            : () => _openTools(state, char, tools),
+                      )
+                    else
+                      const SizedBox(width: 12),
+                    Expanded(
+                      child: TextField(
+                        controller: _inputController,
+                        focusNode: _inputFocusNode,
+                        minLines: 1,
+                        maxLines: space < 340
+                            ? 1
+                            : compact
+                            ? 2
+                            : 5,
+                        textInputAction: TextInputAction.newline,
+                        cursorColor: Colors.white,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          height: 1.4,
+                        ),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(vertical: 13),
+                          hintText: '说点什么……',
+                          hintMaxLines: 1,
+                          hintStyle: TextStyle(
+                            color: Color(0xffebedf2),
+                            fontSize: 16,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      TextFieldTapRegion(
-                        child: IconButton(
-                          tooltip: '插入符号 · 长按选择',
-                          onPressed: () => _insert(_reading.quick.first),
-                          onLongPress: _symbols,
-                          icon: Text(
+                    ),
+                    TextFieldTapRegion(
+                      child: IconButton(
+                        tooltip: '插入符号 · 长按选择',
+                        onPressed: () => _insert(_reading.quick.first),
+                        onLongPress: _symbols,
+                        icon: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
                             _reading.quick.first.$1 + _reading.quick.first.$2,
                             maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 14,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
                       ),
-                      if (!_loadingSession && state.isStreaming)
-                        GestureDetector(
-                          onTap: () {
-                            HapticFeedback.mediumImpact();
-                            state.cancelGeneration();
-                          },
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.redAccent.withValues(alpha: 0.88),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.redAccent.withValues(
-                                    alpha: 0.4,
-                                  ),
-                                  blurRadius: 12,
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.stop_rounded,
-                              color: Colors.white,
-                              size: 22,
-                            ),
-                          ),
-                        )
-                      else
-                        GestureDetector(
-                          onTap: () => _handleSendText(_inputController.text),
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [charAccent, pack.accentSecondary],
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: charAccent.withValues(alpha: 0.42),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: const Icon(
-                              Icons.arrow_upward_rounded,
-                              color: Colors.white,
-                              size: 22,
-                            ),
-                          ),
+                    ),
+                    if (!_loadingSession && state.isStreaming)
+                      IconButton(
+                        tooltip: '停止生成',
+                        onPressed: () {
+                          HapticFeedback.mediumImpact();
+                          state.cancelGeneration();
+                        },
+                        icon: const Icon(
+                          Icons.stop_circle_rounded,
+                          color: Color(0xffffbeba),
+                          size: 32,
                         ),
-                    ],
-                  ),
+                      )
+                    else
+                      ValueListenableBuilder(
+                        valueListenable: _inputController,
+                        builder: (context, draft, _) {
+                          final enabled =
+                              !_loadingSession && draft.text.trim().isNotEmpty;
+                          return IconButton(
+                            tooltip: '发送',
+                            onPressed: enabled
+                                ? () => _handleSendText(_inputController.text)
+                                : null,
+                            icon: Icon(
+                              enabled
+                                  ? Icons.arrow_circle_up_rounded
+                                  : Icons.arrow_circle_up_outlined,
+                              size: 32,
+                              color: enabled ? Colors.white : Colors.white70,
+                            ),
+                          );
+                        },
+                      ),
+                  ],
                 ),
               ),
             ),

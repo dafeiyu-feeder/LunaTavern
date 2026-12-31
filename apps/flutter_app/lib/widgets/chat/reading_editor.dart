@@ -16,7 +16,7 @@ class ReadingEditor extends StatefulWidget {
 class _Editor extends State<ReadingEditor> {
   late final store = widget.app.reading;
   bool local = false, busy = false;
-  late bool dark = widget.dark;
+  bool? previewNight;
   String kind = 'action';
   late Map<String, dynamic> patch = store.layer('');
   String get id => local ? widget.session : '';
@@ -167,6 +167,7 @@ class _Editor extends State<ReadingEditor> {
       if (!mounted) return;
       if (switchLayer) {
         setState(() {
+          previewNight = null;
           local = !local;
           patch = store.layer(id);
         });
@@ -186,6 +187,7 @@ class _Editor extends State<ReadingEditor> {
   @override
   Widget build(BuildContext context) {
     final config = r;
+    final dark = previewNight ?? config.isNight(widget.dark);
     final color = '$kind.${dark ? "night" : "day"}';
     return Scaffold(
       appBar: AppBar(
@@ -212,7 +214,7 @@ class _Editor extends State<ReadingEditor> {
                 ),
                 IconButton(
                   tooltip: '切换预览明暗',
-                  onPressed: () => setState(() => dark = !dark),
+                  onPressed: () => setState(() => previewNight = !dark),
                   icon: Icon(dark ? Icons.dark_mode : Icons.light_mode),
                 ),
               ],
@@ -244,6 +246,21 @@ class _Editor extends State<ReadingEditor> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  ListTile(
+                    title: const Text('气泡底色'),
+                    trailing: DropdownButton<String>(
+                      value: config.paper,
+                      items: const [
+                        DropdownMenuItem(value: 'day', child: Text('雪白')),
+                        DropdownMenuItem(value: 'night', child: Text('夜色')),
+                        DropdownMenuItem(value: 'theme', child: Text('跟随主题')),
+                      ],
+                      onChanged: (value) {
+                        previewNight = null;
+                        put('paper', value);
+                      },
+                    ),
+                  ),
                   Wrap(
                     spacing: 6,
                     children: [
@@ -271,7 +288,7 @@ class _Editor extends State<ReadingEditor> {
                       onChanged: (v) => put('$kind.font', v == '' ? null : v),
                     ),
                   ),
-                  slider('$kind.size', '字号', 10, 32, 15),
+                  slider('$kind.size', '字号', 10, 32, 16),
                   toggle('$kind.bold', '粗体'),
                   toggle('$kind.italic', '斜体'),
                   ListTile(
@@ -347,7 +364,10 @@ class _Editor extends State<ReadingEditor> {
                     },
                   ),
                   OutlinedButton(
-                    onPressed: () => setState(() => patch.clear()),
+                    onPressed: () => setState(() {
+                      previewNight = null;
+                      patch.clear();
+                    }),
                     child: Text(local ? '恢复跟随全局' : '恢复月光默认设置'),
                   ),
                 ],
