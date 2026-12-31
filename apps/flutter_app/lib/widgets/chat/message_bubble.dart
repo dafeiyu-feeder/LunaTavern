@@ -1,3 +1,7 @@
+import '../../models/reading.dart';
+import '../../theme/glass_widgets.dart';
+import 'reading_text.dart';
+
 import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +16,9 @@ import 'html_status_renderer.dart';
 /// - Sandboxed HTML Status Bar cards (`luna.html-status-bar`)
 /// - Swipe controls (`< 1 / 3 >` + Regenerate) and Alternate Greeting switcher (`< 开场白 1 / 3 >`)
 class MessageBubble extends StatelessWidget {
+  final Reading reading;
+  final bool reduced;
+  final String avatar;
   final ChatMessage? message;
   final ProcessedMessageDisplay display;
   final ThemePack themePack;
@@ -30,6 +37,9 @@ class MessageBubble extends StatelessWidget {
 
   const MessageBubble({
     super.key,
+    this.reading = const Reading(),
+    this.reduced = false,
+    this.avatar = '',
     this.message,
     required this.display,
     required this.themePack,
@@ -50,10 +60,11 @@ class MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = themePack.bubbleRadius.clamp(10.0, 28.0);
-    final sigma = (themePack.glassBlur * 0.85).clamp(4.0, 24.0);
+    final sigma = reduced ? 0.0 : reading.number('blur');
     final scale = themePack.fontScale.clamp(0.85, 1.35);
     final accent = characterAccent ?? themePack.accent;
-    final maxBubbleWidth = MediaQuery.sizeOf(context).width * (isUser ? 0.80 : 0.88);
+    final maxBubbleWidth =
+        MediaQuery.sizeOf(context).width * reading.number('width') / 100;
 
     final bubbleRadius = BorderRadius.only(
       topLeft: Radius.circular(radius),
@@ -62,28 +73,24 @@ class MessageBubble extends StatelessWidget {
       bottomRight: Radius.circular(isUser ? 6 : radius),
     );
 
-    final fillColor = isUser
-        ? themePack.bubbleUser
-        : themePack.bubbleChar;
+    final fillColor =
+        (themePack.isDark
+                ? (isUser ? const Color(0xff253956) : const Color(0xff151f31))
+                : (isUser ? const Color(0xffdcecff) : const Color(0xfffafbff)))
+            .withValues(alpha: reading.number('opacity') / 100);
     final borderColor = isUser
         ? Colors.white.withValues(alpha: 0.22)
         : (themePack.isDark
-            ? Colors.white.withValues(alpha: 0.14)
-            : Colors.black.withValues(alpha: 0.08));
+              ? Colors.white.withValues(alpha: 0.14)
+              : Colors.black.withValues(alpha: 0.08));
 
-    final primaryTextColor = isUser
-        ? Colors.white
-        : themePack.textPrimary;
-    final narrativeColor = isUser
-        ? Colors.white.withValues(alpha: 0.82)
-        : (themePack.isDark
-            ? const Color(0xFFB8C4DC)
-            : const Color(0xFF475569));
-
+    final primaryTextColor = themePack.textPrimary;
     final swipeCount = message?.swipes.length ?? 1;
     final swipeIndex = message?.swipeId ?? 0;
-    final showGreetingBar = !isUser && !isStreaming && isFirstGreeting && swipeCount > 1;
-    final showSwipeBar = !isUser &&
+    final showGreetingBar =
+        !isUser && !isStreaming && isFirstGreeting && swipeCount > 1;
+    final showSwipeBar =
+        !isUser &&
         !isStreaming &&
         !isFirstGreeting &&
         (swipeCount > 1 || isLatestAssistant);
@@ -95,70 +102,56 @@ class MessageBubble extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 5),
           child: Column(
-            crossAxisAlignment: isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            crossAxisAlignment: isUser
+                ? CrossAxisAlignment.end
+                : CrossAxisAlignment.start,
             children: [
-              // Sender label + subtle menu button
-              Padding(
-                padding: const EdgeInsets.only(left: 6, right: 6, bottom: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (!isUser) ...[
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: accent,
-                          boxShadow: [
-                            BoxShadow(color: accent.withValues(alpha: 0.65), blurRadius: 6),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                    Text(
-                      isUser ? userName : characterName,
-                      style: TextStyle(
-                        fontSize: 11.5 * scale,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white.withValues(alpha: 0.84),
-                        shadows: const [
-                          Shadow(color: Color(0xAA000000), blurRadius: 6),
-                        ],
-                      ),
-                    ),
-                    if (isStreaming) ...[
-                      const SizedBox(width: 8),
-                      _StreamingBadge(accent: accent),
-                    ],
-                    if (!isStreaming && onOpenMenu != null) ...[
-                      const SizedBox(width: 6),
-                      InkWell(
-                        borderRadius: BorderRadius.circular(999),
-                        onTap: onOpenMenu,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                          child: Icon(
-                            Icons.more_horiz_rounded,
-                            size: 16,
-                            color: Colors.white.withValues(alpha: 0.68),
+              if (reading.on('avatar') || reading.on('name') || isStreaming)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (reading.on('avatar'))
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          child: ClipOval(
+                            child: PortraitImage(
+                              source: avatar,
+                              fallbackLabel: isUser ? userName : characterName,
+                              width: 24,
+                              height: 24,
+                            ),
                           ),
                         ),
-                      ),
+                      if (reading.on('name'))
+                        Flexible(
+                          child: Text(
+                            isUser ? userName : characterName,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              shadows: [Shadow(blurRadius: 6)],
+                            ),
+                          ),
+                        ),
+                      if (isStreaming) _StreamingBadge(accent: accent),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-
               // Collapsible Reasoning Card (if present)
-              if (!isUser && display.reasoning != null && display.reasoning!.trim().isNotEmpty)
+              if (!isUser &&
+                  display.reasoning != null &&
+                  display.reasoning!.trim().isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 7),
                   child: _ReasoningFoldCard(
                     reasoning: display.reasoning!,
                     isThinking: isStreaming && !display.reasoningClosed,
-                    initiallyExpanded: !autoCollapseReasoning || (isStreaming && display.text.trim().isEmpty),
+                    initiallyExpanded:
+                        !autoCollapseReasoning ||
+                        (isStreaming && display.text.trim().isEmpty),
                     accent: accent,
                     themePack: themePack,
                   ),
@@ -171,9 +164,13 @@ class MessageBubble extends StatelessWidget {
                   child: ClipRRect(
                     borderRadius: bubbleRadius,
                     child: BackdropFilter(
+                      enabled: sigma > 0,
                       filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 15,
+                          vertical: 12,
+                        ),
                         decoration: BoxDecoration(
                           color: fillColor,
                           borderRadius: bubbleRadius,
@@ -187,14 +184,20 @@ class MessageBubble extends StatelessWidget {
                           ],
                         ),
                         child: display.text.trim().isEmpty && isStreaming
-                            ? _TypingDots(color: primaryTextColor.withValues(alpha: 0.8))
-                            : LunaRichText(
-                                text: display.text,
-                                primaryColor: primaryTextColor,
-                                narrativeColor: narrativeColor,
-                                accentColor: accent,
-                                fontSize: 14.8 * scale,
-                                showCursor: isStreaming,
+                            ? _TypingDots(
+                                color: primaryTextColor.withValues(alpha: 0.8),
+                              )
+                            : message?.role == 'system'
+                            ? Text(
+                                display.text,
+                                style: TextStyle(color: primaryTextColor),
+                              )
+                            : ReadingText(
+                                display.text,
+                                reading,
+                                themePack.isDark,
+                                live: isStreaming,
+                                scale: scale,
                               ),
                       ),
                     ),
@@ -234,7 +237,8 @@ class MessageBubble extends StatelessWidget {
                     label: '${swipeIndex + 1} / $swipeCount',
                     canLeft: swipeIndex > 0,
                     canRight: swipeIndex < swipeCount - 1 || isLatestAssistant,
-                    isGenerateNext: swipeIndex == swipeCount - 1 && isLatestAssistant,
+                    isGenerateNext:
+                        swipeIndex == swipeCount - 1 && isLatestAssistant,
                     onLeft: onSwipeLeft,
                     onRight: onSwipeRight,
                     onRegenerate: isLatestAssistant ? onRegenerate : null,
@@ -246,204 +250,6 @@ class MessageBubble extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// MaoBox / Xingye rich roleplay typography renderer:
-/// - `*actions*` and `（动作/心理）` -> soft italic narrative style
-/// - `「dialogue」` / `『dialogue』` / `“dialogue”` / `"dialogue"` -> crisp bright dialogue style
-/// - `**bold**` -> bold emphasis
-/// - `` `code` `` -> subtle monospace code pill
-/// - `> quote` -> left-bordered quote paragraph
-class LunaRichText extends StatelessWidget {
-  final String text;
-  final Color primaryColor;
-  final Color narrativeColor;
-  final Color accentColor;
-  final double fontSize;
-  final bool showCursor;
-
-  const LunaRichText({
-    super.key,
-    required this.text,
-    required this.primaryColor,
-    required this.narrativeColor,
-    required this.accentColor,
-    required this.fontSize,
-    this.showCursor = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final paragraphs = text.trim().split(RegExp(r'\n{2,}'));
-    final children = <Widget>[];
-
-    for (var i = 0; i < paragraphs.length; i++) {
-      final para = paragraphs[i].trim();
-      if (para.isEmpty) continue;
-      final isLastPara = i == paragraphs.length - 1;
-
-      if (para.startsWith('>')) {
-        final quoteText = para
-            .split('\n')
-            .map((l) => l.replaceFirst(RegExp(r'^>\s?'), ''))
-            .join('\n');
-        children.add(
-          Container(
-            margin: EdgeInsets.only(bottom: isLastPara ? 0 : 9),
-            padding: const EdgeInsets.only(left: 10, top: 2, bottom: 2),
-            decoration: BoxDecoration(
-              border: Border(left: BorderSide(color: accentColor.withValues(alpha: 0.75), width: 2.5)),
-            ),
-            child: RichText(
-              text: TextSpan(
-                style: TextStyle(
-                  fontSize: fontSize * 0.94,
-                  height: 1.55,
-                  color: narrativeColor,
-                  fontStyle: FontStyle.italic,
-                ),
-                children: _parseInlineSpans(quoteText, appendCursor: showCursor && isLastPara),
-              ),
-            ),
-          ),
-        );
-      } else {
-        children.add(
-          Padding(
-            padding: EdgeInsets.only(bottom: isLastPara ? 0 : 9),
-            child: RichText(
-              text: TextSpan(
-                style: TextStyle(
-                  fontSize: fontSize,
-                  height: 1.62,
-                  color: primaryColor.withValues(alpha: 0.94),
-                ),
-                children: _parseInlineSpans(para, appendCursor: showCursor && isLastPara),
-              ),
-            ),
-          ),
-        );
-      }
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: children,
-    );
-  }
-
-  List<InlineSpan> _parseInlineSpans(String input, {bool appendCursor = false}) {
-    final spans = <InlineSpan>[];
-    final tokenReg = RegExp(
-      r'(\*\*[^*\n]+?\*\*)|' // 1: bold
-      r'(`[^`\n]+?`)|' // 2: inline code
-      r'(\*[^*\n]+?\*)|' // 3: *narrative action*
-      r'(（[^）\n]+?）)|' // 4: （Chinese inner thought/action）
-      r'(「[^」]+?」|『[^』]+?』|“[^”]+?”|"[^"\n]+?")', // 5: dialogue quotes
-    );
-
-    var cursor = 0;
-    for (final match in tokenReg.allMatches(input)) {
-      if (match.start > cursor) {
-        spans.add(TextSpan(text: input.substring(cursor, match.start)));
-      }
-
-      if (match.group(1) != null) {
-        final raw = match.group(1)!;
-        spans.add(
-          TextSpan(
-            text: raw.substring(2, raw.length - 2),
-            style: TextStyle(fontWeight: FontWeight.w700, color: primaryColor),
-          ),
-        );
-      } else if (match.group(2) != null) {
-        final raw = match.group(2)!;
-        spans.add(
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 2),
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.28),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-              ),
-              child: Text(
-                raw.substring(1, raw.length - 1),
-                style: TextStyle(
-                  fontFamily: 'monospace',
-                  fontSize: fontSize * 0.86,
-                  color: Color.lerp(primaryColor, accentColor, 0.35),
-                ),
-              ),
-            ),
-          ),
-        );
-      } else if (match.group(3) != null) {
-        final raw = match.group(3)!;
-        spans.add(
-          TextSpan(
-            text: raw.substring(1, raw.length - 1),
-            style: TextStyle(
-              fontStyle: FontStyle.italic,
-              color: narrativeColor,
-              fontSize: fontSize * 0.96,
-            ),
-          ),
-        );
-      } else if (match.group(4) != null) {
-        final raw = match.group(4)!;
-        spans.add(
-          TextSpan(
-            text: raw,
-            style: TextStyle(
-              fontStyle: FontStyle.italic,
-              color: narrativeColor,
-              fontSize: fontSize * 0.95,
-            ),
-          ),
-        );
-      } else if (match.group(5) != null) {
-        final raw = match.group(5)!;
-        spans.add(
-          TextSpan(
-            text: raw,
-            style: TextStyle(
-              color: primaryColor,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        );
-      }
-
-      cursor = match.end;
-    }
-
-    if (cursor < input.length) {
-      spans.add(TextSpan(text: input.substring(cursor)));
-    }
-
-    if (appendCursor) {
-      spans.add(
-        WidgetSpan(
-          alignment: PlaceholderAlignment.middle,
-          child: Container(
-            width: 2.2,
-            height: fontSize * 1.15,
-            margin: const EdgeInsets.only(left: 3),
-            decoration: BoxDecoration(
-              color: accentColor,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return spans;
   }
 }
 
@@ -487,7 +293,9 @@ class _ReasoningFoldCardState extends State<_ReasoningFoldCard> {
             color: Colors.black.withValues(alpha: 0.42),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: widget.accent.withValues(alpha: widget.isThinking ? 0.52 : 0.24),
+              color: widget.accent.withValues(
+                alpha: widget.isThinking ? 0.52 : 0.24,
+              ),
               width: 1,
             ),
           ),
@@ -499,7 +307,10 @@ class _ReasoningFoldCardState extends State<_ReasoningFoldCard> {
                 borderRadius: BorderRadius.circular(14),
                 onTap: () => setState(() => _expanded = !_expanded),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 8,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -538,7 +349,9 @@ class _ReasoningFoldCardState extends State<_ReasoningFoldCard> {
                       ),
                       const SizedBox(width: 4),
                       Icon(
-                        _expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                        _expanded
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.keyboard_arrow_down_rounded,
                         size: 17,
                         color: Colors.white.withValues(alpha: 0.65),
                       ),
@@ -548,13 +361,17 @@ class _ReasoningFoldCardState extends State<_ReasoningFoldCard> {
               ),
               AnimatedCrossFade(
                 duration: const Duration(milliseconds: 200),
-                crossFadeState: _expanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+                crossFadeState: _expanded
+                    ? CrossFadeState.showSecond
+                    : CrossFadeState.showFirst,
                 firstChild: const SizedBox.shrink(),
                 secondChild: Container(
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
                   decoration: BoxDecoration(
                     border: Border(
-                      top: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+                      top: BorderSide(
+                        color: Colors.white.withValues(alpha: 0.08),
+                      ),
                     ),
                   ),
                   child: Padding(
@@ -633,7 +450,9 @@ class _SwipePillBar extends StatelessWidget {
                 ),
               ),
               _MiniIconBtn(
-                icon: isGenerateNext ? Icons.auto_awesome_rounded : Icons.chevron_right_rounded,
+                icon: isGenerateNext
+                    ? Icons.auto_awesome_rounded
+                    : Icons.chevron_right_rounded,
                 enabled: canRight,
                 color: isGenerateNext ? accent : null,
                 onTap: canRight ? onRight : null,
@@ -711,12 +530,19 @@ class _StreamingBadge extends StatelessWidget {
           SizedBox(
             width: 8,
             height: 8,
-            child: CircularProgressIndicator(strokeWidth: 1.5, color: Colors.white),
+            child: CircularProgressIndicator(
+              strokeWidth: 1.5,
+              color: Colors.white,
+            ),
           ),
           const SizedBox(width: 5),
           const Text(
             '演绎中',
-            style: TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: 10,
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ],
       ),
@@ -732,7 +558,8 @@ class _TypingDots extends StatefulWidget {
   State<_TypingDots> createState() => _TypingDotsState();
 }
 
-class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderStateMixin {
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
   @override
@@ -759,7 +586,9 @@ class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderState
           mainAxisSize: MainAxisSize.min,
           children: List.generate(3, (i) {
             final phase = ((_controller.value * 3) - i) % 3;
-            final alpha = phase < 1 ? (0.35 + 0.65 * (1 - (phase - 0.5).abs() * 2)).clamp(0.3, 1.0) : 0.3;
+            final alpha = phase < 1
+                ? (0.35 + 0.65 * (1 - (phase - 0.5).abs() * 2)).clamp(0.3, 1.0)
+                : 0.3;
             return Container(
               width: 7,
               height: 7,

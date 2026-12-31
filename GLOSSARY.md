@@ -1,6 +1,6 @@
-# LunaTavern 预设
+# LunaTavern 领域词表
 
-LunaTavern 处理 SillyTavern 对话预设时使用的领域语言，统一界面、代码与文档的用词。
+统一 LunaTavern 对话预设与聊天阅读的用词。
 
 ## 语言
 
@@ -47,3 +47,21 @@ _Avoid_: 样式脚本
 **酒馆助手脚本（TavernHelper Script）**:
 预设 `extensions.tavern_helper` 中的 JavaScript 扩展脚本；LunaTavern 不执行，原样保留并提示。
 _Avoid_: 插件脚本, 扩展面板
+
+## 聊天阅读
+
+**阅读标记（Reading Marker）**:
+界定消息中动作、对白或强调片段的一对符号。没有标记的普通文字是旁白。
+_Avoid_: 正则脚本
+
+**阅读方案（Reading Theme）**:
+决定各类文字外观的样式组合，与模型**预设**无关。「月光」是内置阅读方案。
+_Avoid_: 模型主题, 阅读预设
+
+**聊天样式覆盖（Chat Style Override）**:
+仅在当前聊天中替代全局阅读设置的差异项。
+_Avoid_: 方案副本
+
+**沉浸阅读（Immersive Reading）**:
+隐藏顶栏和输入框、仍能滚动查看消息的阅读状态。
+_Avoid_: 纯立绘模式

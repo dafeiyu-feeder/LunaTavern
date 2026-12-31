@@ -10,6 +10,7 @@ import '../core/rust_bridge.dart';
 import '../core/storage/local_repository.dart';
 import '../data/seed_characters.dart';
 import '../models/models.dart';
+import '../models/reading.dart';
 import '../plugins/plugins.dart';
 
 /// Processed display payload for rendering a [ChatMessage] in the UI.
@@ -99,6 +100,14 @@ class ThemeManager {
 
 /// Central reactive state controller for LunaTavern.
 class AppState extends ChangeNotifier {
+  final reading = ReadingStore();
+  int readingRevision = 0;
+  Future<void> saveReading(String id, Map<String, dynamic> patch) async {
+    await reading.save(id, patch);
+    readingRevision++;
+    notifyListeners();
+  }
+
   final LocalDataRepository repository;
   final RustBridge rustBridge;
   final GenerationProvider llmProvider;
@@ -316,6 +325,7 @@ class AppState extends ChangeNotifier {
 
     try {
       await repository.initialize();
+      await reading.load();
       await _reloadAllCollections();
 
       // Hydrate plugin configs & register built-in + external plugins

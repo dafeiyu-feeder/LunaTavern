@@ -1,3 +1,6 @@
+import '../models/reading.dart';
+import '../widgets/chat/reading_editor.dart';
+
 import 'dart:ui';
 
 import 'package:flutter/services.dart';
@@ -36,6 +39,96 @@ class _ChatScreenState extends State<ChatScreen> {
   final FocusNode _inputFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
 
+  static const _display = OptionalMethodChannel('luna/display');
+  bool _immersive = false,
+      _peek = false,
+      _follow = true,
+      _pending = false,
+      _reduced = false;
+  int _late = 0, _frames = 0, _stable = 0;
+  Reading _reading = const Reading();
+  String? _session;
+  int _revision = -1;
+  final _history = <int, Widget>{};
+  Object? _historyKey;
+  void _timings(List<FrameTiming> timings) {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    final hz = View.of(context).display.refreshRate;
+    final budget = 1000000 / (hz > 0 ? hz : 60);
+    for (final t in timings) {
+      if (t.buildDuration.inMicroseconds > budget ||
+          t.rasterDuration.inMicroseconds > budget) {
+        _late++;
+      }
+      if (++_frames < 60) continue;
+      if (_late >= 10) {
+        _stable = 0;
+        if (!_reduced) setState(() => _reduced = true);
+      } else if (_late <= 2) {
+        if (++_stable >= 6 && _reduced) setState(() => _reduced = false);
+      } else {
+        _stable = 0;
+      }
+      _frames = _late = 0;
+    }
+  }
+
+  void _insert(Pair pair) {
+    final value = _inputController.value;
+    final s = value.selection.isValid
+        ? value.selection
+        : TextSelection.collapsed(offset: value.text.length);
+    final (a, b) = pair;
+    if (s.isCollapsed && value.text.startsWith(b, s.start)) {
+      _inputController.selection = TextSelection.collapsed(
+        offset: s.start + b.length,
+      );
+    } else {
+      final next = value.text.replaceRange(
+        s.start,
+        s.end,
+        a + s.textInside(value.text) + b,
+      );
+      _inputController.value = TextEditingValue(
+        text: next,
+        selection: TextSelection.collapsed(offset: s.end + a.length),
+      );
+    }
+    _inputFocusNode.requestFocus();
+  }
+
+  Future<void> _symbols() async {
+    final pair = await showModalBottomSheet<Pair>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(18),
+          child: Wrap(
+            spacing: 8,
+            children: [
+              for (final p in _reading.quick)
+                ActionChip(
+                  label: Text(p.$1 + p.$2),
+                  onPressed: () => Navigator.pop(ctx, p),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (mounted && pair != null) _insert(pair);
+  }
+
+  void _toggleReading() {
+    _inputFocusNode.unfocus();
+    setState(() => _immersive = !_immersive);
+    if (_follow) _scrollToBottom(animated: false);
+  }
+
+  Widget _chrome(Widget child) => AnimatedSwitcher(
+    duration: const Duration(milliseconds: 160),
+    child: _immersive ? const SizedBox.shrink() : child,
+  );
   bool _purePortraitMode = false;
   bool _loadingSession = true;
   bool _showApiKeyBanner = false;
@@ -46,6 +139,8 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    _display.invokeMethod<void>('chat', true);
+    WidgetsBinding.instance.addTimingsCallback(_timings);
     WidgetsBinding.instance.addPostFrameCallback((_) => _initChat());
   }
 
@@ -73,6 +168,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeTimingsCallback(_timings);
+    _display.invokeMethod<void>('chat', false);
     _inputController.dispose();
     _inputFocusNode.dispose();
     _scrollController.dispose();
@@ -80,8 +177,11 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _scrollToBottom({bool animated = true}) {
+    if (!_follow || _pending) return;
+    _pending = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scrollController.hasClients) return;
+      _pending = false;
+      if (!mounted || !_follow || !_scrollController.hasClients) return;
       final target = _scrollController.position.maxScrollExtent;
       if (animated) {
         _scrollController.animateTo(
@@ -123,10 +223,7 @@ class _ChatScreenState extends State<ChatScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('尚未配置 API Key，配置后即可开始沉浸对话'),
-          action: SnackBarAction(
-            label: '去配置',
-            onPressed: _openApiSettings,
-          ),
+          action: SnackBarAction(label: '去配置', onPressed: _openApiSettings),
         ),
       );
       return;
@@ -147,7 +244,8 @@ class _ChatScreenState extends State<ChatScreen> {
     bool closed = true;
     List<String> htmlBlocks = const [];
 
-    if (state.pluginManager.isEnabled('luna.reasoning-fold') && text.isNotEmpty) {
+    if (state.pluginManager.isEnabled('luna.reasoning-fold') &&
+        text.isNotEmpty) {
       final res = state.rustBridge.extractReasoning(text);
       final parts = <String>[
         if (reasoning != null && reasoning.trim().isNotEmpty) reasoning.trim(),
@@ -163,7 +261,8 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     }
 
-    if (state.pluginManager.isEnabled('luna.html-status-bar') && text.isNotEmpty) {
+    if (state.pluginManager.isEnabled('luna.html-status-bar') &&
+        text.isNotEmpty) {
       final res = state.rustBridge.extractHtmlStatus(text);
       if (res.htmlBlocks.isNotEmpty) {
         htmlBlocks = res.htmlBlocks;
@@ -208,7 +307,8 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
 
-    if (slot.actionId == 'open_story_memory' || slot.pluginId == 'luna.story-memory') {
+    if (slot.actionId == 'open_story_memory' ||
+        slot.pluginId == 'luna.story-memory') {
       showStoryMemorySheet(context: context, character: character);
       return;
     }
@@ -221,9 +321,8 @@ class _ChatScreenState extends State<ChatScreen> {
           TextPosition(offset: prompt.length),
         );
         _inputFocusNode.requestFocus();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('已填入插件指令「${slot.title}」')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('已填入插件指令「${slot.title}」')));
         return;
       }
     }
@@ -236,9 +335,8 @@ class _ChatScreenState extends State<ChatScreen> {
       if (targetMessage != null) 'messageId': targetMessage.id,
       'payload': slot.payload,
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('已触发插件操作：${slot.title}')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('已触发插件操作：${slot.title}')));
   }
 
   @override
@@ -264,28 +362,58 @@ class _ChatScreenState extends State<ChatScreen> {
     }
 
     final char = character;
-    final charAccent = LunaTheme.parseHexColor(char.extensions['luna_theme_accent']) ?? pack.accent;
+    final charAccent =
+        LunaTheme.parseHexColor(char.extensions['luna_theme_accent']) ??
+        pack.accent;
+    final session = state.activeSession?.id ?? '';
+    if (_session != session || _revision != state.readingRevision) {
+      if (_session != session) {
+        _follow = true;
+        _lastRenderedMsgCount = -1;
+      }
+      _session = session;
+      _revision = state.readingRevision;
+      _reading = state.reading.resolve(session);
+    }
+    final blur = _reduced ? 0.0 : _reading.number('background');
     final messages = state.activeMessages;
     final isStreaming = state.isStreaming;
+    final historyKey = (
+      session,
+      _reading,
+      _reduced,
+      pack,
+      state.activePersona,
+      char,
+      messages.length,
+      isStreaming,
+    );
+    if (!isStreaming || historyKey != _historyKey) {
+      _history.clear();
+      _historyKey = historyKey;
+    }
     final activeProfile = state.activeProfile;
     final missingKey = activeProfile == null || !activeProfile.hasApiKey;
 
     // Auto-scroll when messages arrive or streaming grows
-    final streamLen = state.streamingContent.length + state.streamingReasoning.length;
-    if (messages.length != _lastRenderedMsgCount || (isStreaming && streamLen != _lastStreamingLen)) {
+    final streamLen =
+        state.streamingContent.length + state.streamingReasoning.length;
+    if (messages.length != _lastRenderedMsgCount ||
+        (isStreaming && streamLen != _lastStreamingLen)) {
       _lastRenderedMsgCount = messages.length;
       _lastStreamingLen = streamLen;
-      _scrollToBottom(animated: true);
+      _scrollToBottom(animated: false);
     }
 
     final toolbarSlots = state.getSlots(PluginSlotName.chatToolbar);
     final drawerSlots = state.getSlots(PluginSlotName.chatDrawer);
     final messageActionSlots = state.getSlots(PluginSlotName.messageActions);
-    final autoCollapseReasoning = state.pluginManager.getPluginConfigValue<bool>(
-      'luna.reasoning-fold',
-      'autoCollapse',
-      true,
-    );
+    final autoCollapseReasoning = state.pluginManager
+        .getPluginConfigValue<bool>(
+          'luna.reasoning-fold',
+          'autoCollapse',
+          true,
+        );
 
     final topPadding = MediaQuery.paddingOf(context).top;
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
@@ -315,23 +443,36 @@ class _ChatScreenState extends State<ChatScreen> {
                     _togglePurePortrait();
                   }
                 },
-                child: PortraitImage(
-                  source: char.displayCover,
-                  fallbackLabel: char.name,
-                  heroTag: 'char_portrait_${char.id}',
-                  fit: BoxFit.cover,
-                  alignment: const Alignment(0, -0.25),
-                  accentColor: charAccent,
+                child: RepaintBoundary(
+                  child: ImageFiltered(
+                    enabled: blur > 0,
+                    imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                    child: PortraitImage(
+                      source: char.displayCover,
+                      fallbackLabel: char.name,
+                      heroTag: 'char_portrait_${char.id}',
+                      fit: BoxFit.cover,
+                      alignment: const Alignment(0, -0.25),
+                      accentColor: charAccent,
+                    ),
+                  ),
                 ),
               ),
             ),
 
+            IgnorePointer(
+              child: ColoredBox(
+                color: Colors.black.withValues(
+                  alpha: 1 - _reading.number('light') / 100,
+                ),
+              ),
+            ),
             // 2. Smooth Bottom-Heavy Gradient Scrim (fades subtly in Pure Portrait Mode)
             IgnorePointer(
               child: AnimatedOpacity(
                 duration: const Duration(milliseconds: 320),
                 curve: Curves.easeOutCubic,
-                opacity: _purePortraitMode ? 0.14 : 1.0,
+                opacity: _purePortraitMode || _peek ? 0.14 : 1.0,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -357,23 +498,29 @@ class _ChatScreenState extends State<ChatScreen> {
               child: AnimatedOpacity(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeOutCubic,
-                opacity: _purePortraitMode ? 0.0 : 1.0,
+                opacity: _purePortraitMode || _peek ? 0.0 : 1.0,
                 child: Column(
                   children: [
                     // Translucent Top Header Bar
-                    _buildTopHeader(
-                      context: context,
-                      char: char,
-                      charAccent: charAccent,
-                      activeProfile: activeProfile,
-                      topPadding: topPadding,
+                    _chrome(
+                      _buildTopHeader(
+                        context: context,
+                        char: char,
+                        charAccent: charAccent,
+                        activeProfile: activeProfile,
+                        topPadding: topPadding,
+                      ),
                     ),
 
                     // Non-blocking API Key Hint or Error Banner
-                    if ((_showApiKeyBanner || missingKey) && !_dismissedApiKeyHint)
+                    if (!_immersive &&
+                        (_showApiKeyBanner || missingKey) &&
+                        !_dismissedApiKeyHint)
                       _buildApiKeyBanner(pack, charAccent),
 
-                    if (state.lastError != null && state.lastError!.isNotEmpty)
+                    if (!_immersive &&
+                        state.lastError != null &&
+                        state.lastError!.isNotEmpty)
                       _buildErrorBanner(state),
 
                     // Message List
@@ -387,116 +534,198 @@ class _ChatScreenState extends State<ChatScreen> {
                             )
                           : GestureDetector(
                               behavior: HitTestBehavior.translucent,
-                              onTap: () {
-                                if (_inputFocusNode.hasFocus) {
-                                  _inputFocusNode.unfocus();
-                                } else {
-                                  _togglePurePortrait();
-                                }
+                              onTap: _inputFocusNode.unfocus,
+                              onDoubleTap: _toggleReading,
+                              onLongPressStart: (_) =>
+                                  setState(() => _peek = true),
+                              onLongPressEnd: (_) =>
+                                  setState(() => _peek = false),
+                              onLongPressCancel: () {
+                                if (_peek) setState(() => _peek = false);
                               },
-                              child: ListView.builder(
-                                controller: _scrollController,
-                                physics: const BouncingScrollPhysics(
-                                  parent: AlwaysScrollableScrollPhysics(),
-                                ),
-                                padding: EdgeInsets.fromLTRB(
-                                  14,
-                                  // Leave airy space at top so character face shines on first load
-                                  messages.length <= 2 ? screenHeight * 0.24 : 16,
-                                  14,
-                                  18,
-                                ),
-                                itemCount: messages.length + (isStreaming ? 1 : 0),
-                                itemBuilder: (context, index) {
-                                  if (isStreaming && index == messages.length) {
-                                    return MessageBubble(
-                                      display: _buildStreamingDisplay(state),
-                                      themePack: pack,
-                                      characterName: char.name,
-                                      userName: state.activePersona.name,
-                                      characterAccent: charAccent,
-                                      isUser: false,
-                                      isStreaming: true,
-                                      autoCollapseReasoning: autoCollapseReasoning,
-                                    );
-                                  }
-
-                                  final msg = messages[index];
-                                  final depth = (messages.length - 1) - index;
-                                  final display = state.processMessageForDisplay(msg, depth: depth);
-                                  final isUser = msg.role == 'user';
-                                  final isFirstGreeting = index == 0 &&
-                                      !isUser &&
-                                      (msg.extra['isGreeting'] == true || char.allGreetings.length > 1);
-                                  final isLatestAssistant = !isUser &&
-                                      index == messages.length - 1 &&
-                                      msg.extra['isGreeting'] != true;
-
-                                  return MessageBubble(
-                                    key: ValueKey('${msg.id}_${msg.swipeId}'),
-                                    message: msg,
-                                    display: display,
-                                    themePack: pack,
-                                    characterName: char.name,
-                                    userName: state.activePersona.name,
-                                    characterAccent: charAccent,
-                                    isUser: isUser,
-                                    isFirstGreeting: isFirstGreeting,
-                                    isLatestAssistant: isLatestAssistant,
-                                    autoCollapseReasoning: autoCollapseReasoning,
-                                    onSwipeLeft: () {
-                                      HapticFeedback.selectionClick();
-                                      if (isFirstGreeting) {
-                                        state.switchGreeting(msg.swipeId - 1);
-                                      } else {
-                                        state.swipeMessage(msg.id, -1);
+                              child:
+                                  NotificationListener<
+                                    ScrollUpdateNotification
+                                  >(
+                                    onNotification: (n) {
+                                      if (n.depth == 0 &&
+                                          n.dragDetails != null &&
+                                          n.metrics.axis == Axis.vertical) {
+                                        final follow =
+                                            n.metrics.extentAfter < 4;
+                                        if (follow != _follow) {
+                                          setState(() => _follow = follow);
+                                        }
                                       }
+                                      return false;
                                     },
-                                    onSwipeRight: () {
-                                      HapticFeedback.selectionClick();
-                                      if (isFirstGreeting) {
-                                        state.switchGreeting(msg.swipeId + 1);
-                                      } else {
-                                        state.swipeMessage(msg.id, 1);
-                                      }
-                                    },
-                                    onRegenerate: isLatestAssistant
-                                        ? () {
-                                            HapticFeedback.lightImpact();
-                                            state.regenerateLastResponse();
-                                          }
-                                        : null,
-                                    onOpenMenu: () => showMessageActionsSheet(
-                                      context: context,
-                                      message: msg,
-                                      isLatestAssistant: isLatestAssistant,
-                                      pluginSlots: messageActionSlots,
-                                      onPluginAction: (slot, targetMsg) => _handlePluginSlotTap(
-                                        slot,
-                                        state,
-                                        char,
-                                        targetMessage: targetMsg,
+                                    child: ListView.builder(
+                                      controller: _scrollController,
+                                      physics: const BouncingScrollPhysics(
+                                        parent: AlwaysScrollableScrollPhysics(),
                                       ),
+                                      padding: EdgeInsets.fromLTRB(
+                                        14,
+                                        // Leave airy space at top so character face shines on first load
+                                        messages.length <= 2
+                                            ? screenHeight * 0.24
+                                            : 16,
+                                        14,
+                                        18,
+                                      ),
+                                      itemCount:
+                                          messages.length +
+                                          (isStreaming ? 1 : 0),
+                                      itemBuilder: (context, index) {
+                                        if (isStreaming &&
+                                            index == messages.length) {
+                                          return MessageBubble(
+                                            key: const ValueKey('stream'),
+                                            reading: _reading,
+                                            reduced: _reduced,
+                                            avatar: char.displayCover,
+                                            display: _buildStreamingDisplay(
+                                              state,
+                                            ),
+                                            themePack: pack,
+                                            characterName: char.name,
+                                            userName: state.activePersona.name,
+                                            characterAccent: charAccent,
+                                            isUser: false,
+                                            isStreaming: true,
+                                            autoCollapseReasoning:
+                                                autoCollapseReasoning,
+                                          );
+                                        }
+
+                                        final msg = messages[index];
+                                        final cached = _history[index];
+                                        if (isStreaming &&
+                                            cached is MessageBubble &&
+                                            cached.message == msg) {
+                                          return cached;
+                                        }
+
+                                        final depth =
+                                            (messages.length - 1) - index;
+                                        final display = state
+                                            .processMessageForDisplay(
+                                              msg,
+                                              depth: depth,
+                                            );
+                                        final isUser = msg.role == 'user';
+                                        final isFirstGreeting =
+                                            index == 0 &&
+                                            !isUser &&
+                                            (msg.extra['isGreeting'] == true ||
+                                                char.allGreetings.length > 1);
+                                        final isLatestAssistant =
+                                            !isUser &&
+                                            index == messages.length - 1 &&
+                                            msg.extra['isGreeting'] != true;
+
+                                        if (_history.length >= 48) {
+                                          _history.remove(_history.keys.first);
+                                        }
+                                        return _history[index] = MessageBubble(
+                                          key: ValueKey(
+                                            '${msg.id}_${msg.swipeId}',
+                                          ),
+                                          reading: _reading,
+                                          reduced: _reduced,
+                                          avatar: isUser
+                                              ? (state.activePersona.avatar ??
+                                                    '')
+                                              : char.displayCover,
+                                          message: msg,
+                                          display: display,
+                                          themePack: pack,
+                                          characterName: char.name,
+                                          userName: state.activePersona.name,
+                                          characterAccent: charAccent,
+                                          isUser: isUser,
+                                          isFirstGreeting: isFirstGreeting,
+                                          isLatestAssistant: isLatestAssistant,
+                                          autoCollapseReasoning:
+                                              autoCollapseReasoning,
+                                          onSwipeLeft: () {
+                                            HapticFeedback.selectionClick();
+                                            if (isFirstGreeting) {
+                                              state.switchGreeting(
+                                                msg.swipeId - 1,
+                                              );
+                                            } else {
+                                              state.swipeMessage(msg.id, -1);
+                                            }
+                                          },
+                                          onSwipeRight: () {
+                                            HapticFeedback.selectionClick();
+                                            if (isFirstGreeting) {
+                                              state.switchGreeting(
+                                                msg.swipeId + 1,
+                                              );
+                                            } else {
+                                              state.swipeMessage(msg.id, 1);
+                                            }
+                                          },
+                                          onRegenerate: isLatestAssistant
+                                              ? () {
+                                                  HapticFeedback.lightImpact();
+                                                  state
+                                                      .regenerateLastResponse();
+                                                }
+                                              : null,
+                                          onOpenMenu: () =>
+                                              showMessageActionsSheet(
+                                                context: context,
+                                                message: msg,
+                                                isLatestAssistant:
+                                                    isLatestAssistant,
+                                                pluginSlots: messageActionSlots,
+                                                onPluginAction:
+                                                    (slot, targetMsg) =>
+                                                        _handlePluginSlotTap(
+                                                          slot,
+                                                          state,
+                                                          char,
+                                                          targetMessage:
+                                                              targetMsg,
+                                                        ),
+                                              ),
+                                        );
+                                      },
                                     ),
-                                  );
-                                },
-                              ),
+                                  ),
                             ),
                     ),
-
+                    if (!_follow)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 14, bottom: 6),
+                          child: FilledButton.tonalIcon(
+                            icon: const Icon(Icons.arrow_downward, size: 16),
+                            label: const Text('回到底部'),
+                            onPressed: () {
+                              setState(() => _follow = true);
+                              _scrollToBottom(animated: false);
+                            },
+                          ),
+                        ),
+                      ),
                     // Bottom Plugin Toolbar + Frosted Input Bar
-                    AnimatedPadding(
-                      duration: const Duration(milliseconds: 180),
-                      curve: Curves.easeOutCubic,
-                      padding: EdgeInsets.only(bottom: keyboardInset),
-                      child: _buildBottomComposer(
-                        context: context,
-                        state: state,
-                        char: char,
-                        pack: pack,
-                        charAccent: charAccent,
-                        toolbarSlots: toolbarSlots,
-                        drawerSlots: drawerSlots,
+                    _chrome(
+                      Padding(
+                        padding: EdgeInsets.only(bottom: keyboardInset),
+                        child: _buildBottomComposer(
+                          context: context,
+                          state: state,
+                          char: char,
+                          pack: pack,
+                          charAccent: charAccent,
+                          toolbarSlots: toolbarSlots,
+                          drawerSlots: drawerSlots,
+                        ),
                       ),
                     ),
                   ],
@@ -515,18 +744,28 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(999),
                       child: BackdropFilter(
+                        enabled: !_reduced,
                         filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.45),
                             borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.2),
+                            ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.visibility_rounded, size: 15, color: charAccent),
+                              Icon(
+                                Icons.visibility_rounded,
+                                size: 15,
+                                color: charAccent,
+                              ),
                               const SizedBox(width: 7),
                               Text(
                                 '纯享立绘模式 · 轻触屏幕返回对话',
@@ -559,7 +798,9 @@ class _ChatScreenState extends State<ChatScreen> {
   }) {
     final hasKey = activeProfile != null && activeProfile.hasApiKey;
     final profileLabel = activeProfile != null
-        ? (activeProfile.model.isNotEmpty ? activeProfile.model : activeProfile.name)
+        ? (activeProfile.model.isNotEmpty
+              ? activeProfile.model
+              : activeProfile.name)
         : '未配置模型';
 
     return Padding(
@@ -579,7 +820,8 @@ class _ChatScreenState extends State<ChatScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: GestureDetector(
-                  onTap: () => showCharacterInfoSheet(context: context, character: char),
+                  onTap: () =>
+                      showCharacterInfoSheet(context: context, character: char),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -595,18 +837,29 @@ class _ChatScreenState extends State<ChatScreen> {
                                 fontSize: 17,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: 0.2,
-                                shadows: [Shadow(color: Color(0xAA000000), blurRadius: 8)],
+                                shadows: [
+                                  Shadow(
+                                    color: Color(0xAA000000),
+                                    blurRadius: 8,
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                          if (char.category != null && char.category!.isNotEmpty) ...[
+                          if (char.category != null &&
+                              char.category!.isNotEmpty) ...[
                             const SizedBox(width: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 1.5,
+                              ),
                               decoration: BoxDecoration(
                                 color: charAccent.withValues(alpha: 0.28),
                                 borderRadius: BorderRadius.circular(999),
-                                border: Border.all(color: charAccent.withValues(alpha: 0.55)),
+                                border: Border.all(
+                                  color: charAccent.withValues(alpha: 0.55),
+                                ),
                               ),
                               child: Text(
                                 char.category!,
@@ -628,7 +881,9 @@ class _ChatScreenState extends State<ChatScreen> {
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.78),
                             fontSize: 11.5,
-                            shadows: const [Shadow(color: Color(0xAA000000), blurRadius: 6)],
+                            shadows: const [
+                              Shadow(color: Color(0xAA000000), blurRadius: 6),
+                            ],
                           ),
                         ),
                     ],
@@ -641,15 +896,25 @@ class _ChatScreenState extends State<ChatScreen> {
                 iconSize: 18,
                 size: 36,
                 tooltip: '对话篇章与分支',
-                onPressed: () => showSessionBranchSheet(context: context, character: char),
+                onPressed: () =>
+                    showSessionBranchSheet(context: context, character: char),
               ),
               const SizedBox(width: 6),
               GlassIconButton(
-                icon: Icons.info_outline_rounded,
+                icon: Icons.text_fields_rounded,
                 iconSize: 18,
                 size: 36,
-                tooltip: '角色档案与世界书',
-                onPressed: () => showCharacterInfoSheet(context: context, character: char),
+                tooltip: '阅读设置',
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ReadingEditor(
+                      context.read<AppState>(),
+                      _session ?? '',
+                      context.read<AppState>().activeTheme.isDark,
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(width: 6),
               GlassIconButton(
@@ -675,9 +940,13 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(999),
                   child: BackdropFilter(
+                    enabled: !_reduced,
                     filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4.5,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.42),
                         borderRadius: BorderRadius.circular(999),
@@ -739,6 +1008,7 @@ class _ChatScreenState extends State<ChatScreen> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(14),
         child: BackdropFilter(
+          enabled: !_reduced,
           filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -749,23 +1019,40 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.key_rounded, size: 17, color: Color(0xFFFBBF24)),
+                const Icon(
+                  Icons.key_rounded,
+                  size: 17,
+                  color: Color(0xFFFBBF24),
+                ),
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text(
                     '尚未填写 API Key，配置 DeepSeek / OpenAI 等密钥即可对话',
-                    style: TextStyle(fontSize: 12, color: Colors.white, height: 1.35),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.white,
+                      height: 1.35,
+                    ),
                   ),
                 ),
                 TextButton(
                   onPressed: _openApiSettings,
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFFFDE68A),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: const Text('去配置', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+                  child: const Text(
+                    '去配置',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                    ),
+                  ),
                 ),
                 InkWell(
                   onTap: () => setState(() {
@@ -774,7 +1061,11 @@ class _ChatScreenState extends State<ChatScreen> {
                   }),
                   child: Padding(
                     padding: const EdgeInsets.all(4),
-                    child: Icon(Icons.close_rounded, size: 15, color: Colors.white.withValues(alpha: 0.65)),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 15,
+                      color: Colors.white.withValues(alpha: 0.65),
+                    ),
                   ),
                 ),
               ],
@@ -797,7 +1088,11 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
         child: Row(
           children: [
-            const Icon(Icons.error_outline_rounded, size: 17, color: Color(0xFFFCA5A5)),
+            const Icon(
+              Icons.error_outline_rounded,
+              size: 17,
+              color: Color(0xFFFCA5A5),
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -811,7 +1106,11 @@ class _ChatScreenState extends State<ChatScreen> {
               onTap: state.clearError,
               child: const Padding(
                 padding: EdgeInsets.all(4),
-                child: Icon(Icons.close_rounded, size: 15, color: Colors.white70),
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 15,
+                  color: Colors.white70,
+                ),
               ),
             ),
           ],
@@ -915,60 +1214,67 @@ class _ChatScreenState extends State<ChatScreen> {
                             .length
                       : 0;
 
-                    return ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                        child: Material(
-                          color: Colors.black.withValues(alpha: 0.44),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(999),
-                            onTap: () => _handlePluginSlotTap(slot, state, char),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: BackdropFilter(
+                      enabled: !_reduced,
+                      filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                      child: Material(
+                        color: Colors.black.withValues(alpha: 0.44),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () => _handlePluginSlotTap(slot, state, char),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: (isInsp || isMem)
+                                    ? charAccent.withValues(alpha: 0.42)
+                                    : Colors.white.withValues(alpha: 0.16),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  resolvePluginSlotIcon(slot.icon),
+                                  size: 14,
                                   color: (isInsp || isMem)
-                                      ? charAccent.withValues(alpha: 0.42)
-                                      : Colors.white.withValues(alpha: 0.16),
+                                      ? charAccent
+                                      : Colors.white.withValues(alpha: 0.86),
                                 ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    resolvePluginSlotIcon(slot.icon),
-                                    size: 14,
-                                    color: (isInsp || isMem)
-                                        ? charAccent
-                                        : Colors.white.withValues(alpha: 0.86),
+                                const SizedBox(width: 5),
+                                Text(
+                                  isMem && memCount > 0
+                                      ? '${slot.title} ($memCount)'
+                                      : slot.title,
+                                  style: TextStyle(
+                                    fontSize: 11.8,
+                                    color: Colors.white.withValues(alpha: 0.92),
+                                    fontWeight: FontWeight.w500,
                                   ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    isMem && memCount > 0 ? '${slot.title} ($memCount)' : slot.title,
-                                    style: TextStyle(
-                                      fontSize: 11.8,
-                                      color: Colors.white.withValues(alpha: 0.92),
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
               ),
+            ),
             const SizedBox(height: 8),
 
             // Frosted Glass Input Field + Send / Stop Button
             ClipRRect(
               borderRadius: BorderRadius.circular(24),
               child: BackdropFilter(
+                enabled: !_reduced,
                 filter: ImageFilter.blur(
                   sigmaX: pack.glassBlur.clamp(10.0, 24.0),
                   sigmaY: pack.glassBlur.clamp(10.0, 24.0),
@@ -978,7 +1284,9 @@ class _ChatScreenState extends State<ChatScreen> {
                   decoration: BoxDecoration(
                     color: Colors.black.withValues(alpha: 0.56),
                     borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.18),
+                    ),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -1001,7 +1309,9 @@ class _ChatScreenState extends State<ChatScreen> {
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
                             focusedBorder: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 8,
+                            ),
                             hintText: '对 ${char.name} 说点什么… (可用 *动作*)',
                             hintStyle: TextStyle(
                               color: Colors.white.withValues(alpha: 0.48),
@@ -1011,6 +1321,22 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                       ),
                       const SizedBox(width: 6),
+                      TextFieldTapRegion(
+                        child: IconButton(
+                          tooltip: '插入符号 · 长按选择',
+                          onPressed: () => _insert(_reading.quick.first),
+                          onLongPress: _symbols,
+                          icon: Text(
+                            _reading.quick.first.$1 + _reading.quick.first.$2,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ),
                       if (state.isStreaming)
                         GestureDetector(
                           onTap: () {
@@ -1025,12 +1351,18 @@ class _ChatScreenState extends State<ChatScreen> {
                               color: Colors.redAccent.withValues(alpha: 0.88),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.redAccent.withValues(alpha: 0.4),
+                                  color: Colors.redAccent.withValues(
+                                    alpha: 0.4,
+                                  ),
                                   blurRadius: 12,
                                 ),
                               ],
                             ),
-                            child: const Icon(Icons.stop_rounded, color: Colors.white, size: 22),
+                            child: const Icon(
+                              Icons.stop_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
                           ),
                         )
                       else
@@ -1054,7 +1386,11 @@ class _ChatScreenState extends State<ChatScreen> {
                                 ),
                               ],
                             ),
-                            child: const Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 22),
+                            child: const Icon(
+                              Icons.arrow_upward_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
                           ),
                         ),
                     ],
