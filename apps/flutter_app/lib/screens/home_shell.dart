@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../models/theme_pack.dart';
 import '../state/app_state.dart';
+import '../theme/luna_motion.dart';
 import '../theme/luna_theme.dart';
 import 'chat_screen.dart';
 import 'create_studio_screen.dart';
@@ -31,10 +32,8 @@ class _HomeShellState extends State<HomeShell> {
     bool createNew = false,
   }) async {
     await Navigator.of(context).push<void>(
-      PageRouteBuilder<void>(
-        transitionDuration: Duration.zero,
-        reverseTransitionDuration: Duration.zero,
-        pageBuilder: (_, _, _) => ChatScreen(
+      LunaMotion.chatRoute<void>(
+        builder: (_) => ChatScreen(
           characterId: characterId,
           sessionId: sessionId,
           initialMessage: initialMessage,

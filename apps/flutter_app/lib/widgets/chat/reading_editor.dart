@@ -317,6 +317,7 @@ class _Editor extends State<ReadingEditor> {
                   const Divider(),
                   toggle('avatar', '显示头像'),
                   toggle('name', '显示昵称'),
+                  toggle('smoothStream', '流式平滑打字机'),
                   slider('width', '气泡宽度 %', 55, 100),
                   slider('opacity', '气泡不透明度 %', 20, 100),
                   slider('blur', '气泡模糊', 0, 24),

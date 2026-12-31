@@ -711,12 +711,12 @@ class _XingyeCharacterCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                // Full-bleed vertical portrait
+                // Full-bleed vertical portrait (top-aligned to prevent head clipping)
                 PortraitImage(
                   source: character.displayCover,
                   fallbackLabel: character.name,
                   fit: BoxFit.cover,
-                  alignment: const Alignment(0, -0.22),
+                  alignment: Alignment.topCenter,
                   accentColor: charAccent,
                 ),
 
@@ -830,10 +830,13 @@ class _XingyeCharacterCard extends StatelessWidget {
                             ),
                         ],
                       ),
-                      if (character.tagline != null && character.tagline!.isNotEmpty) ...[
+                      if (character.publicIntro.isNotEmpty ||
+                          (character.tagline != null && character.tagline!.isNotEmpty)) ...[
                         const SizedBox(height: 4),
                         Text(
-                          character.tagline!,
+                          character.publicIntro.isNotEmpty
+                              ? character.publicIntro
+                              : character.tagline!,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -964,7 +967,7 @@ class _MaoboxFullScreenCardState extends State<_MaoboxFullScreenCard> {
             source: char.displayCover,
             fallbackLabel: char.name,
             fit: BoxFit.cover,
-            alignment: const Alignment(0, -0.25),
+            alignment: const Alignment(0, -0.65),
             accentColor:
                 LunaTheme.parseHexColor(char.extensions['luna_theme_accent']) ??
                 widget.themePack.accent,

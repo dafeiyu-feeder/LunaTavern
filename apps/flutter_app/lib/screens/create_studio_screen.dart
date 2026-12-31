@@ -36,6 +36,7 @@ class _CreateStudioScreenState extends State<CreateStudioScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
   final _taglineCtrl = TextEditingController();
+  final _publicIntroCtrl = TextEditingController();
   final _tagInputCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   final _personalityCtrl = TextEditingController();
@@ -64,6 +65,7 @@ class _CreateStudioScreenState extends State<CreateStudioScreen> {
   void dispose() {
     _nameCtrl.dispose();
     _taglineCtrl.dispose();
+    _publicIntroCtrl.dispose();
     _tagInputCtrl.dispose();
     _descCtrl.dispose();
     _personalityCtrl.dispose();
@@ -84,6 +86,7 @@ class _CreateStudioScreenState extends State<CreateStudioScreen> {
     setState(() {
       _nameCtrl.clear();
       _taglineCtrl.clear();
+      _publicIntroCtrl.clear();
       _tagInputCtrl.clear();
       _descCtrl.clear();
       _personalityCtrl.clear();
@@ -114,6 +117,7 @@ class _CreateStudioScreenState extends State<CreateStudioScreen> {
         _category = '原创';
       }
       _taglineCtrl.text = draft.tagline ?? '';
+      _publicIntroCtrl.text = draft.publicIntro;
       _descCtrl.text = draft.description;
       _personalityCtrl.text = draft.personality;
       _scenarioCtrl.text = draft.scenario;
@@ -334,6 +338,8 @@ class _CreateStudioScreenState extends State<CreateStudioScreen> {
         worldBookIds: _selectedWorldBookIds.toList(),
         extensions: {
           if (_imagePromptCtrl.text.trim().isNotEmpty) 'luna_image_prompt': _imagePromptCtrl.text.trim(),
+          if (_publicIntroCtrl.text.trim().isNotEmpty)
+            'luna_public_intro': _publicIntroCtrl.text.trim(),
         },
         createdAt: now,
         updatedAt: now,
@@ -1011,14 +1017,26 @@ class _CreateStudioScreenState extends State<CreateStudioScreen> {
       child: Column(
         children: [
           TextField(
+            controller: _publicIntroCtrl,
+            maxLines: 3,
+            minLines: 2,
+            style: TextStyle(color: theme.textPrimary, fontSize: 14),
+            decoration: lunaInputDecoration(
+              theme,
+              labelText: '公开简介（仅展示，不发给 AI）',
+              hintText: '展示在发现页与聊天开场顶部，可避免剧透隐藏设定；留空则自动回退',
+            ),
+          ),
+          const SizedBox(height: 14),
+          TextField(
             controller: _descCtrl,
             maxLines: 5,
             minLines: 3,
             style: TextStyle(color: theme.textPrimary, fontSize: 14),
             decoration: lunaInputDecoration(
               theme,
-              labelText: '角色详细设定 (Description)',
-              hintText: '外貌特征、身份背景、经历、能力、秘密与习惯...',
+              labelText: '隐藏人设（驱动 AI 演绎 · Description）',
+              hintText: '外貌特征、身份背景、经历、能力、秘密与习惯（真正发送给模型）...',
             ),
           ),
           const SizedBox(height: 14),

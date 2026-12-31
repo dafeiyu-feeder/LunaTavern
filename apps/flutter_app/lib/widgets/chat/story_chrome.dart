@@ -24,7 +24,12 @@ class StoryIntro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final blurb =
-        [character.description, character.tagline ?? '', character.scenario]
+        [
+              character.publicIntro,
+              character.tagline ?? '',
+              character.description,
+              character.scenario,
+            ]
             .map((text) => text.trim())
             .firstWhere((text) => text.isNotEmpty, orElse: () => '')
             .split('\n')

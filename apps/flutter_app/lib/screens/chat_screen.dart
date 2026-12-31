@@ -1,4 +1,6 @@
 import '../models/reading.dart';
+import '../theme/luna_motion.dart';
+import '../widgets/chat/avg_stage_view.dart';
 import '../widgets/chat/reading_editor.dart';
 import '../widgets/chat/story_chrome.dart';
 
@@ -53,7 +55,11 @@ class _ChatScreenState extends State<ChatScreen> {
       _peek = false,
       _follow = true,
       _pending = false,
-      _reduced = false;
+      _reduced = false,
+      _fastScrolling = false,
+      _avgMode = false,
+      _selectingBonds = false;
+  final Set<String> _selectedMessageIds = <String>{};
   int _late = 0, _frames = 0, _stable = 0;
   Reading _reading = const Reading();
   String? _session;
@@ -135,7 +141,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _chrome(Widget child) => AnimatedSwitcher(
-    duration: const Duration(milliseconds: 160),
+    duration: LunaMotion.panelExit,
     child: _immersive ? const SizedBox.shrink() : child,
   );
   bool _purePortraitMode = false;
@@ -257,6 +263,28 @@ class _ChatScreenState extends State<ChatScreen> {
     final state = context.read<AppState>();
     if (state.isStreaming) return;
 
+    // Support Xingye-style `/旁白 <content>` or `/narration <content>` slash command.
+    final narrationMatch = RegExp(
+      r'^/(?:旁白|narration)(?:!)?(?:\s+([\s\S]+))?$',
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (narrationMatch != null) {
+      final silent = text.startsWith('/旁白!') ||
+          text.toLowerCase().startsWith('/narration!');
+      final body = (narrationMatch.group(1) ?? '').trim();
+      if (body.isEmpty) {
+        await _openNarrationDialog(state);
+        return;
+      }
+      (draft ?? _inputController).clear();
+      _follow = true;
+      HapticFeedback.selectionClick();
+      _scrollToBottom();
+      await state.sendNarration(body, triggerReply: !silent);
+      _scrollToBottom();
+      return;
+    }
+
     final profile = state.activeProfile;
     if (profile == null || !profile.hasApiKey) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -274,6 +302,111 @@ class _ChatScreenState extends State<ChatScreen> {
     _scrollToBottom();
     await state.sendMessage(text);
     _scrollToBottom();
+  }
+
+  Future<void> _openNarrationDialog(AppState state) async {
+    final ctrl = TextEditingController();
+    bool triggerReply = true;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dCtx) => StatefulBuilder(
+        builder: (dCtx, setDialogState) => AlertDialog(
+          title: const Text('插入剧情旁白 (/旁白)'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: ctrl,
+                  autofocus: true,
+                  minLines: 2,
+                  maxLines: 5,
+                  decoration: const InputDecoration(
+                    hintText: '例如：三天后的雨夜，港口灯塔熄灭了最后一盏灯。',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('插入后让角色立即接续演绎'),
+                  value: triggerReply,
+                  onChanged: (v) => setDialogState(() => triggerReply = v),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dCtx, false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dCtx, true),
+              child: const Text('插入旁白'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final text = ctrl.text.trim();
+    ctrl.dispose();
+    if (ok == true && text.isNotEmpty && mounted) {
+      _follow = true;
+      await state.sendNarration(text, triggerReply: triggerReply);
+      _scrollToBottom();
+    }
+  }
+
+  void _startBondSelection([String? initialMessageId]) {
+    _inputFocusNode.unfocus();
+    setState(() {
+      _avgMode = false;
+      _selectingBonds = true;
+      _selectedMessageIds.clear();
+      if (initialMessageId != null) {
+        _selectedMessageIds.add(initialMessageId);
+      }
+    });
+  }
+
+  void _cancelBondSelection() {
+    setState(() {
+      _selectingBonds = false;
+      _selectedMessageIds.clear();
+    });
+  }
+
+  void _toggleBondSelection(String messageId) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_selectedMessageIds.contains(messageId)) {
+        _selectedMessageIds.remove(messageId);
+      } else {
+        _selectedMessageIds.add(messageId);
+      }
+    });
+  }
+
+  Future<void> _confirmEventBond(
+    LunaCharacter char,
+    List<ChatMessage> allMessages,
+  ) async {
+    final chosen = allMessages
+        .where((m) => _selectedMessageIds.contains(m.id))
+        .toList();
+    if (chosen.isEmpty) return;
+    final saved = await showEventBondSheet(
+      context: context,
+      character: char,
+      selectedMessages: chosen,
+    );
+    if (!mounted) return;
+    if (saved) {
+      _cancelBondSelection();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('已沉淀为永久「事件羁绊」')),
+      );
+    }
   }
 
   ProcessedMessageDisplay _buildStreamingDisplay(AppState state) {
@@ -430,6 +563,8 @@ class _ChatScreenState extends State<ChatScreen> {
         _follow = true;
         _lastRenderedMsgCount = -1;
         _expandedGreeting = null;
+        _selectingBonds = false;
+        _selectedMessageIds.clear();
       }
       _session = session;
       _revision = state.readingRevision;
@@ -446,6 +581,9 @@ class _ChatScreenState extends State<ChatScreen> {
       session,
       _reading,
       _reduced,
+      _fastScrolling,
+      _selectingBonds,
+      _selectedMessageIds.length,
       pack,
       state.activePersona,
       char,
@@ -538,21 +676,49 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
               ),
             ),
-            // Keep the centre untouched; only the controls need a scrim.
-            Padding(
-              padding: EdgeInsets.only(bottom: keyboardInset),
+            // Keep the centre portrait untouched; Xingye 133dp top scrim + MaoBox dual bottom scrim.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: topPadding + 133,
               child: IgnorePointer(
                 child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 240),
+                  duration: LunaMotion.adapt(
+                    context,
+                    LunaMotion.panelEnter,
+                    reduced: _reduced,
+                  ),
                   opacity: _purePortraitMode || _peek || _immersive ? 0 : 1,
                   child: const DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        stops: [0, .19, .53, .73, .86, 1],
+                        colors: [Color(0xCC000000), Color(0x00000000)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.only(bottom: keyboardInset),
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  duration: LunaMotion.adapt(
+                    context,
+                    LunaMotion.drawerDuration,
+                    reduced: _reduced,
+                  ),
+                  opacity: _purePortraitMode || _peek || _immersive ? 0 : 1,
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [0, .58, .76, .88, 1],
                         colors: [
-                          Color(0xa6090c16),
                           Color(0x00090c16),
                           Color(0x00090c16),
                           Color(0x49090c16),
@@ -584,7 +750,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         state.lastError!.isNotEmpty)
                       _buildErrorBanner(state),
 
-                    // Message List
+                    // Message List (IM) <-> AVG Visual Novel Stage (500ms pure opacity cross-fade)
                     Expanded(
                       child: _loadingSession
                           ? Center(
@@ -593,209 +759,345 @@ class _ChatScreenState extends State<ChatScreen> {
                                 strokeWidth: 2.4,
                               ),
                             )
-                          : GestureDetector(
-                              behavior: HitTestBehavior.translucent,
-                              onTap: _inputFocusNode.unfocus,
-                              onDoubleTap: _toggleReading,
-                              onLongPressStart: (_) =>
-                                  setState(() => _peek = true),
-                              onLongPressEnd: (_) =>
-                                  setState(() => _peek = false),
-                              onLongPressCancel: () {
-                                if (_peek) setState(() => _peek = false);
-                              },
-                              child:
-                                  NotificationListener<
-                                    ScrollUpdateNotification
-                                  >(
-                                    onNotification: (n) {
-                                      if (n.depth == 0 &&
-                                          n.dragDetails != null &&
-                                          n.metrics.axis == Axis.vertical) {
-                                        final follow =
-                                            n.metrics.extentBefore < 4;
-                                        if (follow != _follow) {
-                                          setState(() => _follow = follow);
-                                        }
-                                      }
-                                      return false;
-                                    },
-                                    child: ListView.builder(
-                                      reverse: true,
-                                      controller: _scrollController,
-                                      physics: const BouncingScrollPhysics(
-                                        parent: AlwaysScrollableScrollPhysics(),
-                                      ),
-                                      padding: const EdgeInsets.fromLTRB(
-                                        12,
-                                        12,
-                                        12,
-                                        9,
-                                      ),
-                                      itemCount:
-                                          messages.length +
-                                          (isStreaming ? 1 : 0) +
-                                          (showIntro ? 1 : 0),
-                                      itemBuilder: (context, slot) {
-                                        if (showIntro &&
-                                            slot == messages.length) {
-                                          return StoryIntro(
-                                            character: char,
-                                            onOpen: () =>
-                                                showCharacterInfoSheet(
-                                                  context: context,
-                                                  character: char,
-                                                ),
-                                          );
-                                        }
-                                        // Slot zero is the live reply or newest message.
-                                        final index =
-                                            messages.length -
-                                            (isStreaming ? 0 : 1) -
-                                            slot;
-                                        if (isStreaming && slot == 0) {
-                                          return MessageBubble(
-                                            key: const ValueKey('stream'),
-                                            reading: _reading,
-                                            reduced: _reduced,
-                                            avatar: char.displayCover,
-                                            display: _buildStreamingDisplay(
-                                              state,
-                                            ),
-                                            themePack: pack,
-                                            characterName: char.name,
-                                            userName: state.activePersona.name,
-                                            characterAccent: charAccent,
-                                            isUser: false,
-                                            isStreaming: true,
-                                            autoCollapseReasoning:
-                                                autoCollapseReasoning,
-                                          );
-                                        }
-
-                                        final msg = messages[index];
-                                        final cached = _history[index];
-                                        if (isStreaming &&
-                                            cached is MessageBubble &&
-                                            cached.message == msg) {
-                                          return cached;
-                                        }
-
-                                        final depth =
-                                            (messages.length - 1) - index;
-                                        final display = state
-                                            .processMessageForDisplay(
-                                              msg,
-                                              depth: depth,
-                                            );
-                                        final isUser = msg.role == 'user';
-                                        final isFirstGreeting =
-                                            index == 0 &&
-                                            !isUser &&
-                                            (msg.extra['isGreeting'] == true ||
-                                                char.allGreetings.length > 1);
-                                        final isLatestAssistant =
-                                            !isUser &&
-                                            index == messages.length - 1 &&
-                                            msg.extra['isGreeting'] != true;
-
-                                        if (_history.length >= 48) {
-                                          _history.remove(_history.keys.first);
-                                        }
-                                        return _history[index] = MessageBubble(
-                                          key: ValueKey(
-                                            '${msg.id}_${msg.swipeId}',
+                          : AnimatedSwitcher(
+                              duration: LunaMotion.adapt(
+                                context,
+                                LunaMotion.avgCrossFade,
+                                reduced: _reduced,
+                              ),
+                              switchInCurve: Curves.easeOut,
+                              switchOutCurve: Curves.easeIn,
+                              child: _avgMode && !_selectingBonds
+                                  ? AvgStageView(
+                                      key: const ValueKey('avg_stage'),
+                                      messages: messages,
+                                      isStreaming: isStreaming,
+                                      streamingDisplay: isStreaming
+                                          ? _buildStreamingDisplay(state)
+                                          : null,
+                                      processMessage: (msg, depth) =>
+                                          state.processMessageForDisplay(
+                                            msg,
+                                            depth: depth,
                                           ),
-                                          reading: _reading,
-                                          reduced: _reduced,
-                                          avatar: isUser
-                                              ? (state.activePersona.avatar ??
-                                                    '')
-                                              : char.displayCover,
-                                          message: msg,
-                                          display: display,
-                                          themePack: pack,
-                                          characterName: char.name,
-                                          userName: state.activePersona.name,
-                                          characterAccent: charAccent,
-                                          isUser: isUser,
-                                          isFirstGreeting: isFirstGreeting,
-                                          onCollapseGreeting:
-                                              opening &&
-                                                  !_immersive &&
-                                                  _expandedGreeting ==
-                                                      '${msg.id}:${msg.swipeId}'
-                                              ? () {
-                                                  setState(() {
-                                                    _expandedGreeting = null;
-                                                    _follow = true;
-                                                  });
-                                                  _scrollToBottom(
-                                                    animated: false,
+                                      reading: _reading,
+                                      reduced: _reduced,
+                                      themePack: pack,
+                                      character: char,
+                                      userName: state.activePersona.name,
+                                      characterAccent: charAccent,
+                                      onExitAvg: () =>
+                                          setState(() => _avgMode = false),
+                                      onRegenerate: () {
+                                        HapticFeedback.lightImpact();
+                                        state.regenerateLastResponse();
+                                      },
+                                      onContinue: () {
+                                        HapticFeedback.lightImpact();
+                                        state.continueLastResponse();
+                                      },
+                                      onEdit: (msg) => showEditMessageDialog(
+                                        context,
+                                        state,
+                                        msg,
+                                      ),
+                                      onSwipe: (msg, delta) {
+                                        HapticFeedback.selectionClick();
+                                        if (msg.extra['isGreeting'] == true) {
+                                          state.switchGreeting(
+                                            msg.swipeId + delta,
+                                          );
+                                        } else {
+                                          state.swipeMessage(msg.id, delta);
+                                        }
+                                      },
+                                    )
+                                  : GestureDetector(
+                                      key: const ValueKey('im_list'),
+                                      behavior: HitTestBehavior.translucent,
+                                      onTap: _inputFocusNode.unfocus,
+                                      onDoubleTap: _toggleReading,
+                                      onLongPressStart: (_) =>
+                                          setState(() => _peek = true),
+                                      onLongPressEnd: (_) =>
+                                          setState(() => _peek = false),
+                                      onLongPressCancel: () {
+                                        if (_peek) setState(() => _peek = false);
+                                      },
+                                      child: NotificationListener<
+                                          ScrollNotification>(
+                                        onNotification: (n) {
+                                          if (n.depth == 0 &&
+                                              n.metrics.axis == Axis.vertical) {
+                                            if (n is ScrollUpdateNotification &&
+                                                n.dragDetails != null) {
+                                              final follow =
+                                                  n.metrics.extentBefore < 4;
+                                              if (follow != _follow) {
+                                                setState(
+                                                  () => _follow = follow,
+                                                );
+                                              }
+                                            }
+                                            if (n is ScrollUpdateNotification) {
+                                              final fast =
+                                                  (n.scrollDelta?.abs() ?? 0) >
+                                                  36;
+                                              if (fast && !_fastScrolling) {
+                                                setState(
+                                                  () => _fastScrolling = true,
+                                                );
+                                              }
+                                            } else if (n
+                                                    is ScrollEndNotification &&
+                                                _fastScrolling) {
+                                              setState(
+                                                () => _fastScrolling = false,
+                                              );
+                                            }
+                                          }
+                                          return false;
+                                        },
+                                        child: ListView.builder(
+                                          reverse: true,
+                                          controller: _scrollController,
+                                          physics: const BouncingScrollPhysics(
+                                            parent:
+                                                AlwaysScrollableScrollPhysics(),
+                                          ),
+                                          padding: const EdgeInsets.fromLTRB(
+                                            12,
+                                            12,
+                                            12,
+                                            9,
+                                          ),
+                                          itemCount:
+                                              messages.length +
+                                              (isStreaming ? 1 : 0) +
+                                              (showIntro ? 1 : 0),
+                                          itemBuilder: (context, slot) {
+                                            if (showIntro &&
+                                                slot == messages.length) {
+                                              return StoryIntro(
+                                                character: char,
+                                                onOpen: () =>
+                                                    showCharacterInfoSheet(
+                                                      context: context,
+                                                      character: char,
+                                                    ),
+                                              );
+                                            }
+                                            // Slot zero is the live reply or newest message.
+                                            final index =
+                                                messages.length -
+                                                (isStreaming ? 0 : 1) -
+                                                slot;
+                                            if (isStreaming && slot == 0) {
+                                              return MessageBubble(
+                                                key: const ValueKey('stream'),
+                                                reading: _reading,
+                                                reduced:
+                                                    _reduced || _fastScrolling,
+                                                avatar: char.displayCover,
+                                                display: _buildStreamingDisplay(
+                                                  state,
+                                                ),
+                                                themePack: pack,
+                                                characterName: char.name,
+                                                userName:
+                                                    state.activePersona.name,
+                                                characterAccent: charAccent,
+                                                isUser: false,
+                                                isStreaming: true,
+                                                autoCollapseReasoning:
+                                                    autoCollapseReasoning,
+                                              );
+                                            }
+
+                                            final msg = messages[index];
+                                            final cached = _history[index];
+                                            if (isStreaming &&
+                                                cached is MessageBubble &&
+                                                cached.message == msg) {
+                                              return cached;
+                                            }
+
+                                            final depth =
+                                                (messages.length - 1) - index;
+                                            final display = state
+                                                .processMessageForDisplay(
+                                                  msg,
+                                                  depth: depth,
+                                                );
+                                            final isUser = msg.role == 'user';
+                                            final isFirstGreeting =
+                                                index == 0 &&
+                                                !isUser &&
+                                                (msg.extra['isGreeting'] ==
+                                                        true ||
+                                                    char.allGreetings.length >
+                                                        1);
+                                            final isLatestAssistant =
+                                                !isUser &&
+                                                !msg.isNarration &&
+                                                index == messages.length - 1 &&
+                                                msg.extra['isGreeting'] != true;
+
+                                            if (_history.length >= 48) {
+                                              _history.remove(
+                                                _history.keys.first,
+                                              );
+                                            }
+                                            return _history[index] = MessageBubble(
+                                              key: ValueKey(
+                                                '${msg.id}_${msg.swipeId}_${msg.isEdited}',
+                                              ),
+                                              reading: _reading,
+                                              reduced:
+                                                  _reduced || _fastScrolling,
+                                              avatar: isUser
+                                                  ? (state.activePersona
+                                                            .avatar ??
+                                                        '')
+                                                  : char.displayCover,
+                                              message: msg,
+                                              display: display,
+                                              themePack: pack,
+                                              characterName: char.name,
+                                              userName:
+                                                  state.activePersona.name,
+                                              characterAccent: charAccent,
+                                              isUser: isUser,
+                                              isFirstGreeting: isFirstGreeting,
+                                              selectionMode: _selectingBonds,
+                                              selected: _selectedMessageIds
+                                                  .contains(msg.id),
+                                              onToggleSelect: () =>
+                                                  _toggleBondSelection(msg.id),
+                                              onCollapseGreeting:
+                                                  opening &&
+                                                      !_immersive &&
+                                                      _expandedGreeting ==
+                                                          '${msg.id}:${msg.swipeId}'
+                                                  ? () {
+                                                      setState(() {
+                                                        _expandedGreeting =
+                                                            null;
+                                                        _follow = true;
+                                                      });
+                                                      _scrollToBottom(
+                                                        animated: false,
+                                                      );
+                                                    }
+                                                  : null,
+                                              onExpandGreeting:
+                                                  opening &&
+                                                      !_immersive &&
+                                                      _expandedGreeting !=
+                                                          '${msg.id}:${msg.swipeId}'
+                                                  ? () => _expandGreeting(msg)
+                                                  : null,
+                                              isLatestAssistant:
+                                                  isLatestAssistant,
+                                              autoCollapseReasoning:
+                                                  autoCollapseReasoning,
+                                              onSwipeLeft: () {
+                                                HapticFeedback.selectionClick();
+                                                if (isFirstGreeting) {
+                                                  state.switchGreeting(
+                                                    msg.swipeId - 1,
+                                                  );
+                                                } else {
+                                                  state.swipeMessage(
+                                                    msg.id,
+                                                    -1,
                                                   );
                                                 }
-                                              : null,
-                                          onExpandGreeting:
-                                              opening &&
-                                                  !_immersive &&
-                                                  _expandedGreeting !=
-                                                      '${msg.id}:${msg.swipeId}'
-                                              ? () => _expandGreeting(msg)
-                                              : null,
-                                          isLatestAssistant: isLatestAssistant,
-                                          autoCollapseReasoning:
-                                              autoCollapseReasoning,
-                                          onSwipeLeft: () {
-                                            HapticFeedback.selectionClick();
-                                            if (isFirstGreeting) {
-                                              state.switchGreeting(
-                                                msg.swipeId - 1,
-                                              );
-                                            } else {
-                                              state.swipeMessage(msg.id, -1);
-                                            }
-                                          },
-                                          onSwipeRight: () {
-                                            HapticFeedback.selectionClick();
-                                            if (isFirstGreeting) {
-                                              state.switchGreeting(
-                                                msg.swipeId + 1,
-                                              );
-                                            } else {
-                                              state.swipeMessage(msg.id, 1);
-                                            }
-                                          },
-                                          onRegenerate: isLatestAssistant
-                                              ? () {
-                                                  HapticFeedback.lightImpact();
-                                                  state
-                                                      .regenerateLastResponse();
+                                              },
+                                              onSwipeRight: () {
+                                                HapticFeedback.selectionClick();
+                                                if (isFirstGreeting) {
+                                                  state.switchGreeting(
+                                                    msg.swipeId + 1,
+                                                  );
+                                                } else {
+                                                  state.swipeMessage(msg.id, 1);
                                                 }
-                                              : null,
-                                          onOpenMenu: () =>
-                                              showMessageActionsSheet(
-                                                context: context,
-                                                message: msg,
-                                                isLatestAssistant:
-                                                    isLatestAssistant,
-                                                pluginSlots: messageActionSlots,
-                                                onPluginAction:
-                                                    (slot, targetMsg) =>
-                                                        _handlePluginSlotTap(
-                                                          slot,
-                                                          state,
-                                                          char,
-                                                          targetMessage:
-                                                              targetMsg,
+                                              },
+                                              onRegenerate: isLatestAssistant
+                                                  ? () {
+                                                      HapticFeedback.lightImpact();
+                                                      state
+                                                          .regenerateLastResponse();
+                                                    }
+                                                  : null,
+                                              onContinue: isLatestAssistant
+                                                  ? () {
+                                                      HapticFeedback.lightImpact();
+                                                      state
+                                                          .continueLastResponse();
+                                                    }
+                                                  : null,
+                                              onEdit: isLatestAssistant
+                                                  ? () => showEditMessageDialog(
+                                                        context,
+                                                        state,
+                                                        msg,
+                                                      )
+                                                  : null,
+                                              onBranch: isLatestAssistant
+                                                  ? () async {
+                                                      final branched =
+                                                          await showCreateSlotDialog(
+                                                            context: context,
+                                                            character: char,
+                                                            messageId: msg.id,
+                                                            switchToNew: true,
+                                                          );
+                                                      if (branched != null &&
+                                                          context.mounted) {
+                                                        ScaffoldMessenger.of(
+                                                          context,
+                                                        ).showSnackBar(
+                                                          SnackBar(
+                                                            content: Text(
+                                                              '已创建并切换至平行存档「${branched.title}」',
+                                                            ),
+                                                          ),
+                                                        );
+                                                      }
+                                                    }
+                                                  : null,
+                                              onOpenMenu: () =>
+                                                  showMessageActionsSheet(
+                                                    context: context,
+                                                    message: msg,
+                                                    isLatestAssistant:
+                                                        isLatestAssistant,
+                                                    pluginSlots:
+                                                        messageActionSlots,
+                                                    onStartBondSelect: () =>
+                                                        _startBondSelection(
+                                                          msg.id,
                                                         ),
-                                              ),
-                                        );
-                                      },
+                                                    onPluginAction:
+                                                        (slot, targetMsg) =>
+                                                            _handlePluginSlotTap(
+                                                              slot,
+                                                              state,
+                                                              char,
+                                                              targetMessage:
+                                                                  targetMsg,
+                                                            ),
+                                                  ),
+                                            );
+                                          },
+                                        ),
+                                      ),
                                     ),
-                                  ),
                             ),
                     ),
-                    if (!_follow && !isShort)
+                    if (!_follow && !isShort && !_avgMode)
                       Align(
                         alignment: Alignment.centerRight,
                         child: Padding(
@@ -810,18 +1112,69 @@ class _ChatScreenState extends State<ChatScreen> {
                           ),
                         ),
                       ),
-                    // Bottom Plugin Toolbar + Frosted Input Bar
-                    _chrome(
-                      Padding(
-                        padding: EdgeInsets.only(bottom: keyboardInset),
-                        child: _buildBottomComposer(
-                          state: state,
-                          char: char,
-                          toolbarSlots: toolbarSlots,
-                          drawerSlots: drawerSlots,
+                    // Bottom Bond Selection Bar OR Plugin Toolbar + Frosted Input Bar
+                    if (_selectingBonds)
+                      SafeArea(
+                        top: false,
+                        child: Container(
+                          margin: const EdgeInsets.fromLTRB(12, 4, 12, 14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xE6141928),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: charAccent.withValues(alpha: 0.55),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '已勾选 ${_selectedMessageIds.length} 条对话',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _cancelBondSelection,
+                                child: const Text(
+                                  '取消',
+                                  style: TextStyle(color: Colors.white70),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              FilledButton.icon(
+                                onPressed: _selectedMessageIds.isEmpty
+                                    ? null
+                                    : () => _confirmEventBond(char, messages),
+                                icon: const Icon(
+                                  Icons.bookmark_added_rounded,
+                                  size: 16,
+                                ),
+                                label: const Text('记入事件羁绊'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      _chrome(
+                        Padding(
+                          padding: EdgeInsets.only(bottom: keyboardInset),
+                          child: _buildBottomComposer(
+                            state: state,
+                            char: char,
+                            toolbarSlots: toolbarSlots,
+                            drawerSlots: drawerSlots,
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -904,7 +1257,17 @@ class _ChatScreenState extends State<ChatScreen> {
     return Padding(
       padding: EdgeInsets.fromLTRB(6, topPadding + 4, 8, 2),
       child: IconTheme(
-        data: const IconThemeData(color: Colors.white, size: 24),
+        data: const IconThemeData(
+          color: Colors.white,
+          size: 23,
+          shadows: [
+            Shadow(
+              color: Color(0x88000000),
+              blurRadius: 6,
+              offset: Offset(0, 1),
+            ),
+          ],
+        ),
         child: Row(
           children: [
             IconButton(
@@ -929,6 +1292,13 @@ class _ChatScreenState extends State<ChatScreen> {
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
+                      shadows: [
+                        Shadow(
+                          color: Color(0x88000000),
+                          blurRadius: 6,
+                          offset: Offset(0, 1),
+                        ),
+                      ],
                     ),
                   ),
                   onPressed: () => showApiQuickSwitcherSheet(
@@ -937,6 +1307,22 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
               ),
+            ),
+            IconButton(
+              icon: Icon(
+                _avgMode
+                    ? Icons.forum_outlined
+                    : Icons.auto_stories_outlined,
+              ),
+              tooltip: _avgMode ? '切换 IM 聊天流' : '切换 AVG 剧场态',
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                _inputFocusNode.unfocus();
+                setState(() {
+                  _selectingBonds = false;
+                  _avgMode = !_avgMode;
+                });
+              },
             ),
             IconButton(
               icon: const Icon(Icons.text_fields_rounded),
@@ -1036,6 +1422,8 @@ class _ChatScreenState extends State<ChatScreen> {
     List<StoryAction> overflow,
   ) async {
     final current = _session;
+    final session = state.activeSession;
+    final overlay = state.overlayForCharacter(char.id);
     _inputFocusNode.unfocus();
     final selected = await showModalBottomSheet<VoidCallback>(
       context: context,
@@ -1051,6 +1439,62 @@ class _ChatScreenState extends State<ChatScreen> {
                 enabled: action.onPressed != null,
                 onTap: () => Navigator.pop(ctx, action.onPressed),
               ),
+            ListTile(
+              leading: const Icon(Icons.layers_outlined),
+              title: const Text('我的专属设定（无损覆盖）'),
+              subtitle: const Text('仅对自己生效，不修改原作者角色卡'),
+              trailing: Text(
+                overlay.isActive ? '已启用' : '未启用',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: overlay.isActive
+                      ? state.activeTheme.accent
+                      : state.activeTheme.textSecondary,
+                ),
+              ),
+              onTap: () => Navigator.pop<VoidCallback>(
+                ctx,
+                () => showCustomOverlaySheet(context: context, character: char),
+              ),
+            ),
+            if (session != null)
+              ListTile(
+                leading: const Icon(Icons.format_quote_rounded),
+                title: const Text('括号描写频率'),
+                subtitle: const Text('控制动作与神态描写比重（分支自动继承）'),
+                trailing: DropdownButton<String>(
+                  value: session.bracketStyle,
+                  underline: const SizedBox.shrink(),
+                  items: const [
+                    DropdownMenuItem(value: 'default', child: Text('默认')),
+                    DropdownMenuItem(value: 'high', child: Text('高 · 细腻')),
+                    DropdownMenuItem(value: 'low', child: Text('低 · 紧凑')),
+                  ],
+                  onChanged: (v) async {
+                    if (v == null) return;
+                    await state.setBracketStyle(session.id, v);
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                ),
+              ),
+            ListTile(
+              leading: const Icon(Icons.horizontal_rule_rounded),
+              title: const Text('插入剧情旁白 (/旁白)'),
+              subtitle: const Text('添加居中场景转场或时间跳跃旁白'),
+              onTap: () => Navigator.pop<VoidCallback>(
+                ctx,
+                () => _openNarrationDialog(state),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.bookmark_added_outlined),
+              title: const Text('多选对话沉淀「事件羁绊」'),
+              subtitle: const Text('勾选精彩对话一键记入长期记忆 / 世界书'),
+              onTap: () => Navigator.pop<VoidCallback>(
+                ctx,
+                () => _startBondSelection(),
+              ),
+            ),
             ListTile(
               leading: const Icon(Icons.data_object_rounded),
               title: const Text('快捷符号'),
@@ -1136,10 +1580,19 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
     ];
     final overflow = space < 300 ? actions : const <StoryAction>[];
+    final keyboardOpen = media.viewInsets.bottom > 0;
+    // MaoBox dynamic composer bottom spacing: 22dp at rest, tightens to 10dp when keyboard opens.
+    final bottomGap = (keyboardOpen || compact) ? 10.0 : 22.0;
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      child: AnimatedPadding(
+        duration: LunaMotion.adapt(
+          context,
+          LunaMotion.panelEnter,
+          reduced: _reduced,
+        ),
+        curve: LunaMotion.panelCurve,
+        padding: EdgeInsets.fromLTRB(12, 0, 12, bottomGap),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,

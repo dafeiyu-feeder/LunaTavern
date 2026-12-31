@@ -154,8 +154,8 @@ Future<void> showSessionBranchSheet({
 
           return _GlassSheetShell(
             themePack: pack,
-            title: '对话篇章与剧情分支',
-            subtitle: '${character.name} · 共 ${sessions.length} 条时间线',
+            title: '平行存档位与剧情分支',
+            subtitle: '${character.name} · 共 ${sessions.length} 个无限免费存档位',
             trailing: retired(character)
                 ? null
                 : FilledButton.icon(
@@ -188,6 +188,31 @@ Future<void> showSessionBranchSheet({
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (state.activeSession?.characterId == character.id &&
+                    state.activeMessages.isNotEmpty) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.tonalIcon(
+                      onPressed: () async {
+                        final saved = await showCreateSlotDialog(
+                          context: ctx,
+                          character: character,
+                          switchToNew: false,
+                        );
+                        if (saved != null && ctx.mounted) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            SnackBar(
+                              content: Text('已将当前进度存为平行存档「${saved.title}」'),
+                            ),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                      label: const Text('保存当前进度为平行存档（不离开当前线）'),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 // Export bar for active session
                 Row(
                   children: [
@@ -286,7 +311,7 @@ Future<void> showSessionBranchSheet({
                                               borderRadius: BorderRadius.circular(999),
                                             ),
                                             child: Text(
-                                              '分支',
+                                              '平行档',
                                               style: TextStyle(
                                                 fontSize: 10,
                                                 color: pack.accentSecondary,
@@ -295,8 +320,30 @@ Future<void> showSessionBranchSheet({
                                             ),
                                           ),
                                         ],
+                                        if (s.messageCount != null) ...[
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            '${s.messageCount}条',
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              color: pack.textSecondary.withValues(alpha: 0.8),
+                                            ),
+                                          ),
+                                        ],
                                       ],
                                     ),
+                                    if (s.slotNote != null) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '备注：${s.slotNote!}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: pack.accent.withValues(alpha: 0.9),
+                                        ),
+                                      ),
+                                    ],
                                     if (s.lastMessagePreview != null && s.lastMessagePreview!.isNotEmpty) ...[
                                       const SizedBox(height: 3),
                                       Text(
@@ -535,6 +582,52 @@ class _StoryMemorySheetBodyState extends State<_StoryMemorySheetBody> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
+                            if (m.tags.contains('事件羁绊'))
+                              Container(
+                                margin: const EdgeInsets.only(right: 8),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: pack.accentSecondary.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  '事件羁绊',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    color: pack.accentSecondary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            const Spacer(),
+                            TextButton.icon(
+                              onPressed: () async {
+                                final book = await state.promoteMemoryToWorldInfo(
+                                  m,
+                                  keywords: m.tags
+                                      .where((t) => t != '事件羁绊' && t != 'AI摘要' && t != '手动记录')
+                                      .toList(),
+                                );
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('已写入世界书「${book.name}」并绑定角色'),
+                                  ),
+                                );
+                              },
+                              icon: Icon(
+                                Icons.menu_book_outlined,
+                                size: 15,
+                                color: pack.accent,
+                              ),
+                              label: Text(
+                                '写入世界书',
+                                style: TextStyle(fontSize: 12, color: pack.accent),
+                              ),
+                            ),
                             TextButton.icon(
                               onPressed: () => state.deleteMemory(m.id),
                               icon: Icon(Icons.delete_outline_rounded, size: 15, color: Colors.redAccent.shade100),
@@ -625,6 +718,70 @@ Future<void> showCharacterInfoSheet({
                   ],
                 ),
                 const SizedBox(height: 16),
+                Builder(
+                  builder: (innerCtx) {
+                    final overlay = state.overlayForCharacter(character.id);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: GlassCard(
+                        themePack: pack,
+                        blur: 0,
+                        borderRadius: BorderRadius.circular(14),
+                        color: overlay.isActive
+                            ? pack.accent.withValues(alpha: 0.14)
+                            : LunaTheme.glassFillColor(pack, alpha: 0.45),
+                        borderColor: overlay.isActive
+                            ? pack.accent.withValues(alpha: 0.55)
+                            : LunaTheme.glassBorderColor(pack),
+                        padding: const EdgeInsets.all(12),
+                        onTap: () => showCustomOverlaySheet(
+                          context: innerCtx,
+                          character: character,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.layers_outlined,
+                              size: 18,
+                              color: overlay.isActive ? pack.accent : pack.textSecondary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '我的专属设定（无损覆盖）',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: pack.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    overlay.isActive
+                                        ? overlay.text
+                                        : '未启用 · 仅对自己生效，绝不修改原作者角色卡',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: pack.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(Icons.chevron_right_rounded, color: pack.textSecondary),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                if (character.publicIntro.isNotEmpty)
+                  _InfoSection(title: '公开简介', body: character.publicIntro, pack: pack),
                 if (character.description.trim().isNotEmpty)
                   _InfoSection(title: '角色设定', body: character.description, pack: pack),
                 if (character.personality.trim().isNotEmpty)
@@ -723,16 +880,18 @@ Future<void> showCharacterInfoSheet({
   );
 }
 
-/// Message Context Action Sheet (Edit, Regenerate, Branch, Rewind, Copy, Delete + Plugin slots).
+/// Message Context Action Sheet (Edit, Regenerate, Branch, Bond Select, Rewind, Copy, Delete + Plugin slots).
 Future<void> showMessageActionsSheet({
   required BuildContext context,
   required ChatMessage message,
   required bool isLatestAssistant,
   required List<PluginSlotRegistration> pluginSlots,
   required void Function(PluginSlotRegistration slot, ChatMessage message) onPluginAction,
+  VoidCallback? onStartBondSelect,
 }) async {
   final state = context.read<AppState>();
   final pack = state.activeTheme;
+  final activeChar = state.activeCharacter;
 
   await showModalBottomSheet<void>(
     context: context,
@@ -740,8 +899,10 @@ Future<void> showMessageActionsSheet({
     builder: (ctx) {
       return _GlassSheetShell(
         themePack: pack,
-        title: message.role == 'user' ? '我的消息操作' : '角色消息操作',
-        subtitle: '编辑内容、创建剧情分支或回溯时间线',
+        title: message.isNarration
+            ? '旁白消息操作'
+            : (message.role == 'user' ? '我的消息操作' : '角色消息操作'),
+        subtitle: '编辑内容、创建平行存档、记入事件羁绊或回溯时间线',
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -751,7 +912,7 @@ Future<void> showMessageActionsSheet({
               pack: pack,
               onTap: () {
                 Navigator.pop(ctx);
-                _showEditMessageDialog(context, state, message);
+                showEditMessageDialog(context, state, message);
               },
             ),
             if (message.role == 'assistant' && isLatestAssistant)
@@ -764,17 +925,44 @@ Future<void> showMessageActionsSheet({
                   state.regenerateLastResponse();
                 },
               ),
+            if (onStartBondSelect != null)
+              _ActionTile(
+                icon: Icons.bookmark_added_outlined,
+                label: '多选对话记入「事件羁绊」',
+                subtitle: '勾选几轮精彩剧情一键沉淀进长期记忆 / 世界书',
+                pack: pack,
+                accentColor: pack.accent,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onStartBondSelect();
+                },
+              ),
             _ActionTile(
               icon: Icons.account_tree_rounded,
               label: '从此楼层创建剧情分支',
+              subtitle: '无损另存为命名平行存档位',
               pack: pack,
               onTap: () async {
                 Navigator.pop(ctx);
-                final branched = await state.branchFromMessage(message.id);
-                if (branched != null && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('已创建并切换至分支「${branched.title}」')),
+                if (activeChar != null) {
+                  final branched = await showCreateSlotDialog(
+                    context: context,
+                    character: activeChar,
+                    messageId: message.id,
+                    switchToNew: true,
                   );
+                  if (branched != null && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('已创建并切换至平行存档「${branched.title}」')),
+                    );
+                  }
+                } else {
+                  final branched = await state.branchFromMessage(message.id);
+                  if (branched != null && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('已创建并切换至分支「${branched.title}」')),
+                    );
+                  }
                 }
               },
             ),
@@ -844,7 +1032,7 @@ Future<void> showMessageActionsSheet({
   );
 }
 
-Future<void> _showEditMessageDialog(
+Future<void> showEditMessageDialog(
   BuildContext context,
   AppState state,
   ChatMessage message,
@@ -877,6 +1065,340 @@ Future<void> _showEditMessageDialog(
   if (saved != null && saved.trim().isNotEmpty) {
     await state.editMessage(message.id, saved);
   }
+}
+
+/// MaoBox-inspired non-destructive personal character overlay editor.
+Future<void> showCustomOverlaySheet({
+  required BuildContext context,
+  required LunaCharacter character,
+}) async {
+  final state = context.read<AppState>();
+  final current = state.overlayForCharacter(character.id);
+  final textCtrl = TextEditingController(text: current.text);
+  bool enabled = current.enabled;
+
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) {
+      return StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final pack = ctx.watch<AppState>().activeTheme;
+          return _GlassSheetShell(
+            themePack: pack,
+            title: '我的专属设定 · ${character.name}',
+            subtitle: '仅对自己生效，绝不修改原作者角色卡或 V2 导出内容',
+            trailing: Switch.adaptive(
+              value: enabled,
+              onChanged: (v) => setModalState(() => enabled = v),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: textCtrl,
+                  minLines: 4,
+                  maxLines: 8,
+                  style: TextStyle(color: pack.textPrimary, fontSize: 14, height: 1.5),
+                  decoration: const InputDecoration(
+                    hintText: '例如：补充你和她的过往约定、对你的专属称呼、说话风格偏好（支持 {{char}} 与 {{user}}）...',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    TextButton(
+                      onPressed: () async {
+                        textCtrl.clear();
+                        await state.saveCharacterOverlay(
+                          character.id,
+                          text: '',
+                          enabled: false,
+                        );
+                        if (ctx.mounted) {
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            const SnackBar(content: Text('已清空专属补充设定')),
+                          );
+                        }
+                      },
+                      child: Text(
+                        '清空',
+                        style: TextStyle(color: Colors.redAccent.shade100),
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('取消'),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: () async {
+                        await state.saveCharacterOverlay(
+                          character.id,
+                          text: textCtrl.text,
+                          enabled: enabled,
+                        );
+                        if (ctx.mounted) {
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                textCtrl.text.trim().isEmpty
+                                    ? '已清空专属设定'
+                                    : (enabled ? '已保存并启用专属设定' : '已保存专属设定（当前暂停）'),
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                      child: const Text('保存生效'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    },
+  );
+  textCtrl.dispose();
+}
+
+/// Dialog to create a named parallel save slot (`ChatSlot`) from a specific message or current progress.
+Future<ChatSession?> showCreateSlotDialog({
+  required BuildContext context,
+  required LunaCharacter character,
+  String? messageId,
+  bool switchToNew = true,
+}) async {
+  final state = context.read<AppState>();
+  final existingCount = state.sessionsForCharacter(character.id).length;
+  final titleCtrl = TextEditingController(
+    text: '${character.name} · 平行存档 #${existingCount + 1}',
+  );
+  final noteCtrl = TextEditingController();
+
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dCtx) => AlertDialog(
+      title: Text(messageId == null ? '保存当前平行存档' : '从此楼层创建平行存档'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: '存档位名称',
+                hintText: '例如：答应私奔线 / 拒绝契约线',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: noteCtrl,
+              decoration: const InputDecoration(
+                labelText: '分支备注（可选）',
+                hintText: '记录关键选择，方便以后切回重玩',
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dCtx, false),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dCtx, true),
+          child: Text(switchToNew ? '创建并切换' : '保存存档'),
+        ),
+      ],
+    ),
+  );
+
+  final title = titleCtrl.text.trim();
+  final note = noteCtrl.text.trim();
+  titleCtrl.dispose();
+  noteCtrl.dispose();
+  if (confirmed != true) return null;
+
+  if (messageId != null) {
+    return state.branchFromMessage(
+      messageId,
+      title: title,
+      note: note,
+      switchToNew: switchToNew,
+    );
+  }
+  return state.saveCurrentAsSlot(
+    title: title.isEmpty ? '${character.name} · 平行存档' : title,
+    note: note,
+    switchToNew: switchToNew,
+  );
+}
+
+/// Xingye-inspired Event Bond sheet for distilling selected chat messages into Story Memory & WorldInfo.
+Future<bool> showEventBondSheet({
+  required BuildContext context,
+  required LunaCharacter character,
+  required List<ChatMessage> selectedMessages,
+}) async {
+  final state = context.read<AppState>();
+  final userName = state.activePersona.name;
+  final rawExcerpt = selectedMessages
+      .map((m) {
+        final speaker = m.role == 'user'
+            ? userName
+            : (m.isNarration ? '旁白' : character.name);
+        final text = m.activeContent.replaceAll(RegExp(r'\s+'), ' ').trim();
+        final clipped = text.length > 90 ? '${text.substring(0, 90)}…' : text;
+        return '$speaker：$clipped';
+      })
+      .join('\n');
+
+  final titleCtrl = TextEditingController(
+    text: '${character.name} · 事件羁绊 (${selectedMessages.length}段)',
+  );
+  final contentCtrl = TextEditingController(text: rawExcerpt);
+  final keywordsCtrl = TextEditingController();
+  bool syncWorldInfo = true;
+  bool distilling = false;
+  bool saved = false;
+
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) {
+      return StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final pack = ctx.watch<AppState>().activeTheme;
+          final hasApi = state.activeProfile?.hasApiKey == true;
+          return _GlassSheetShell(
+            themePack: pack,
+            title: '沉淀「事件羁绊」',
+            subtitle: '已选 ${selectedMessages.length} 条对话 · 永久记住这段共同经历',
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: (!hasApi || distilling)
+                        ? null
+                        : () async {
+                            setModalState(() => distilling = true);
+                            final res = await state.distillEventBond(selectedMessages);
+                            if (!ctx.mounted) return;
+                            setModalState(() {
+                              distilling = false;
+                              if (res != null) {
+                                titleCtrl.text = res.title;
+                                contentCtrl.text = res.content;
+                                if (res.keywords.isNotEmpty) {
+                                  keywordsCtrl.text = res.keywords.join('，');
+                                }
+                              }
+                            });
+                          },
+                    icon: distilling
+                        ? const SizedBox(
+                            width: 15,
+                            height: 15,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.auto_awesome_rounded, size: 17),
+                    label: Text(
+                      distilling
+                          ? '正在 AI 提炼精简羁绊...'
+                          : (hasApi ? 'AI 提炼为 1~2 句精炼羁绊（可选）' : '未配置 API Key，可直接手动编辑保存'),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: titleCtrl,
+                    decoration: const InputDecoration(
+                      labelText: '羁绊标题',
+                      hintText: '例如：雨夜灯塔的约定',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: contentCtrl,
+                    minLines: 3,
+                    maxLines: 6,
+                    decoration: const InputDecoration(
+                      labelText: '记忆正文（会长期注入后续对话）',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: keywordsCtrl,
+                    decoration: const InputDecoration(
+                      labelText: '世界书触发关键词（可选，逗号分隔；留空则常驻生效）',
+                      hintText: '例如：灯塔，约定，银戒',
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('同步写入角色世界书 (WorldInfo)'),
+                    subtitle: const Text('支持 SillyTavern 标准世界书管理与导出'),
+                    value: syncWorldInfo,
+                    onChanged: (v) => setModalState(() => syncWorldInfo = v),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text('取消'),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton.icon(
+                        onPressed: () async {
+                          if (contentCtrl.text.trim().isEmpty) return;
+                          final keys = keywordsCtrl.text
+                              .split(RegExp(r'[,，、\s]+'))
+                              .map((e) => e.trim())
+                              .where((e) => e.isNotEmpty)
+                              .toList();
+                          await state.addEventBond(
+                            characterId: character.id,
+                            title: titleCtrl.text,
+                            content: contentCtrl.text,
+                            keywords: keys,
+                            alsoSaveToWorldInfo: syncWorldInfo,
+                          );
+                          saved = true;
+                          if (ctx.mounted) Navigator.pop(ctx);
+                        },
+                        icon: const Icon(Icons.bookmark_added_rounded, size: 17),
+                        label: const Text('永久记入羁绊'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    },
+  );
+
+  titleCtrl.dispose();
+  contentCtrl.dispose();
+  keywordsCtrl.dispose();
+  return saved;
 }
 
 Future<void> _showAddMemoryDialog(
