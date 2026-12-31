@@ -6,6 +6,7 @@ import {
     buildPrompt,
     exportSTPresetJson,
     importSTPresetJson,
+    importRegexScripts,
 } from '../src/index.js';
 import type { ChatMessage, LunaCharacter, Persona, StoryMemoryEntry } from '../src/index.js';
 
@@ -235,4 +236,23 @@ describe('Chat Completion Prompt Builder & Preset Codec', () => {
         expect(historyContents[historyContents.length - 1]).toContain('Turn 11');
         expect(historyContents[0]).not.toContain('Turn 0');
     });
+});
+
+it('runs embedded rules last and prepends the length instruction without editing the preset', async () => {
+    const extensions = { regex_scripts: [{ findRegex: '/(?<=a)b/g', replaceString: '!', promptOnly: true, markdownOnly: true }], tavern_helper: { scripts: [] } };
+    const preset = importSTPresetJson({
+        extensions, reasoning_effort: 'low',
+        prompts: [{ identifier: 'length', name: '字数', content: 'original' }, { identifier: 'chatHistory', marker: true }],
+        prompt_order: [{ identifier: 'length', enabled: true }, { identifier: 'chatHistory', enabled: true }],
+    });
+    const result = await buildPrompt({
+        character: makeCharacter(), preset, wordRange: [100, 201],
+        regexScripts: importRegexScripts([{ findRegex: 'x', replaceString: 'ab' }]),
+        messages: [{ id: 'm', sessionId: 's', role: 'assistant', content: 'x', swipes: ['x'], swipeId: 0, timestamp: 1 }],
+    });
+    expect(result.messages.map(m => m.content)).toContain('a!');
+    expect(result.messages.some(m => m.content.includes('151 字') && m.content.endsWith('original'))).toBe(true);
+    expect(preset.prompts[0].content).toBe('original');
+    expect(exportSTPresetJson(preset).reasoning_effort).toBe('low');
+    expect(exportSTPresetJson(preset).extensions).toEqual(extensions);
 });

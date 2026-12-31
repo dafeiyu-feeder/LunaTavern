@@ -1,3 +1,5 @@
+import 'chat.dart';
+
 /// SillyTavern's global (character_id 100001) prompt_order group id.
 const int _globalCharacterId = 100001;
 
@@ -231,6 +233,31 @@ class ChatCompletionPreset {
   /// Unknown non-sensitive top-level fields kept from the source JSON,
   /// re-emitted by [toJson] and [toSTJson].
   final Map<String, dynamic> extraFields;
+  Map get _extensions => extraFields['extensions'] is Map
+      ? extraFields['extensions'] as Map
+      : const {};
+  bool get hasHelper => _extensions.containsKey('tavern_helper');
+  List get _scripts {
+    final raw = _extensions['regex_scripts'];
+    return raw is List ? raw : (raw is Map ? [raw] : const []);
+  }
+
+  List<RegexScript> get regexScripts => _scripts
+      .whereType<Map>()
+      .map((s) => RegexScript.fromJson(Map<String, dynamic>.from(s)))
+      .toList();
+
+  ChatCompletionPreset toggleScript(int index, bool enabled) {
+    final rows = List.of(_scripts);
+    final offset = rows.indexed.where((e) => e.$2 is Map).elementAt(index).$1;
+    rows[offset] = {...rows[offset] as Map, 'disabled': !enabled};
+    return copyWith(
+      extraFields: {
+        ...extraFields,
+        'extensions': {..._extensions, 'regex_scripts': rows},
+      },
+    );
+  }
 
   /// Metadata of the active prompt_order group: its character_id plus any
   /// other keys it carried besides the order list.
@@ -552,6 +579,7 @@ class ChatCompletionPreset {
   Iterable<String> get unsupportedFields {
     final paths = <String>[];
     _appendFieldPaths(extraFields, '', paths);
+    paths.remove('extensions.regex_scripts');
     for (var i = 0; i < prompts.length; i++) {
       _appendFieldPaths(prompts[i].extra, 'prompts[$i]', paths);
     }

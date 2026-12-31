@@ -124,9 +124,8 @@ export function applyRegexScripts(
         }
         if (!script.placement.includes(opts.placement)) continue;
 
-        // Scope filtering: markdownOnly applies only to display; promptOnly applies only to prompt
-        if (script.markdownOnly && !opts.isDisplay) continue;
-        if (script.promptOnly && !opts.isPrompt) continue;
+        if ((script.markdownOnly || script.promptOnly) &&
+            !(script.markdownOnly && opts.isDisplay || script.promptOnly && opts.isPrompt)) continue;
 
         // Depth filtering
         if (opts.depth !== undefined) {

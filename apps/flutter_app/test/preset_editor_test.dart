@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:luna_tavern/widgets/chat/word_range_dialog.dart';
+import 'package:luna_tavern/widgets/profile/preset_editor.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luna_tavern/core/rust_bridge.dart';
 import 'package:luna_tavern/core/storage/local_repository.dart';
@@ -66,6 +69,69 @@ void main() {
     if (await tempDir.exists()) {
       await tempDir.delete(recursive: true);
     }
+  });
+
+  testWidgets(
+    'small screen custom range validates and warns without blocking',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 568));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: WordRangeDialog(initial: null, maxTokens: 1500),
+        ),
+      );
+      await tester.tap(find.text('自定义'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).first, '1200');
+      await tester.enterText(find.byType(TextFormField).last, '900');
+      await tester.pump();
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNull,
+      );
+      await tester.enterText(find.byType(TextFormField).last, '1800');
+      await tester.pump();
+      expect(find.text('当前输出上限可能写不完'), findsOneWidget);
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNotNull,
+      );
+    },
+  );
+
+  testWidgets('script switch edits draft and marks unsupported extensions', (
+    tester,
+  ) async {
+    final preset = _preset(1).copyWith(
+      extraFields: {
+        'extensions': {
+          'tavern_helper': {},
+          'regex_scripts': [
+            {
+              'scriptName': '示例',
+              'markdownOnly': true,
+              'findRegex': 'a',
+              'replaceString': '<style>text</style>',
+            },
+          ],
+        },
+      },
+    );
+    ChatCompletionPreset? edited;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PresetScripts(draft: preset, onChanged: (v) => edited = v),
+        ),
+      ),
+    );
+    expect(find.textContaining('酒馆助手'), findsOneWidget);
+    expect(find.textContaining('HTML'), findsOneWidget);
+    await tester.tap(find.text('示例'));
+    await tester.pump();
+    expect(edited!.regexScripts.single.disabled, isTrue);
+    expect(preset.regexScripts.single.disabled, isFalse);
   });
 
   Future<void> pumpPage(

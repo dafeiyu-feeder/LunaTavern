@@ -113,6 +113,34 @@ void main() {
     expect((await open()).globalPreset.id, initial.id);
   });
 
+  test(
+    'chat range persists separately and preview matches the request',
+    () async {
+      final first = await state.createNewSession(state.characters.first.id);
+      final second = await state.createNewSession(state.characters.first.id);
+      await state.setWordRange(second.id, WordRange.choices.last);
+      final sessions = (await open()).sessions;
+      expect(sessions.singleWhere((s) => s.id == first.id).wordRange, isNull);
+      expect(
+        sessions.singleWhere((s) => s.id == second.id).wordRange!.max,
+        3800,
+      );
+      final preview = await state.previewPreset(
+        state.activePreset,
+        state.activeSession!,
+        draftText: 'test',
+      );
+      expect(preview.messages.last.content, WordRange.choices.last.instruction);
+      await state.sendMessage('test');
+      expect(
+        capture.requests.single.map((m) => m.toJson()),
+        preview.messages.map((m) => m.toJson()),
+      );
+      await state.setWordRange(second.id, null);
+      expect(state.activeSession!.wordRange, isNull);
+    },
+  );
+
   test('preview uses unsaved text and blocks without persisting or requesting, then matches send', () async {
     final session = await state.createNewSession(state.characters.first.id);
     final initialCount = state.activeMessages.length;

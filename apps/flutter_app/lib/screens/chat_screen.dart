@@ -10,6 +10,7 @@ import '../state/app_state.dart';
 import '../theme/glass_widgets.dart';
 import '../theme/luna_theme.dart';
 import '../widgets/chat/chat_drawers.dart';
+import '../widgets/chat/word_range_dialog.dart';
 import '../widgets/chat/message_bubble.dart';
 import '../widgets/profile/presets_screen.dart';
 
@@ -839,26 +840,80 @@ class _ChatScreenState extends State<ChatScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-                height: 36,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: allQuickSlots.length + 1,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (_, idx) {
-                    if (idx == 0) {
-                      return ActionChip(
-                        avatar: Icon(Icons.tune_rounded, color: charAccent, size: 16),
-                        label: const Text('预设', style: TextStyle(color: Colors.white, fontSize: 12)),
-                        backgroundColor: Colors.black.withValues(alpha: 0.44),
-                        onPressed: state.isStreaming || state.activeSession == null
-                            ? null
-                            : () => showChatPresets(context, draftText: _inputController.text),
-                      );
-                    }
-                    final slot = allQuickSlots[idx - 1];
-                    final isInsp = slot.pluginId == 'luna.reply-inspiration';
-                    final isMem = slot.pluginId == 'luna.story-memory';
-                    final memCount = isMem ? state.memoriesForCharacter(char.id).where((m) => m.enabled).length : 0;
+              height: 36,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: allQuickSlots.length + 2,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (_, idx) {
+                  if (idx == 0) {
+                    return ActionChip(
+                      avatar: Icon(
+                        Icons.tune_rounded,
+                        color: charAccent,
+                        size: 16,
+                      ),
+                      label: const Text(
+                        '预设',
+                        style: TextStyle(color: Colors.white, fontSize: 12),
+                      ),
+                      backgroundColor: Colors.black.withValues(alpha: 0.44),
+                      onPressed:
+                          state.isStreaming || state.activeSession == null
+                          ? null
+                          : () => showChatPresets(
+                              context,
+                              draftText: _inputController.text,
+                            ),
+                    );
+                  }
+                  if (idx == 1) {
+                    final session = state.activeSession;
+                    return ActionChip(
+                      label: Text(
+                        '字数 · ${session?.wordRange?.label ?? "跟随预设"}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                        ),
+                      ),
+                      backgroundColor: Colors.black.withValues(alpha: 0.44),
+                      onPressed: session == null || state.isStreaming
+                          ? null
+                          : () async {
+                              final choice =
+                                  await showDialog<({WordRange? value})>(
+                                    context: context,
+                                    builder: (_) => WordRangeDialog(
+                                      initial: session.wordRange,
+                                      maxTokens: state.activePreset.maxTokens,
+                                    ),
+                                  );
+                              if (choice == null || !context.mounted) return;
+                              try {
+                                await state.setWordRange(
+                                  session.id,
+                                  choice.value,
+                                );
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('字数设置保存失败：$e')),
+                                  );
+                                }
+                              }
+                            },
+                    );
+                  }
+                  final slot = allQuickSlots[idx - 2];
+                  final isInsp = slot.pluginId == 'luna.reply-inspiration';
+                  final isMem = slot.pluginId == 'luna.story-memory';
+                  final memCount = isMem
+                      ? state
+                            .memoriesForCharacter(char.id)
+                            .where((m) => m.enabled)
+                            .length
+                      : 0;
 
                     return ClipRRect(
                       borderRadius: BorderRadius.circular(999),

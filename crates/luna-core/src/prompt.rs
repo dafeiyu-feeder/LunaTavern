@@ -20,6 +20,8 @@ use crate::world_info::{
 /// compatible with SillyTavern's Chat Completion preset structure.
 pub fn default_chat_preset() -> ChatCompletionPreset {
     ChatCompletionPreset {
+        retained_sampling: Default::default(),
+        extensions: Default::default(),
         id: "luna-default-rp".to_string(),
         name: "Luna 沉浸角色扮演 (默认)".to_string(),
         temperature: 0.85,
@@ -143,9 +145,9 @@ fn to_usize(val: Option<&Value>, fallback: usize) -> usize {
 /// Imports a SillyTavern Chat Completion preset JSON (OpenAI/Claude/Custom export)
 /// or a Luna `ChatCompletionPreset` into a normalized `ChatCompletionPreset`.
 pub fn import_st_preset_json(raw: &Value, name: Option<&str>) -> LunaResult<ChatCompletionPreset> {
-    let obj = raw.as_object().ok_or_else(|| {
-        LunaError::InvalidPreset("expected a JSON object for preset".to_string())
-    })?;
+    let obj = raw
+        .as_object()
+        .ok_or_else(|| LunaError::InvalidPreset("expected a JSON object for preset".to_string()))?;
 
     let prompts: Vec<PromptItem> = obj
         .get("prompts")
@@ -238,10 +240,8 @@ pub fn import_st_preset_json(raw: &Value, name: Option<&str>) -> LunaResult<Chat
                 if let Some(eo) = e.as_object() {
                     if let Some(id) = eo.get("identifier").and_then(|v| v.as_str()) {
                         if !id.is_empty() {
-                            let enabled = eo
-                                .get("enabled")
-                                .and_then(|v| v.as_bool())
-                                .unwrap_or(true);
+                            let enabled =
+                                eo.get("enabled").and_then(|v| v.as_bool()).unwrap_or(true);
                             prompt_order.push(PromptOrderEntry {
                                 identifier: id.to_string(),
                                 enabled,
@@ -291,6 +291,15 @@ pub fn import_st_preset_json(raw: &Value, name: Option<&str>) -> LunaResult<Chat
         .unwrap_or_else(|| "Imported Preset".to_string());
 
     Ok(ChatCompletionPreset {
+        retained_sampling: ["reasoning_effort", "top_a", "min_p", "show_thoughts"]
+            .into_iter()
+            .filter_map(|key| obj.get(key).map(|value| (key.to_owned(), value.clone())))
+            .collect(),
+        extensions: obj
+            .get("extensions")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default(),
         id,
         name: resolved_name,
         temperature: to_f64(obj.get("temperature").or_else(|| obj.get("temp")), 0.85),
@@ -362,8 +371,9 @@ pub fn import_st_preset_json_str(
 
 /// Exports a `ChatCompletionPreset` into SillyTavern-compatible JSON.
 pub fn export_st_preset_json(preset: &ChatCompletionPreset) -> Value {
-    json!({
+    let mut result = json!({
         "name": preset.name,
+        "extensions": preset.extensions,
         "temperature": preset.temperature,
         "top_p": preset.top_p,
         "top_k": preset.top_k,
@@ -380,12 +390,20 @@ pub fn export_st_preset_json(preset: &ChatCompletionPreset) -> Value {
                 "order": preset.prompt_order,
             }
         ]
-    })
+    });
+    for key in ["reasoning_effort", "top_a", "min_p", "show_thoughts"] {
+        if let Some(value) = preset.retained_sampling.get(key) {
+            result[key] = value.clone();
+        }
+    }
+    result
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct PromptBuildInput {
+    #[serde(default)]
+    pub word_range: Option<[u32; 2]>,
     pub character: LunaCharacter,
     #[serde(default)]
     pub persona: Option<Persona>,
@@ -490,7 +508,48 @@ fn insert_at_depth(history: &mut Vec<PromptMessage>, depth: usize, entry: Prompt
 /// Assembles Chat Completion messages using SillyTavern preset `prompt_order`,
 /// World Info activation, Story Memory, Macros, prompt-stage Regex, and token budget trimming.
 pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
-    let preset = input.preset.clone().unwrap_or_else(default_chat_preset);
+    let mut preset = input.preset.clone().unwrap_or_else(default_chat_preset);
+    let mut scripts = input.regex_scripts.clone();
+    if let Some(raw) = preset.extensions.get("regex_scripts") {
+        scripts.extend(crate::regex_engine::import_regex_scripts(raw));
+    }
+    let mut fallback = None;
+    if let Some([min, max]) = input.word_range.filter(|[a, b]| *a > 0 && a <= b) {
+        let target = min + (max - min).div_ceil(2);
+        let instruction =
+            format!("本次正文目标约 {target} 字，常规范围 {min}～{max} 字。篇幅要求以此为准。");
+        let candidate = preset
+            .prompt_order
+            .iter()
+            .filter(|o| o.enabled)
+            .find_map(|o| {
+                preset.prompts.iter().position(|p| {
+                    let overridden = p.injection_position != Some(1)
+                        && !p.forbid_overrides.unwrap_or(false)
+                        && match p.identifier.as_str() {
+                            "main" => !input.character.system_prompt.is_empty(),
+                            "jailbreak" | "postHistoryInstructions" => {
+                                !input.character.post_history_instructions.is_empty()
+                            }
+                            _ => false,
+                        };
+                    !overridden
+                        && p.identifier == o.identifier
+                        && !p.marker.unwrap_or(false)
+                        && !p.content.trim().is_empty()
+                        && (p.content.contains("<length_target>")
+                            || p.name.contains("篇幅")
+                            || p.name.contains("字数"))
+                })
+            });
+        if let Some(index) = candidate {
+            preset.prompts[index]
+                .content
+                .insert_str(0, &format!("{instruction}\n"));
+        } else {
+            fallback = Some(instruction);
+        }
+    }
     let character = &input.character;
     let persona = input.persona.as_ref();
 
@@ -559,13 +618,12 @@ pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
         .map(|(idx, (role, content))| {
             let depth = (total_msgs - 1 - idx) as i64;
             let mut text = sub(content);
-            if !input.regex_scripts.is_empty()
-                && (*role == PromptRole::User || *role == PromptRole::Assistant)
+            if !scripts.is_empty() && (*role == PromptRole::User || *role == PromptRole::Assistant)
             {
                 let placement = if *role == PromptRole::User { 1 } else { 2 };
                 text = apply_regex_scripts(
                     &text,
-                    &input.regex_scripts,
+                    &scripts,
                     &RegexApplyOptions {
                         placement,
                         is_display: false,
@@ -831,9 +889,7 @@ pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
             }
             "chatHistory" => {
                 for inj in &extra_injections {
-                    if inj.position.as_deref() == Some("before_history")
-                        || inj.position.is_none()
-                    {
+                    if inj.position.as_deref() == Some("before_history") || inj.position.is_none() {
                         let text = sub(&inj.content);
                         if !text.trim().is_empty() {
                             before_history.push(PromptMessage {
@@ -923,6 +979,14 @@ pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
                 });
             }
         }
+    }
+
+    if let Some(content) = fallback {
+        after_history.push(PromptMessage {
+            role: PromptRole::System,
+            content,
+            identifier: Some("luna:wordRange".into()),
+        });
     }
 
     // Token budget trimming for chat history

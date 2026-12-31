@@ -173,8 +173,44 @@ class ChatMessage {
   }
 }
 
+class WordRange {
+  final int min;
+  final int max;
+  final String label;
+  const WordRange(this.min, this.max, [this.label = '自定义']);
+  static const choices = [
+    WordRange(700, 1100, '短'),
+    WordRange(1700, 2400, '适中'),
+    WordRange(3000, 3800, '长'),
+  ];
+  static WordRange? parse(Object? value) {
+    if (value is! Map) return null;
+    final a = value['min'], b = value['max'];
+    if (a is! int || b is! int || a <= 0 || b < a || b > 0xffffffff) {
+      return null;
+    }
+    for (final choice in choices) {
+      if (choice.label == value['label'] && choice.min == a && choice.max == b) {
+        return choice;
+      }
+    }
+    return WordRange(a, b);
+  }
+
+  Map<String, dynamic> toJson() => {'min': min, 'max': max, 'label': label};
+  int get target => min + (max - min + 1) ~/ 2;
+  String get instruction => '本次正文目标约 $target 字，常规范围 $min～$max 字。篇幅要求以此为准。';
+}
+
 /// Chat session metadata.
 class ChatSession {
+  WordRange? get wordRange => WordRange.parse(extra['wordRange']);
+  ChatSession withWordRange(WordRange? range) {
+    final data = Map<String, dynamic>.of(extra)..remove('wordRange');
+    if (range != null) data['wordRange'] = range.toJson();
+    return copyWith(extra: data);
+  }
+
   final String id;
   final String characterId;
   final String? personaId;
@@ -350,6 +386,11 @@ class StoryMemoryEntry {
 /// SillyTavern Regex Script schema.
 /// placement: 1 = User Input, 2 = AI Output.
 class RegexScript {
+  static final _html = RegExp(r'</?[a-zA-Z][\w:-]*(?:\s[^>]*)?/?>');
+  bool get appliesToDisplay => markdownOnly || !promptOnly;
+  bool get unsupportedDisplay =>
+      appliesToDisplay && _html.hasMatch(replaceString);
+
   final String id;
   final String scriptName;
   final String findRegex;

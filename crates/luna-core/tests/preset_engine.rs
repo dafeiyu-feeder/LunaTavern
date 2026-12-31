@@ -429,3 +429,77 @@ fn dart_shaped_ffi_payload_parses_and_builds() {
         3
     );
 }
+
+#[test]
+fn dual_scope_lookaround_runs_in_both_views() {
+    use luna_core::regex_engine::*;
+    let scripts = import_regex_scripts(&json!([{
+        "findRegex": "/(?<=a)(b)(?=c)/g", "replaceString": "$1!",
+        "promptOnly":true, "markdownOnly":true
+    }]));
+    for display in [true, false] {
+        let opts = RegexApplyOptions {
+            placement: 2,
+            is_display: display,
+            is_prompt: !display,
+            ..Default::default()
+        };
+        assert_eq!(apply_regex_scripts("abc", &scripts, &opts), "ab!c");
+    }
+}
+
+#[test]
+fn embedded_scripts_follow_globals_and_preserve_extensions() {
+    let raw = json!({"extensions":{"other":42,"regex_scripts":[{
+        "findRegex":"/(?<=new) 内容/g","replaceString":"!","promptOnly":true
+    }]}});
+    let preset = import_st_preset_json_str(&raw.to_string(), None).unwrap();
+    assert_eq!(
+        luna_core::prompt::export_st_preset_json(&preset)["extensions"],
+        raw["extensions"]
+    );
+    let result = build_prompt(&PromptBuildInput {
+        character: test_character(),
+        preset: Some(preset),
+        messages: history(2),
+        regex_scripts: luna_core::regex_engine::import_regex_scripts(
+            &json!({"findRegex":"历史消息 1","replaceString":"new"}),
+        ),
+        word_range: Some([700, 1100]),
+        ..Default::default()
+    });
+    assert!(result.messages.iter().any(|m| m.content == "new!"));
+    assert!(result.messages.last().unwrap().content.contains("900 字"));
+}
+
+#[test]
+fn local_hemini_import_and_build() {
+    let Ok(path) = std::env::var("HEMINI_PRESET") else {
+        return;
+    };
+    let preset = import_st_preset_json_str(&std::fs::read_to_string(path).unwrap(), None).unwrap();
+    let scripts =
+        luna_core::regex_engine::import_regex_scripts(&preset.extensions["regex_scripts"]);
+    assert_eq!(scripts.len(), 34);
+    for script in scripts {
+        let (pattern, flags) = script.find_regex[1..].rsplit_once('/').unwrap();
+        let re = regress::Regex::with_flags(pattern, flags).unwrap();
+        let _ = re.find("<think>隐藏</think>正文");
+    }
+    let mut messages = history(3);
+    messages[1].content =
+        "<think>隐藏</think>正文<mind>隐藏</mind><options><option>隐藏</option></options>".into();
+    let result = build_prompt(&PromptBuildInput {
+        character: test_character(),
+        preset: Some(preset),
+        messages,
+        word_range: Some([700, 1100]),
+        ..Default::default()
+    });
+    assert!(result.messages.iter().any(|m| m.content.trim() == "正文"));
+    assert!(result
+        .messages
+        .iter()
+        .any(|m| m.content.starts_with("本次正文目标约 900 字")
+            && m.content.contains("<length_target>")));
+}

@@ -1,7 +1,9 @@
-use regex::{Captures, Regex, RegexBuilder};
+use regex::{Captures, Regex};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::OnceLock;
 
 use crate::macros::{apply_macros, MacroContext};
@@ -55,7 +57,7 @@ fn escape_macro_context(ctx: &MacroContext) -> MacroContext {
 }
 
 struct CompiledFindRegex {
-    regex: Regex,
+    regex: regress::Regex,
     global: bool,
 }
 
@@ -63,7 +65,7 @@ fn compile_find_regex(
     pattern_source: &str,
     substitute_mode: u8,
     macro_context: Option<&MacroContext>,
-) -> Option<CompiledFindRegex> {
+) -> Option<Rc<CompiledFindRegex>> {
     if pattern_source.is_empty() {
         return None;
     }
@@ -77,6 +79,28 @@ fn compile_find_regex(
         _ => pattern_source.to_string(),
     };
 
+    // Reuse compiled patterns across history rows without holding a global lock.
+    thread_local! {
+        static CACHE: RefCell<HashMap<String, Rc<CompiledFindRegex>>> = RefCell::new(HashMap::new());
+    }
+    if substitute_mode != 0 || resolved.len() > 16384 {
+        return compile_resolved(&resolved).map(Rc::new);
+    }
+    CACHE.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if let Some(hit) = cache.get(&resolved) {
+            return Some(Rc::clone(hit));
+        }
+        let compiled = Rc::new(compile_resolved(&resolved)?);
+        if cache.len() >= 64 {
+            cache.clear();
+        }
+        cache.insert(resolved, Rc::clone(&compiled));
+        Some(compiled)
+    })
+}
+
+fn compile_resolved(resolved: &str) -> Option<CompiledFindRegex> {
     if resolved.starts_with('/') {
         if let Some(last_slash) = resolved.rfind('/') {
             if last_slash > 0 {
@@ -86,11 +110,7 @@ fn compile_find_regex(
                     .chars()
                     .all(|c| matches!(c, 'd' | 'g' | 'i' | 'm' | 's' | 'u' | 'v' | 'y'));
                 if valid_flags {
-                    let mut builder = RegexBuilder::new(body);
-                    builder.case_insensitive(flags.contains('i'));
-                    builder.multi_line(flags.contains('m'));
-                    builder.dot_matches_new_line(flags.contains('s'));
-                    let regex = builder.build().ok()?;
+                    let regex = regress::Regex::with_flags(body, flags).ok()?;
                     let global = flags.is_empty() || flags.contains('g');
                     return Some(CompiledFindRegex { regex, global });
                 }
@@ -98,7 +118,7 @@ fn compile_find_regex(
         }
     }
 
-    let regex = Regex::new(&resolved).ok()?;
+    let regex = regress::Regex::new(resolved).ok()?;
     Some(CompiledFindRegex {
         regex,
         global: true,
@@ -239,11 +259,9 @@ pub fn apply_regex_scripts(
             continue;
         }
 
-        // Scope filtering: markdownOnly applies only to display; promptOnly applies only to prompt
-        if script.markdown_only && !opts.is_display {
-            continue;
-        }
-        if script.prompt_only && !opts.is_prompt {
+        if (script.markdown_only || script.prompt_only)
+            && !(script.markdown_only && opts.is_display || script.prompt_only && opts.is_prompt)
+        {
             continue;
         }
 
@@ -285,12 +303,13 @@ pub fn apply_regex_scripts(
             .filter(|s| !s.is_empty())
             .collect();
 
-        let replacer = |caps: &Captures<'_>| -> String {
-            let mut trimmed_match = caps
-                .get(0)
-                .map(|m| m.as_str().to_string())
-                .unwrap_or_default();
-
+        let mut output = String::new();
+        let mut cursor = 0;
+        for caps in compiled.regex.find_iter(&result) {
+            let range = caps.range();
+            output.push_str(&result[cursor..range.start]);
+            cursor = range.end;
+            let mut trimmed_match = result[range].to_string();
             for trim_str in &resolved_trims {
                 trimmed_match = trimmed_match.replace(trim_str, "");
             }
@@ -301,23 +320,24 @@ pub fn apply_regex_scripts(
                 .into_owned();
 
             // Replace $1..$n capture groups
-            capture_group_regex()
+            let replacement = capture_group_regex()
                 .replace_all(&after_match, |g_caps: &Captures<'_>| {
                     let group_token = &g_caps[0];
                     let idx = g_caps[1].parse::<usize>().ok();
-                    match idx.and_then(|i| caps.get(i)) {
-                        Some(m) => m.as_str().to_string(),
+                    match idx.and_then(|i| caps.group(i)) {
+                        Some(m) => result[m].to_string(),
+                        None if idx.is_some_and(|i| i <= caps.captures.len()) => String::new(),
                         None => group_token.to_string(),
                     }
                 })
-                .into_owned()
-        };
-
-        result = if compiled.global {
-            compiled.regex.replace_all(&result, replacer).into_owned()
-        } else {
-            compiled.regex.replace(&result, replacer).into_owned()
-        };
+                .into_owned();
+            output.push_str(&replacement);
+            if !compiled.global {
+                break;
+            }
+        }
+        output.push_str(&result[cursor..]);
+        result = output;
     }
 
     result

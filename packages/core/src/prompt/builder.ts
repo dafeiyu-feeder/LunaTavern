@@ -13,7 +13,7 @@ import type {
 } from '../types/index.js';
 import type { MacroContext, MacroRegistry } from '../macros/engine.js';
 import { substituteMacros } from '../macros/engine.js';
-import { applyRegexScripts } from '../regex/engine.js';
+import { applyRegexScripts, importRegexScripts } from '../regex/engine.js';
 import type { WorldInfoActivationResult } from '../worldInfo/engine.js';
 import { activateWorldInfo, characterBookToWorldInfo } from '../worldInfo/engine.js';
 import type { PluginManager } from '../plugins/manager.js';
@@ -140,6 +140,11 @@ function toNumber(value: unknown, fallback: number): number {
     return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
+function retainedSampling(source: Record<string, unknown>): Record<string, unknown> {
+    return Object.fromEntries(['reasoning_effort', 'top_a', 'min_p', 'show_thoughts']
+        .filter(key => Object.hasOwn(source, key)).map(key => [key, source[key]]));
+}
+
 /**
  * Imports a SillyTavern Chat Completion preset JSON (OpenAI / Claude / Custom preset export)
  * or a Luna ChatCompletionPreset into a normalized `ChatCompletionPreset`.
@@ -226,6 +231,9 @@ export function importSTPresetJson(raw: unknown, name?: string): ChatCompletionP
                 : typeof obj.stream_openai === 'boolean'
                     ? obj.stream_openai
                     : true,
+        retainedSampling: retainedSampling(obj),
+        extensions: obj.extensions && typeof obj.extensions === 'object' && !Array.isArray(obj.extensions)
+            ? obj.extensions as Record<string, unknown> : undefined,
         prompts: finalPrompts,
         prompt_order: finalOrder,
         createdAt: typeof obj.createdAt === 'number' ? obj.createdAt : now,
@@ -238,7 +246,9 @@ export function importSTPresetJson(raw: unknown, name?: string): ChatCompletionP
  */
 export function exportSTPresetJson(preset: ChatCompletionPreset): Record<string, unknown> {
     return {
+        ...retainedSampling(preset.retainedSampling ?? {}),
         name: preset.name,
+        ...(preset.extensions ? { extensions: preset.extensions } : {}),
         temperature: preset.temperature,
         top_p: preset.top_p,
         top_k: preset.top_k,
@@ -258,6 +268,11 @@ export function exportSTPresetJson(preset: ChatCompletionPreset): Record<string,
     };
 }
 
+export function embeddedScripts(preset: ChatCompletionPreset, display = false): RegexScript[] {
+    return importRegexScripts(preset.extensions?.regex_scripts).filter(script =>
+        !display || ((script.markdownOnly || !script.promptOnly) && !/<\/?[a-zA-Z][\w:-]*(?:\s[^>]*)?\/?>/.test(script.replaceString)));
+}
+
 export interface PromptBuildInput {
     character: LunaCharacter;
     persona?: Persona;
@@ -266,6 +281,7 @@ export interface PromptBuildInput {
     worldBooks?: WorldInfoBook[];
     storyMemories?: StoryMemoryEntry[];
     regexScripts?: RegexScript[];
+    wordRange?: [number, number];
     pluginManager?: PluginManager;
     macroRegistry?: MacroRegistry;
     /** Optional fixed Date for deterministic macro tests */
@@ -407,6 +423,7 @@ export async function buildPrompt(input: PromptBuildInput): Promise<PromptBuildR
 
     const sub = (text: string): string => substituteMacros(text, macroContext, macroRegistry);
 
+    regexScripts.push(...embeddedScripts(preset));
     // Prepare raw history for World Info scanning
     const normalizedHistory = input.messages.map((msg) => ({
         role: msg.role,
@@ -497,9 +514,20 @@ export async function buildPrompt(input: PromptBuildInput): Promise<PromptBuildR
         }
     }
 
+    const [low, high] = input.wordRange ?? [0, 0];
+    let instruction = Number.isInteger(low) && Number.isInteger(high) && low > 0 && low <= high && high <= 0xffffffff
+        ? `本次正文目标约 ${Math.ceil((low + high) / 2)} 字，常规范围 ${low}～${high} 字。篇幅要求以此为准。` : '';
     for (const orderItem of preset.prompt_order) {
         if (!orderItem.enabled) continue;
-        const promptItem = promptMap.get(orderItem.identifier);
+        let promptItem = promptMap.get(orderItem.identifier);
+        const overridden = promptItem?.injection_position !== 1 && !promptItem?.forbid_overrides &&
+            (orderItem.identifier === 'main' && character.system_prompt ||
+             ['jailbreak', 'postHistoryInstructions'].includes(orderItem.identifier) && character.post_history_instructions);
+        if (instruction && !overridden && promptItem && !promptItem.marker && promptItem.content.trim() &&
+            (promptItem.content.includes('<length_target>') || /篇幅|字数/.test(promptItem.name))) {
+            promptItem = { ...promptItem, content: instruction + '\n' + promptItem.content };
+            instruction = '';
+        }
         const id = orderItem.identifier;
 
         // Handle in-chat depth prompts from preset
@@ -664,6 +692,8 @@ export async function buildPrompt(input: PromptBuildInput): Promise<PromptBuildR
             }
         }
     }
+
+    if (instruction) afterHistory.push({ role: 'system', content: instruction, identifier: 'luna:wordRange' });
 
     // Token budget trimming for chat history
     const maxInputTokens = Math.max(256, preset.max_context - preset.max_tokens);

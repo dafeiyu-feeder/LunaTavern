@@ -347,7 +347,7 @@ class PresetsScreen extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  '已启用 $enabled / ${preset.promptOrder.length} 块 · 上下文 ${preset.maxContext}',
+                  '已启用 $enabled / ${preset.promptOrder.length} 块 · 正则 ${preset.regexScripts.length} 条 · 上下文 ${preset.maxContext}',
                   style: TextStyle(color: theme.textSecondary, fontSize: 13),
                 ),
                 Row(

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luna_tavern/core/contracts/modes.dart';
@@ -45,6 +46,129 @@ ChatCompletionPreset _presetWithoutHistory() => defaultChatPreset.copyWith(
 
 void main() {
   final bridge = RustBridge(forceFallback: true);
+
+  test(
+    'session range survives JSON, resets independently and adds fallback',
+    () {
+      final session = ChatSession.fromJson({
+        'id': 'a',
+        'extra': {'keep': true},
+      });
+      final restored = ChatSession.fromJson(
+        session.withWordRange(const WordRange(123, 200)).toJson(),
+      );
+      expect(restored.wordRange!.target, 162);
+      expect(session.wordRange, isNull);
+      expect(restored.withWordRange(null).extra, {'keep': true});
+      final result = bridge.buildPrompt(
+        character: _character(),
+        messages: _history(2),
+        wordRange: restored.wordRange,
+      );
+      expect(result.messages.last.content, restored.wordRange!.instruction);
+    },
+  );
+
+  test('embedded scope, order and unknown script fields survive a toggle', () {
+    final preset = defaultChatPreset.copyWith(
+      extraFields: {
+        'extensions': {
+          'regex_scripts': [
+            {
+              'findRegex': '(?<=a)b',
+              'replaceString': '!',
+              'markdownOnly': true,
+              'promptOnly': true,
+              'unknown': 12,
+            },
+            {
+              'findRegex': '!',
+              'replaceString': '<span>!</span>',
+              'markdownOnly': true,
+            },
+          ],
+        },
+      },
+    );
+    expect(preset.regexScripts.last.unsupportedDisplay, isTrue);
+    expect(
+      preset
+          .toggleScript(0, false)
+          .toSTJson()['extensions']['regex_scripts'][0],
+      containsPair('unknown', 12),
+    );
+    final output = bridge.buildPrompt(
+      character: _character(),
+      preset: preset,
+      messages: _history(2),
+      regexScripts: const [
+        RegexScript(
+          id: 'g',
+          scriptName: 'global',
+          findRegex: '历史消息 1 内容',
+          replaceString: 'ab',
+        ),
+      ],
+    );
+    expect(output.messages.map((m) => m.content), contains('a!'));
+    expect(
+      bridge.applyRegex(
+        text: 'ab',
+        scripts: [preset.regexScripts.first],
+        isDisplay: true,
+      ),
+      'a!',
+    );
+  });
+
+  final path = Platform.environment['HEMINI_PRESET'];
+  if (path != null) {
+    test('local Hemini round trip and native vs fallback', () {
+      final raw = jsonDecode(File(path).readAsStringSync());
+      final preset = ChatCompletionPreset.fromJson(raw);
+      expect(preset.regexScripts.length, 34);
+      expect(preset.toSTJson()['extensions'], equals(raw['extensions']));
+      final native = RustBridge(
+        explicitLibraryPath: File(
+          '../../crates/target/release/libluna_core.dylib',
+        ).absolute.path,
+      );
+      expect(native.isRustLoaded, isTrue);
+      const sample =
+          '<think>隐藏</think>正文<mind>隐藏</mind><options><option>隐藏</option></options>';
+      for (final s in preset.regexScripts) {
+        final script = s.copyWith(disabled: false);
+        String run(RustBridge b) => b.applyRegex(
+          text: sample,
+          scripts: [script],
+          placement: script.placement.first,
+          isDisplay: script.markdownOnly,
+          isPrompt: script.promptOnly,
+          depth: script.minDepth ?? 0,
+        );
+        expect(run(native), run(bridge), reason: s.scriptName);
+      }
+      for (final b in [bridge, native]) {
+        final history = _history(3);
+        history[1] = history[1].copyWith(content: sample);
+        final output = b.buildPrompt(
+          character: _character(),
+          preset: preset,
+          messages: history,
+          wordRange: WordRange.choices.first,
+        );
+        expect(output.messages.any((m) => m.content.trim() == '正文'), isTrue);
+        expect(
+          output.messages.any(
+            (m) =>
+                m.content.startsWith('本次正文目标约 900 字') &&
+                m.content.contains('<length_target>'),
+          ),
+          isTrue,
+        );
+      }
+    });
+  }
 
   test('buildPrompt records source identifiers and keeps history between main and jailbreak', () {
     final result = bridge.buildPrompt(character: _character(), messages: _history(4));

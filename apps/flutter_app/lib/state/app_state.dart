@@ -541,6 +541,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setWordRange(String sessionId, WordRange? range) async {
+    final session = _sessions.firstWhere((s) => s.id == sessionId);
+    await repository.saveSession(session.withWordRange(range));
+    _sessions = await repository.listSessions();
+    notifyListeners();
+  }
+
   Future<void> renameSession(String sessionId, String newTitle) async {
     final idx = _sessions.indexWhere((s) => s.id == sessionId);
     if (idx < 0) return;
@@ -782,6 +789,7 @@ class AppState extends ChangeNotifier {
       worldBooks: before.worldBooks,
       storyMemories: before.storyMemories,
       regexScripts: before.regexScripts,
+      wordRange: session.wordRange,
       extraInjections: before.extraInjections.map((e) => e.toJson()).toList(),
       customMacros: before.customMacros,
     );
@@ -954,10 +962,16 @@ class AppState extends ChangeNotifier {
     }
 
     // 2. Regex processor plugin
-    if (pluginManager.isEnabled('luna.regex-processor') && _regexScripts.isNotEmpty) {
+    final displayScripts = [
+      if (pluginManager.isEnabled('luna.regex-processor')) ..._regexScripts,
+      ...activePreset.regexScripts.where(
+        (s) => s.appliesToDisplay && !s.unsupportedDisplay,
+      ),
+    ];
+    if (displayScripts.isNotEmpty) {
       text = rustBridge.applyRegex(
         text: text,
-        scripts: _regexScripts,
+        scripts: displayScripts,
         placement: message.role == 'user' ? 1 : 2,
         isDisplay: true,
         depth: depth,

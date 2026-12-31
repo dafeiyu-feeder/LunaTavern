@@ -580,6 +580,10 @@ pub type PresetPromptOrderEntry = PromptOrderEntry;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ChatCompletionPreset {
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub retained_sampling: Map<String, Value>,
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub extensions: Map<String, Value>,
     #[serde(default)]
     pub id: String,
     #[serde(default)]

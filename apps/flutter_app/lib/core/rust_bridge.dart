@@ -395,6 +395,7 @@ class RustBridge {
   }
 
   PromptBuildResult buildPrompt({
+    WordRange? wordRange,
     required LunaCharacter character,
     Persona? persona,
     ChatCompletionPreset? preset,
@@ -412,7 +413,13 @@ class RustBridge {
       final payload = jsonEncode({
         'character': character.toJson(),
         if (persona != null) 'persona': persona.toJson(),
-        'preset': activePreset.toJson(),
+        'preset': activePreset.toJson()
+          ..['extensions'] = {
+            'regex_scripts': activePreset.regexScripts
+                .map((s) => s.toJson())
+                .toList(),
+          },
+        if (wordRange != null) 'wordRange': [wordRange.min, wordRange.max],
         'messages': messages.map((m) => m.toJson()).toList(),
         'worldBooks': worldBooks.map((b) => b.toJson()).toList(),
         'storyMemories': storyMemories.map((m) => m.toJson()).toList(),
@@ -453,7 +460,8 @@ class RustBridge {
       messages: messages,
       worldBooks: worldBooks,
       storyMemories: storyMemories,
-      regexScripts: regexScripts,
+      regexScripts: [...regexScripts, ...activePreset.regexScripts],
+      wordRange: wordRange,
       extraInjections: extraInjections,
       customMacros: customMacros,
       authorsNote: authorsNote,
@@ -914,8 +922,11 @@ class RustBridge {
         continue;
       }
       if (!script.placement.contains(placement)) continue;
-      if (isDisplay && script.promptOnly) continue;
-      if (isPrompt && script.markdownOnly) continue;
+      if ((script.markdownOnly || script.promptOnly) &&
+          !(isDisplay && script.markdownOnly ||
+              isPrompt && script.promptOnly)) {
+        continue;
+      }
       if (depth != null) {
         if (script.minDepth != null && depth < script.minDepth!) continue;
         if (script.maxDepth != null && depth > script.maxDepth!) continue;
@@ -931,6 +942,7 @@ class RustBridge {
       bool caseSensitive = true;
       bool multiLine = false;
       bool dotAll = false;
+      bool global = true;
 
       if (rawPattern.startsWith('/') && rawPattern.lastIndexOf('/') > 0) {
         final lastSlash = rawPattern.lastIndexOf('/');
@@ -939,11 +951,20 @@ class RustBridge {
         caseSensitive = !flags.contains('i');
         multiLine = flags.contains('m');
         dotAll = flags.contains('s');
+        global = flags.isEmpty || flags.contains('g');
       }
 
       try {
-        final regex = RegExp(pattern, caseSensitive: caseSensitive, multiLine: multiLine, dotAll: dotAll);
+        final regex = RegExp(
+          pattern,
+          caseSensitive: caseSensitive,
+          multiLine: multiLine,
+          dotAll: dotAll,
+        );
+        var replaced = false;
         result = result.replaceAllMapped(regex, (m) {
+          if (!global && replaced) return m.group(0)!;
+          replaced = true;
           var matched = m.group(0) ?? '';
           for (final trimStr in script.trimStrings) {
             if (trimStr.isNotEmpty) {
@@ -972,6 +993,7 @@ class RustBridge {
   }
 
   PromptBuildResult _dartBuildPrompt({
+    WordRange? wordRange,
     required LunaCharacter character,
     Persona? persona,
     required ChatCompletionPreset preset,
@@ -1107,9 +1129,29 @@ class RustBridge {
       }
     }
 
+    var instruction = wordRange?.instruction;
     for (final ord in preset.promptOrder) {
       if (!ord.enabled) continue;
-      final item = promptMap[ord.identifier];
+      var item = promptMap[ord.identifier];
+      final overridden = item?.injectionPosition != 1 &&
+          item?.forbidOverrides != true &&
+          switch (ord.identifier) {
+            'main' => character.systemPrompt.trim().isNotEmpty,
+            'jailbreak' || 'postHistoryInstructions' =>
+              character.postHistoryInstructions.trim().isNotEmpty,
+            _ => false,
+          };
+      if (instruction != null &&
+          !overridden &&
+          item != null &&
+          item.marker != true &&
+          item.content.trim().isNotEmpty &&
+          (item.content.contains('<length_target>') ||
+              item.name.contains('篇幅') ||
+              item.name.contains('字数'))) {
+        item = item.copyWith(content: '$instruction\n${item.content}');
+        instruction = null;
+      }
 
       // In-chat preset prompts (injection_position == 1) are injected into the
       // history at their injection depth instead of a pre/post-history bucket.
@@ -1260,13 +1302,24 @@ class RustBridge {
       }
     }
 
+    if (instruction != null) {
+      postHistory.add(
+        ChatMessageInput(
+          role: 'system',
+          content: instruction,
+          identifier: 'luna:wordRange',
+        ),
+      );
+    }
+
     // Process history messages with Macros + Prompt Regex
     final processedHistory = <ChatMessageInput>[];
     for (var i = 0; i < messages.length; i++) {
       final m = messages[i];
       final depth = messages.length - 1 - i;
       var txt = resolveText(m.activeContent);
-      if (regexScripts.isNotEmpty) {
+      if (regexScripts.isNotEmpty &&
+          (m.role == 'user' || m.role == 'assistant')) {
         txt = _dartApplyRegex(
           text: txt,
           scripts: regexScripts,

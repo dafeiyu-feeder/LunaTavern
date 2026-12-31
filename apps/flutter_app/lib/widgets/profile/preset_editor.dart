@@ -12,7 +12,7 @@ import 'preset_prompt_order.dart';
 /// Full Luna-themed Chat Completion preset editor.
 ///
 /// The first tab edits the prompt orchestration, the second the sampling
-/// parameters, and the preset name sits above both. All edits stay in a local
+/// parameters, and the third controls embedded scripts. All edits stay in a local
 /// draft until an explicit save or save-as-copy; leaving with unsaved changes
 /// asks for confirmation first. A preset created with [isNew] only lands in
 /// the repository on save, and a save-as-copy from inside a chat binds that
@@ -54,7 +54,7 @@ class _PresetEditorScreenState extends State<PresetEditorScreen>
     _isNew = widget.isNew;
     _nameCtrl = TextEditingController(text: widget.preset.name)
       ..addListener(_onNameChanged);
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -262,12 +262,13 @@ class _PresetEditorScreenState extends State<PresetEditorScreen>
             tabs: const [
               Tab(text: 'Prompt 编排'),
               Tab(text: '采样参数'),
+              Tab(text: '正则脚本'),
             ],
           ),
         ),
         body: Column(
           children: [
-            // Preset name + affected-chat count stay visible above both tabs.
+            // Preset name + affected-chat count stay visible above the tabs.
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
               child: LunaGlassCard(
@@ -313,12 +314,60 @@ class _PresetEditorScreenState extends State<PresetEditorScreen>
                     onChanged: _apply,
                   ),
                   PresetParameters(preset: _draft, onChanged: _apply),
+                  PresetScripts(draft: _draft, onChanged: _apply),
                 ],
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class PresetScripts extends StatelessWidget {
+  const PresetScripts({
+    super.key,
+    required this.draft,
+    required this.onChanged,
+  });
+  final ChatCompletionPreset draft;
+  final ValueChanged<ChatCompletionPreset> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scripts = draft.regexScripts;
+    return ListView(
+      children: [
+        if (draft.hasHelper)
+          const ListTile(
+            leading: Icon(Icons.info_outline),
+            title: Text('酒馆助手脚本已保留，暂不支持运行'),
+          ),
+        if (scripts.isEmpty) const ListTile(title: Text('此预设没有内嵌正则脚本')),
+        for (final (i, s) in scripts.indexed)
+          SwitchListTile(
+            title: Text(s.scriptName),
+            value: !s.disabled,
+            onChanged: (v) => onChanged(draft.toggleScript(i, v)),
+            subtitle: Wrap(
+              spacing: 6,
+              children: [
+                Chip(
+                  label: Text(
+                    s.markdownOnly == s.promptOnly
+                        ? '显示和提示词'
+                        : s.promptOnly
+                        ? '仅提示词'
+                        : '仅显示',
+                  ),
+                ),
+                if (s.unsupportedDisplay)
+                  const Chip(label: Text('HTML 显示暂不支持')),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
