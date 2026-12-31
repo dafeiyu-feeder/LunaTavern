@@ -11,6 +11,7 @@ const defaults = <String, dynamic>{
   'blur': 0.0,
   'light': 100.0,
   'background': 0.0,
+  'smoothStream': true,
   'quick': '（|）\n“|”\n**|**\n【|】\n「|」',
   'action.italic': false,
   'strong.bold': true,

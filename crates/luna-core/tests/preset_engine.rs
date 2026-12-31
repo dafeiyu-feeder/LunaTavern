@@ -545,3 +545,62 @@ fn hfeilong_preserves_protected_rows_and_switches_style() {
         assert!(!text.contains("180～320"));
     }
 }
+
+#[test]
+fn custom_overlay_and_bracket_style_inject_cleanly() {
+    let book = WorldInfoBook {
+        id: "wb-overlay".to_string(),
+        name: "后置世界书".to_string(),
+        entries: vec![WorldInfoEntry {
+            id: "wi-after".to_string(),
+            content: "后置世界书内容".to_string(),
+            constant: true,
+            position: WorldInfoPosition::AfterChar,
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+
+    let result = build_prompt(&PromptBuildInput {
+        character: test_character(),
+        messages: history(2),
+        world_books: vec![book],
+        preset: Some(default_chat_preset()),
+        custom_overlay: Some("{{char}}对{{user}}格外耐心，喜欢在下雨天递热茶。".into()),
+        bracket_style: Some("high".into()),
+        ..Default::default()
+    });
+    let ids = identifiers(&result);
+    let scenario_idx = ids.iter().position(|id| *id == "scenario").unwrap();
+    let overlay_idx = ids
+        .iter()
+        .position(|id| *id == "luna:custom_overlay")
+        .unwrap();
+    let wi_after_idx = ids.iter().position(|id| *id == "worldInfoAfter").unwrap();
+    let bracket_idx = ids
+        .iter()
+        .position(|id| *id == "luna:bracket_style")
+        .unwrap();
+
+    assert!(scenario_idx < overlay_idx);
+    assert!(overlay_idx < wi_after_idx);
+    assert!(bracket_idx > wi_after_idx);
+
+    let overlay_msg = &result.messages[overlay_idx];
+    assert!(overlay_msg.content.contains("沈清河对User格外耐心"));
+
+    let bracket_msg = &result.messages[bracket_idx];
+    assert!(bracket_msg.content.contains("增加细腻的"));
+
+    let default_style = build_prompt(&PromptBuildInput {
+        character: test_character(),
+        messages: history(2),
+        preset: Some(default_chat_preset()),
+        bracket_style: Some("default".into()),
+        ..Default::default()
+    });
+    assert!(default_style
+        .messages
+        .iter()
+        .all(|m| m.identifier.as_deref() != Some("luna:bracket_style")));
+}

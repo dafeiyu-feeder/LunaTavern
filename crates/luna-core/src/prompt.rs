@@ -435,6 +435,10 @@ pub fn export_st_preset_json(preset: &ChatCompletionPreset) -> Value {
 pub struct PromptBuildInput {
     #[serde(default)]
     pub word_range: Option<[u32; 2]>,
+    #[serde(default, alias = "custom_overlay")]
+    pub custom_overlay: Option<String>,
+    #[serde(default, alias = "bracket_style")]
+    pub bracket_style: Option<String>,
     pub character: LunaCharacter,
     #[serde(default)]
     pub persona: Option<Persona>,
@@ -765,6 +769,13 @@ pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
     let mut before_history: Vec<PromptMessage> = Vec::new();
     let mut after_history: Vec<PromptMessage> = Vec::new();
     let mut seen_chat_history = false;
+    let custom_overlay_text = input
+        .custom_overlay
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| sub(&format!("[用户专属补充设定（仅对本次互动生效）]\n{s}")));
+    let mut overlay_injected = false;
 
     let push_to_bucket = |seen: bool,
                           before: &mut Vec<PromptMessage>,
@@ -925,6 +936,21 @@ pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
                 }
             }
             "worldInfoAfter" => {
+                if !overlay_injected {
+                    if let Some(ref overlay) = custom_overlay_text {
+                        push_to_bucket(
+                            seen_chat_history,
+                            &mut before_history,
+                            &mut after_history,
+                            PromptMessage {
+                                role: PromptRole::System,
+                                content: overlay.clone(),
+                                identifier: Some("luna:custom_overlay".to_string()),
+                            },
+                        );
+                        overlay_injected = true;
+                    }
+                }
                 let text = sub(&join_world_info_entries(
                     &activated_world_info.by_position.after_char,
                 ));
@@ -940,6 +966,21 @@ pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
                 );
             }
             "dialogueExamples" => {
+                if !overlay_injected {
+                    if let Some(ref overlay) = custom_overlay_text {
+                        push_to_bucket(
+                            seen_chat_history,
+                            &mut before_history,
+                            &mut after_history,
+                            PromptMessage {
+                                role: PromptRole::System,
+                                content: overlay.clone(),
+                                identifier: Some("luna:custom_overlay".to_string()),
+                            },
+                        );
+                        overlay_injected = true;
+                    }
+                }
                 if !character.mes_example.trim().is_empty() {
                     let text = sub(&format!("[Example Dialogue]\n{}", character.mes_example));
                     push_to_bucket(
@@ -955,6 +996,16 @@ pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
                 }
             }
             "chatHistory" => {
+                if !overlay_injected {
+                    if let Some(ref overlay) = custom_overlay_text {
+                        before_history.push(PromptMessage {
+                            role: PromptRole::System,
+                            content: overlay.clone(),
+                            identifier: Some("luna:custom_overlay".to_string()),
+                        });
+                        overlay_injected = true;
+                    }
+                }
                 for inj in &extra_injections {
                     if inj.position.as_deref() == Some("before_history") || inj.position.is_none() {
                         let text = sub(&inj.content);
@@ -1012,6 +1063,16 @@ pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
         }
     }
 
+    if !overlay_injected {
+        if let Some(overlay) = custom_overlay_text {
+            before_history.push(PromptMessage {
+                role: PromptRole::System,
+                content: overlay,
+                identifier: Some("luna:custom_overlay".to_string()),
+            });
+        }
+    }
+
     if !seen_chat_history {
         for inj in &extra_injections {
             if inj.position.as_deref() == Some("before_history") || inj.position.is_none() {
@@ -1054,6 +1115,24 @@ pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
             content,
             identifier: Some("luna:wordRange".into()),
         });
+    }
+
+    match input.bracket_style.as_deref().map(str::trim) {
+        Some("high") => {
+            after_history.push(PromptMessage {
+                role: PromptRole::System,
+                content: "[描写风格偏好：请增加细腻的（动作、神态与环境细节）括号描写比重，丰富画面感与情绪张力。]".into(),
+                identifier: Some("luna:bracket_style".into()),
+            });
+        }
+        Some("low") => {
+            after_history.push(PromptMessage {
+                role: PromptRole::System,
+                content: "[描写风格偏好：请减少括号动作与环境描写，保持精炼，以更直接紧凑的对白推进剧情节奏。]".into(),
+                identifier: Some("luna:bracket_style".into()),
+            });
+        }
+        _ => {}
     }
 
     // Token budget trimming for chat history

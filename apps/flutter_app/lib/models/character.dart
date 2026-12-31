@@ -238,6 +238,9 @@ class LunaCharacter {
 
   String get displayCover => (cover != null && cover!.isNotEmpty) ? cover! : avatar;
 
+  /// Optional display-only intro that is shown in UI cards/headers without being sent to the LLM.
+  String get publicIntro => (extensions['luna_public_intro'] ?? '').toString().trim();
+
   factory LunaCharacter.fromJson(Map<String, dynamic> json) {
     // Support both flat LunaCharacter JSON and V2 envelope { spec: 'chara_card_v2', data: {...} }
     final Map<String, dynamic> src = (json['data'] is Map &&

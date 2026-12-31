@@ -396,6 +396,8 @@ class RustBridge {
 
   PromptBuildResult buildPrompt({
     WordRange? wordRange,
+    String? customOverlay,
+    String? bracketStyle,
     required LunaCharacter character,
     Persona? persona,
     ChatCompletionPreset? preset,
@@ -420,6 +422,10 @@ class RustBridge {
                 .toList(),
           },
         if (wordRange != null) 'wordRange': [wordRange.min, wordRange.max],
+        if (customOverlay != null && customOverlay.trim().isNotEmpty)
+          'customOverlay': customOverlay.trim(),
+        if (bracketStyle != null && bracketStyle.trim().isNotEmpty)
+          'bracketStyle': bracketStyle.trim(),
         'messages': messages.map((m) => m.toJson()).toList(),
         'worldBooks': worldBooks.map((b) => b.toJson()).toList(),
         'storyMemories': storyMemories.map((m) => m.toJson()).toList(),
@@ -462,6 +468,8 @@ class RustBridge {
       storyMemories: storyMemories,
       regexScripts: [...regexScripts, ...activePreset.regexScripts],
       wordRange: wordRange,
+      customOverlay: customOverlay,
+      bracketStyle: bracketStyle,
       extraInjections: extraInjections,
       customMacros: customMacros,
       authorsNote: authorsNote,
@@ -994,6 +1002,8 @@ class RustBridge {
 
   PromptBuildResult _dartBuildPrompt({
     WordRange? wordRange,
+    String? customOverlay,
+    String? bracketStyle,
     required LunaCharacter character,
     Persona? persona,
     required ChatCompletionPreset preset,
@@ -1082,6 +1092,11 @@ class RustBridge {
     final postHistory = <ChatMessageInput>[];
     final depthInjections = <(int, ChatMessageInput)>[];
     bool seenHistory = false;
+    final trimmedOverlay = customOverlay?.trim() ?? '';
+    final overlayContent = trimmedOverlay.isEmpty
+        ? null
+        : resolveText('[用户专属补充设定（仅对本次互动生效）]\n$trimmedOverlay');
+    bool overlayInjected = false;
 
     void pushItem(ChatMessageInput msg) {
       if (msg.content.trim().isEmpty) return;
@@ -1090,6 +1105,16 @@ class RustBridge {
       } else {
         preHistory.add(msg);
       }
+    }
+
+    void maybeInjectOverlay() {
+      if (overlayInjected || overlayContent == null || overlayContent.isEmpty) return;
+      pushItem(ChatMessageInput(
+        role: 'system',
+        content: overlayContent,
+        identifier: 'luna:custom_overlay',
+      ));
+      overlayInjected = true;
     }
 
     // In-chat depth injections: World Info at_depth entries and the Author's Note block
@@ -1233,6 +1258,7 @@ class RustBridge {
           }
           break;
         case 'worldInfoAfter':
+          maybeInjectOverlay();
           if (wi.afterChar.isNotEmpty) {
             final joined = wi.afterChar.map((e) => resolveText(e.content)).join('\n\n');
             pushItem(ChatMessageInput(
@@ -1243,6 +1269,7 @@ class RustBridge {
           }
           break;
         case 'dialogueExamples':
+          maybeInjectOverlay();
           if (character.mesExample.trim().isNotEmpty) {
             pushItem(ChatMessageInput(
               role: 'system',
@@ -1252,6 +1279,7 @@ class RustBridge {
           }
           break;
         case 'chatHistory':
+          maybeInjectOverlay();
           seenHistory = true;
           break;
         case 'jailbreak':
@@ -1275,6 +1303,14 @@ class RustBridge {
             ));
           }
       }
+    }
+
+    if (!overlayInjected && overlayContent != null && overlayContent.isNotEmpty) {
+      preHistory.add(ChatMessageInput(
+        role: 'system',
+        content: overlayContent,
+        identifier: 'luna:custom_overlay',
+      ));
     }
 
     // Active story memories (if not already injected by story-memory plugin)
@@ -1316,6 +1352,25 @@ class RustBridge {
           role: 'system',
           content: instruction,
           identifier: 'luna:wordRange',
+        ),
+      );
+    }
+
+    final normalizedBracket = bracketStyle?.trim();
+    if (normalizedBracket == 'high') {
+      postHistory.add(
+        const ChatMessageInput(
+          role: 'system',
+          content: '[描写风格偏好：请增加细腻的（动作、神态与环境细节）括号描写比重，丰富画面感与情绪张力。]',
+          identifier: 'luna:bracket_style',
+        ),
+      );
+    } else if (normalizedBracket == 'low') {
+      postHistory.add(
+        const ChatMessageInput(
+          role: 'system',
+          content: '[描写风格偏好：请减少括号动作与环境描写，保持精炼，以更直接紧凑的对白推进剧情节奏。]',
+          identifier: 'luna:bracket_style',
         ),
       );
     }

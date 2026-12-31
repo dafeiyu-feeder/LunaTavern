@@ -153,6 +153,8 @@ class AppState extends ChangeNotifier {
   List<ConnectionProfile> _profiles = [];
   List<ExternalPluginPackage> _externalPlugins = [];
 
+  Map<String, CharacterOverlay> _characterOverlays = {};
+
   // Active Selection & Chat State
   String? _activeCharacterId;
   String? _activeSessionId;
@@ -328,6 +330,34 @@ class AppState extends ChangeNotifier {
   List<StoryMemoryEntry> memoriesForCharacter(String characterId) =>
       _memories.where((m) => m.characterId == characterId).toList();
 
+  CharacterOverlay overlayForCharacter(String characterId) =>
+      _characterOverlays[characterId] ?? const CharacterOverlay();
+
+  String? activeOverlayTextForCharacter(String characterId) {
+    final overlay = _characterOverlays[characterId];
+    if (overlay == null || !overlay.isActive) return null;
+    return overlay.text.trim();
+  }
+
+  Future<void> saveCharacterOverlay(
+    String characterId, {
+    required String text,
+    required bool enabled,
+  }) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) {
+      _characterOverlays.remove(characterId);
+    } else {
+      _characterOverlays[characterId] = CharacterOverlay(
+        text: trimmed,
+        enabled: enabled,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+      );
+    }
+    await _persistSettings();
+    notifyListeners();
+  }
+
   List<PluginSlotRegistration> getSlots(PluginSlotName slot) => pluginManager.getSlots(slot);
 
   void clearError() {
@@ -385,6 +415,17 @@ class AppState extends ChangeNotifier {
     _activePresetId = _settings['activePresetId']?.toString();
     _activePersonaId = _settings['activePersonaId']?.toString();
     _activeProfileId = _settings['activeProfileId']?.toString();
+    final rawOverlays = _settings['characterOverlays'];
+    _characterOverlays = {};
+    if (rawOverlays is Map) {
+      for (final entry in rawOverlays.entries) {
+        if (entry.value is Map) {
+          _characterOverlays[entry.key.toString()] = CharacterOverlay.fromJson(
+            Map<String, dynamic>.from(entry.value as Map),
+          );
+        }
+      }
+    }
 
     _characters = await repository.listCharacters();
     _worldBooks = await repository.listWorldBooks();
@@ -415,6 +456,10 @@ class AppState extends ChangeNotifier {
     if (_activePresetId != null) _settings['activePresetId'] = _activePresetId;
     if (_activePersonaId != null) _settings['activePersonaId'] = _activePersonaId;
     if (_activeProfileId != null) _settings['activeProfileId'] = _activeProfileId;
+    _settings['characterOverlays'] = {
+      for (final entry in _characterOverlays.entries)
+        entry.key: entry.value.toJson(),
+    };
     await repository.saveSettings(_settings);
   }
 
@@ -536,6 +581,7 @@ class AppState extends ChangeNotifier {
       createdAt: now,
       updatedAt: now,
       lastMessagePreview: messages.isNotEmpty ? _previewText(messages.first.activeContent) : null,
+      extra: {'messageCount': messages.length},
     );
 
     await repository.saveSession(session);
@@ -585,6 +631,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setBracketStyle(String sessionId, String style) async {
+    final session = _sessions.firstWhere((s) => s.id == sessionId);
+    await repository.saveSession(session.withBracketStyle(style));
+    _sessions = await repository.listSessions();
+    notifyListeners();
+  }
+
   Future<void> renameSession(String sessionId, String newTitle) async {
     final idx = _sessions.indexWhere((s) => s.id == sessionId);
     if (idx < 0) return;
@@ -616,6 +669,47 @@ class AppState extends ChangeNotifier {
 
     final session = activeSession ?? await createNewSession(char.id);
     await _generateAssistantReply(char: char, session: session, input: text);
+  }
+
+  /// Inserts a centered scene narration beat (`/旁白`) and optionally prompts the character to respond.
+  Future<void> sendNarration(String rawText, {bool triggerReply = true}) async {
+    final text = rawText.trim();
+    if (text.isEmpty || isStreaming) return;
+    final char = activeCharacter;
+    if (char == null) return;
+
+    final session = activeSession ?? await createNewSession(char.id);
+    final narrationMsg = ChatMessage(
+      id: 'msg_${_uuid.v4()}',
+      sessionId: session.id,
+      role: 'system',
+      content: text,
+      swipes: [text],
+      parentMessageId: _activeMessages.lastOrNull?.id,
+      timestamp: DateTime.now().millisecondsSinceEpoch,
+      extra: const {'isNarration': true},
+    );
+    _activeMessages = [..._activeMessages, narrationMsg];
+    await _saveActiveSessionMessages(preview: '【旁白】$text');
+    notifyListeners();
+
+    if (triggerReply && (activeProfile?.hasApiKey ?? false)) {
+      await _generateAssistantReply(char: char, session: session);
+    }
+  }
+
+  /// Continues the story naturally from the latest turn without adding a user bubble.
+  Future<void> continueLastResponse() async {
+    if (isStreaming || _activeSessionId == null || _activeMessages.isEmpty) return;
+    final char = activeCharacter;
+    final session = activeSession;
+    if (char == null || session == null) return;
+
+    await _generateAssistantReply(
+      char: char,
+      session: session,
+      continuePrompt: '[继续演绎：请紧承上一条剧情自然往下续写，不要重复已写过的内容。]',
+    );
   }
 
   void cancelGeneration() {
@@ -683,7 +777,12 @@ class AppState extends ChangeNotifier {
     swipes[swipeIdx] = newContent;
 
     final next = List<ChatMessage>.from(_activeMessages);
-    next[idx] = msg.copyWith(content: newContent, swipes: swipes);
+    final changed = newContent != msg.activeContent;
+    next[idx] = msg.copyWith(
+      content: newContent,
+      swipes: swipes,
+      extra: changed ? {...msg.extra, 'edited': true} : msg.extra,
+    );
     _activeMessages = next;
     await _saveActiveSessionMessages(preview: _activeMessages.last.activeContent);
     notifyListeners();
@@ -707,7 +806,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<ChatSession?> branchFromMessage(String messageId, {String? title}) async {
+  Future<ChatSession?> branchFromMessage(
+    String messageId, {
+    String? title,
+    String? note,
+    bool switchToNew = true,
+  }) async {
     final current = activeSession;
     final char = activeCharacter;
     if (current == null || char == null) return null;
@@ -715,20 +819,23 @@ class AppState extends ChangeNotifier {
     if (idx < 0) return null;
 
     final now = DateTime.now().millisecondsSinceEpoch;
-    final selection = ++_selection;
+    final selection = switchToNew ? ++_selection : _selection;
     final newSessionId = 'chat_${_uuid.v4()}';
     final branchId = 'branch_${_uuid.v4().substring(0, 8)}';
     final clonedMsgs = _activeMessages
         .sublist(0, idx + 1)
         .map((m) => m.copyWith(sessionId: newSessionId, branchId: branchId))
         .toList();
+    final trimmedNote = note?.trim();
 
     final branched = ChatSession(
       id: newSessionId,
       characterId: char.id,
       personaId: current.personaId,
       presetId: current.presetId,
-      title: title ?? '${char.name} · 剧情分支',
+      title: (title != null && title.trim().isNotEmpty)
+          ? title.trim()
+          : '${char.name} · 平行存档',
       worldBookIds: List<String>.from(current.worldBookIds),
       activeBranchId: branchId,
       createdAt: now,
@@ -737,7 +844,10 @@ class AppState extends ChangeNotifier {
       extra: {
         'parentSessionId': current.id,
         'branchedFromMessageId': messageId,
+        'messageCount': clonedMsgs.length,
         if (current.wordRange != null) 'wordRange': current.wordRange!.toJson(),
+        if (current.bracketStyle != 'default') 'bracketStyle': current.bracketStyle,
+        if (trimmedNote != null && trimmedNote.isNotEmpty) 'slotNote': trimmedNote,
         'actionOptions': current.actionsEnabled,
       },
     );
@@ -745,7 +855,10 @@ class AppState extends ChangeNotifier {
     await repository.saveSession(branched);
     await repository.saveMessages(newSessionId, clonedMsgs);
     _sessions = await repository.listSessions();
-    if (selection != _selection) return branched;
+    if (!switchToNew || selection != _selection) {
+      notifyListeners();
+      return branched;
+    }
     _activeSessionId = branched.id;
     _activeMessages = clonedMsgs;
     pluginManager.events.emit(LunaEvents.chatBranched, {
@@ -754,6 +867,21 @@ class AppState extends ChangeNotifier {
     });
     notifyListeners();
     return branched;
+  }
+
+  /// Snapshots the entire current session into a named parallel save slot (`ChatSlot`).
+  Future<ChatSession?> saveCurrentAsSlot({
+    required String title,
+    String? note,
+    bool switchToNew = false,
+  }) async {
+    if (_activeMessages.isEmpty) return null;
+    return branchFromMessage(
+      _activeMessages.last.id,
+      title: title,
+      note: note,
+      switchToNew: switchToNew,
+    );
   }
 
   Future<ChatMessage> _prepareInput(
@@ -796,8 +924,12 @@ class AppState extends ChangeNotifier {
   }
 
   Future<PromptBuildResult> _assemblePrompt(
-    LunaCharacter char, ChatSession session, ChatCompletionPreset preset, List<ChatMessage> history,
-  ) async {
+    LunaCharacter char,
+    ChatSession session,
+    ChatCompletionPreset preset,
+    List<ChatMessage> history, {
+    String? continuePrompt,
+  }) async {
     char = storyCharacter(char);
     history = storyHistory(history);
     final linked = {...char.worldBookIds, ...session.worldBookIds};
@@ -813,7 +945,15 @@ class AppState extends ChangeNotifier {
       customMacros: pluginManager.resolveCustomMacros(
         _buildMacroContext(char, history: history, persona: persona),
       ),
-      extraInjections: [],
+      extraInjections: [
+        if (continuePrompt != null && continuePrompt.trim().isNotEmpty)
+          PromptInjectionItem(
+            role: 'user',
+            position: 'end',
+            identifier: 'luna:continue',
+            content: continuePrompt.trim(),
+          ),
+      ],
     );
     await pluginManager.runBeforePromptBuild(before);
     final built = rustBridge.buildPrompt(
@@ -825,6 +965,8 @@ class AppState extends ChangeNotifier {
       storyMemories: before.storyMemories,
       regexScripts: before.regexScripts,
       wordRange: session.wordRange ?? preset.defaultRange,
+      customOverlay: activeOverlayTextForCharacter(char.id),
+      bracketStyle: session.bracketStyle,
       extraInjections: before.extraInjections.map((e) => e.toJson()).toList(),
       customMacros: before.customMacros,
     );
@@ -849,6 +991,7 @@ class AppState extends ChangeNotifier {
     required ChatSession session,
     String? appendSwipeToMessageId,
     String? input,
+    String? continuePrompt,
   }) async {
     final profile = activeProfile;
     if (profile == null) {
@@ -876,7 +1019,13 @@ class AppState extends ChangeNotifier {
       }
       if (reply.token.isCancelled) return;
       final history = reply.messages.where((m) => m.id != appendSwipeToMessageId).toList();
-      final prompt = await _assemblePrompt(char, session, preset, history);
+      final prompt = await _assemblePrompt(
+        char,
+        session,
+        preset,
+        history,
+        continuePrompt: continuePrompt,
+      );
       if (reply.token.isCancelled) return;
       await _consumeReply(reply, char, session, profile, preset, prompt);
     } finally {
@@ -1058,6 +1207,7 @@ class AppState extends ChangeNotifier {
       final updated = _sessions[idx].copyWith(
         updatedAt: DateTime.now().millisecondsSinceEpoch,
         lastMessagePreview: preview != null ? _previewText(preview) : _sessions[idx].lastMessagePreview,
+        extra: {..._sessions[idx].extra, 'messageCount': messages.length},
       );
       await repository.saveSession(updated);
       _sessions = await repository.listSessions();
@@ -1128,6 +1278,110 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return null;
     }
+  }
+
+  /// Uses the user's configured LLM to distill selected turns into a crisp Event Bond.
+  Future<({String title, String content, List<String> keywords})?> distillEventBond(
+    List<ChatMessage> selectedMessages,
+  ) async {
+    final char = activeCharacter;
+    final profile = activeProfile;
+    if (char == null || profile == null || !profile.hasApiKey || selectedMessages.isEmpty) {
+      _lastError = '请先配置可用的 API Key 并选择至少一条对话消息';
+      notifyListeners();
+      return null;
+    }
+    try {
+      return await StoryMemoryPlugin.distillEventBond(
+        provider: llmProvider,
+        profile: profile,
+        character: storyCharacter(char),
+        selectedMessages: storyHistory(selectedMessages),
+        persona: activePersona,
+      );
+    } catch (e) {
+      _lastError = '提炼事件羁绊失败: $e';
+      notifyListeners();
+      return null;
+    }
+  }
+
+  /// Saves an Event Bond into Story Memory and optionally syncs it into the character's World Info book.
+  Future<StoryMemoryEntry> addEventBond({
+    required String characterId,
+    required String title,
+    required String content,
+    List<String> keywords = const [],
+    bool alsoSaveToWorldInfo = false,
+  }) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final entry = StoryMemoryEntry(
+      id: 'mem_${_uuid.v4()}',
+      characterId: characterId,
+      sessionId: _activeSessionId,
+      title: title.trim().isEmpty ? '事件羁绊' : title.trim(),
+      content: content.trim(),
+      tags: ['事件羁绊', ...keywords.take(3)],
+      enabled: true,
+      importance: 9,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await saveMemory(entry);
+    if (alsoSaveToWorldInfo) {
+      await promoteMemoryToWorldInfo(entry, keywords: keywords);
+    }
+    return entry;
+  }
+
+  /// Promotes a Story Memory entry into a SillyTavern WorldInfo entry bound to the character.
+  Future<WorldInfoBook> promoteMemoryToWorldInfo(
+    StoryMemoryEntry memory, {
+    List<String>? keywords,
+  }) async {
+    final char = _characters.where((c) => c.id == memory.characterId).firstOrNull;
+    final charName = char?.name ?? '角色';
+    final bookId = 'wb_bonds_${memory.characterId}';
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final cleanedKeys = (keywords ?? const <String>[])
+        .map((k) => k.trim())
+        .where((k) => k.isNotEmpty)
+        .toList();
+
+    final newEntry = WorldInfoEntry(
+      id: 'wi_${_uuid.v4()}',
+      keys: cleanedKeys,
+      content: memory.content.trim(),
+      comment: memory.title.trim(),
+      enabled: true,
+      constant: cleanedKeys.isEmpty,
+      selective: false,
+      order: 120,
+      position: WorldInfoPosition.afterChar,
+    );
+
+    final existing = _worldBooks.where((b) => b.id == bookId).firstOrNull;
+    final book = existing != null
+        ? existing.copyWith(
+            entries: [...existing.entries, newEntry],
+            updatedAt: now,
+          )
+        : WorldInfoBook(
+            id: bookId,
+            name: '$charName · 事件羁绊书',
+            description: '由对话中沉淀的永久事件羁绊自动归档（支持 SillyTavern 世界书导出）',
+            entries: [newEntry],
+            createdAt: now,
+            updatedAt: now,
+          );
+    await saveWorldBook(book);
+
+    if (char != null && !char.worldBookIds.contains(book.id)) {
+      await saveCharacter(
+        char.copyWith(worldBookIds: [...char.worldBookIds, book.id]),
+      );
+    }
+    return book;
   }
 
   int _suggestionRevision = 0;

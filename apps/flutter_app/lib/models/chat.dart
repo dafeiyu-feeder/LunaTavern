@@ -103,6 +103,12 @@ class ChatMessage {
     return (val != null && val.trim().isNotEmpty) ? val : null;
   }
 
+  /// Whether this message has been manually edited by the user.
+  bool get isEdited => extra['edited'] == true;
+
+  /// Whether this message is an explicit scene narration beat (`/旁白`).
+  bool get isNarration => role == 'system' && extra['isNarration'] == true;
+
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
     final content = (json['content'] ?? '').toString();
     final rawSwipes = json['swipes'];
@@ -217,9 +223,33 @@ class WordRange {
 class ChatSession {
   bool get actionsEnabled => extra['actionOptions'] == true;
   WordRange? get wordRange => WordRange.parse(extra['wordRange']);
+  String get bracketStyle {
+    final raw = (extra['bracketStyle'] ?? 'default').toString().trim();
+    return raw == 'high' || raw == 'low' ? raw : 'default';
+  }
+
+  String? get slotNote {
+    final raw = extra['slotNote']?.toString().trim();
+    return raw != null && raw.isNotEmpty ? raw : null;
+  }
+
+  int? get messageCount =>
+      extra['messageCount'] is num ? (extra['messageCount'] as num).toInt() : null;
+
   ChatSession withWordRange(WordRange? range) {
     final data = Map<String, dynamic>.of(extra)..remove('wordRange');
     if (range != null) data['wordRange'] = range.toJson();
+    return copyWith(extra: data);
+  }
+
+  ChatSession withBracketStyle(String style) {
+    final normalized = style == 'high' || style == 'low' ? style : 'default';
+    final data = Map<String, dynamic>.of(extra);
+    if (normalized == 'default') {
+      data.remove('bracketStyle');
+    } else {
+      data['bracketStyle'] = normalized;
+    }
     return copyWith(extra: data);
   }
 
@@ -308,6 +338,47 @@ class ChatSession {
       updatedAt: updatedAt ?? this.updatedAt,
       lastMessagePreview: lastMessagePreview ?? this.lastMessagePreview,
       extra: extra ?? this.extra,
+    );
+  }
+}
+
+/// Non-destructive per-character personal overlay stored separately from the V2 character card.
+class CharacterOverlay {
+  final String text;
+  final bool enabled;
+  final int updatedAt;
+
+  const CharacterOverlay({
+    this.text = '',
+    this.enabled = true,
+    this.updatedAt = 0,
+  });
+
+  bool get isActive => enabled && text.trim().isNotEmpty;
+
+  factory CharacterOverlay.fromJson(Map<String, dynamic> json) {
+    return CharacterOverlay(
+      text: (json['text'] ?? '').toString(),
+      enabled: json['enabled'] != false,
+      updatedAt: _toInt(json['updatedAt'] ?? json['updated_at'], 0),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'text': text,
+        'enabled': enabled,
+        'updatedAt': updatedAt,
+      };
+
+  CharacterOverlay copyWith({
+    String? text,
+    bool? enabled,
+    int? updatedAt,
+  }) {
+    return CharacterOverlay(
+      text: text ?? this.text,
+      enabled: enabled ?? this.enabled,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 }

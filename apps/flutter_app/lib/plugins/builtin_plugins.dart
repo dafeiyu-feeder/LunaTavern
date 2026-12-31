@@ -185,6 +185,63 @@ class StoryMemoryPlugin extends LunaPlugin {
       preset: defaultChatPreset.copyWith(temperature: 0.4, maxTokens: 400),
     );
   }
+
+  /// Distills user-selected messages into a concise Event Bond (title + 1-2 sentence summary + keywords).
+  static Future<({String title, String content, List<String> keywords})> distillEventBond({
+    required GenerationProvider provider,
+    required ConnectionProfile profile,
+    required LunaCharacter character,
+    required List<ChatMessage> selectedMessages,
+    Persona? persona,
+  }) async {
+    final userName = persona?.name ?? '旅人';
+    final transcript = selectedMessages
+        .map((m) {
+          final speaker = m.role == 'user'
+              ? userName
+              : (m.role == 'system' ? '旁白' : character.name);
+          return '$speaker: ${m.activeContent}';
+        })
+        .join('\n\n');
+
+    final raw = await provider.completeChat(
+      profile: profile,
+      messages: [
+        const ChatMessageInput(
+          role: 'system',
+          content: '你是互动故事事件羁绊提炼助手。请将用户勾选的片段提炼为一条永久记忆，严格按以下三行格式输出（不要 Markdown、不要多余说明）：\n标题：<6到14字的简短事件名>\n摘要：<1到2句精炼中文，保留关键人物、约定、物品与情感变化>\n关键词：<2到4个用中文逗号分隔的触发词>',
+        ),
+        ChatMessageInput(
+          role: 'user',
+          content: '角色：${character.name}\n玩家：$userName\n选定片段：\n$transcript',
+        ),
+      ],
+      preset: defaultChatPreset.copyWith(temperature: 0.35, maxTokens: 260),
+    );
+
+    String title = '${character.name} · 事件羁绊';
+    String content = raw.trim();
+    List<String> keywords = const [];
+    for (final line in raw.split('\n')) {
+      final t = line.trim();
+      if (t.startsWith('标题：') || t.startsWith('标题:')) {
+        final v = t.substring(3).trim();
+        if (v.isNotEmpty) title = v;
+      } else if (t.startsWith('摘要：') || t.startsWith('摘要:')) {
+        final v = t.substring(3).trim();
+        if (v.isNotEmpty) content = v;
+      } else if (t.startsWith('关键词：') || t.startsWith('关键词:')) {
+        keywords = t
+            .substring(4)
+            .split(RegExp(r'[,，、\s]+'))
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .take(5)
+            .toList();
+      }
+    }
+    return (title: title, content: content, keywords: keywords);
+  }
 }
 
 /// 5. Built-in Plugin: `luna.reply-inspiration`
