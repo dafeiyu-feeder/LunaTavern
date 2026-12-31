@@ -604,9 +604,7 @@ class AppState extends ChangeNotifier {
     final idx = greetingIndex.clamp(0, first.swipes.length - 1);
     final updated = first.copyWith(swipeId: idx, content: first.swipes[idx]);
     _activeMessages = [updated, ..._activeMessages.skip(1)];
-    final pending = _reply;
-    if (pending != null) pending.messages = _activeMessages;
-    await repository.saveMessages(_activeSessionId!, _activeMessages);
+    await _saveActiveSessionMessages(preview: _activeMessages.last.activeContent);
     notifyListeners();
   }
 

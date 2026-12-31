@@ -19,6 +19,7 @@ import '../widgets/chat/chat_drawers.dart';
 import '../widgets/chat/word_range_dialog.dart';
 import '../widgets/chat/message_bubble.dart';
 import '../widgets/profile/presets_screen.dart';
+import '../widgets/profile/connection_profiles_screen.dart';
 
 /// Full-screen portrait chat and continuous story reader.
 class ChatScreen extends StatefulWidget {
@@ -27,11 +28,13 @@ class ChatScreen extends StatefulWidget {
     required this.characterId,
     this.sessionId,
     this.initialMessage,
+    this.createNew = false,
   });
 
   final String characterId;
   final String? sessionId;
   final String? initialMessage;
+  final bool createNew;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -153,12 +156,26 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!mounted) return;
     final state = context.read<AppState>();
     _owner = state;
+    final requested = widget.sessionId;
+    late final String target;
     try {
-      if (widget.sessionId != null &&
-          state.sessions.any((s) => s.id == widget.sessionId)) {
-        await state.selectSession(widget.sessionId!);
+      if (requested != null) {
+        if (!state.sessions.any(
+          (s) => s.id == requested && s.characterId == widget.characterId,
+        )) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('找不到这个篇章，请重新选择')));
+          Navigator.pop(context);
+          return;
+        }
+        await state.selectSession(requested);
+        target = requested;
       } else {
-        await state.openCharacterChat(widget.characterId);
+        final session = await state.openCharacterChat(
+          widget.characterId,
+          createNew: widget.createNew,
+        );
+        target = session.id;
       }
     } finally {
       if (mounted) {
@@ -168,8 +185,17 @@ class _ChatScreenState extends State<ChatScreen> {
     }
 
     final initial = widget.initialMessage?.trim();
-    if (mounted && initial != null && initial.isNotEmpty) {
-      await _handleSendText(initial);
+    if (mounted &&
+        initial != null &&
+        initial.isNotEmpty &&
+        state.activeSession?.id == target) {
+      // The initial load can complete before the next build binds the draft.
+      final draft = _drafts.putIfAbsent(target, TextEditingController.new);
+      draft.value = TextEditingValue(
+        text: initial,
+        selection: TextSelection.collapsed(offset: initial.length),
+      );
+      if (!state.isStreaming) await _handleSendText(initial, draft: draft);
     }
   }
 
@@ -215,10 +241,16 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _openApiSettings() {
-    Navigator.of(context).pop('open_profile');
+    _inputFocusNode.unfocus();
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const ConnectionProfilesScreen()));
   }
 
-  Future<void> _handleSendText(String rawText) async {
+  Future<void> _handleSendText(
+    String rawText, {
+    TextEditingController? draft,
+  }) async {
     final text = rawText.trim();
     if (_loadingSession || text.isEmpty) return;
 
@@ -236,7 +268,7 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
 
-    _inputController.clear();
+    (draft ?? _inputController).clear();
     _follow = true;
     HapticFeedback.selectionClick();
     _scrollToBottom();
@@ -1001,15 +1033,30 @@ class _ChatScreenState extends State<ChatScreen> {
     AppState state,
     LunaCharacter char,
     List<PluginSlotRegistration> slots,
+    List<StoryAction> overflow,
   ) async {
     final current = _session;
-    final selected = await showModalBottomSheet<PluginSlotRegistration>(
+    _inputFocusNode.unfocus();
+    final selected = await showModalBottomSheet<VoidCallback>(
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
         child: ListView(
           shrinkWrap: true,
           children: [
+            for (final action in overflow)
+              ListTile(
+                leading: Icon(action.icon),
+                title: Text(action.label),
+                enabled: action.onPressed != null,
+                onTap: () => Navigator.pop(ctx, action.onPressed),
+              ),
+            ListTile(
+              leading: const Icon(Icons.data_object_rounded),
+              title: const Text('快捷符号'),
+              subtitle: const Text('长按发送键左侧的符号也能选择'),
+              onTap: () => Navigator.pop(ctx, _symbols),
+            ),
             for (final slot in slots)
               ListTile(
                 leading: Icon(resolvePluginSlotIcon(slot.icon)),
@@ -1019,14 +1066,17 @@ class _ChatScreenState extends State<ChatScreen> {
                         '${state.memoriesForCharacter(char.id).where((m) => m.enabled).length} 条启用',
                       )
                     : null,
-                onTap: () => Navigator.pop(ctx, slot),
+                onTap: () => Navigator.pop<VoidCallback>(
+                  ctx,
+                  () => _handlePluginSlotTap(slot, state, char),
+                ),
               ),
           ],
         ),
       ),
     );
     if (mounted && selected != null && current == _session) {
-      _handlePluginSlotTap(selected, state, char);
+      selected();
     }
   }
 
@@ -1046,11 +1096,46 @@ class _ChatScreenState extends State<ChatScreen> {
     final session = state.activeSession;
     final busy = _loadingSession || state.isStreaming;
     final range =
-        (session?.wordRange ?? state.activePreset.defaultRange)?.label ?? '跟随';
+        (session?.wordRange ?? state.activePreset.defaultRange)?.label ??
+        '跟随预设';
     final media = MediaQuery.of(context);
     final space =
         media.size.height - media.viewInsets.bottom - media.padding.vertical;
     final compact = space < 430;
+    final actions = <StoryAction>[
+      StoryAction(
+        icon: Icons.tune_rounded,
+        label: '预设',
+        onPressed: busy || session == null
+            ? null
+            : () => showChatPresets(context, draftText: _inputController.text),
+      ),
+      StoryAction(
+        icon: Icons.format_align_left_rounded,
+        label: '篇幅 · $range',
+        width: 80,
+        onPressed: busy || session == null
+            ? null
+            : () => _chooseLength(state, session),
+      ),
+      if (suggestion != null)
+        StoryAction(
+          icon: Icons.auto_awesome_rounded,
+          label: suggestion.title,
+          width: 60,
+          onPressed: busy || state.isGeneratingSuggestions
+              ? null
+              : () => _handlePluginSlotTap(suggestion, state, char),
+        ),
+      StoryAction(
+        icon: Icons.history_rounded,
+        label: '历史',
+        onPressed: _loadingSession
+            ? null
+            : () => showSessionBranchSheet(context: context, character: char),
+      ),
+    ];
+    final overflow = space < 300 ? actions : const <StoryAction>[];
     return SafeArea(
       top: false,
       child: Padding(
@@ -1073,43 +1158,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                       ),
                     ),
-                  StoryAction(
-                    icon: Icons.tune_rounded,
-                    label: '预设',
-                    onPressed: busy || session == null
-                        ? null
-                        : () => showChatPresets(
-                            context,
-                            draftText: _inputController.text,
-                          ),
-                  ),
-                  StoryAction(
-                    icon: Icons.format_align_left_rounded,
-                    label: '篇幅 · $range',
-                    width: 80,
-                    onPressed: busy || session == null
-                        ? null
-                        : () => _chooseLength(state, session),
-                  ),
-                  if (suggestion != null)
-                    StoryAction(
-                      icon: Icons.auto_awesome_rounded,
-                      label: suggestion.title,
-                      width: 60,
-                      onPressed: busy || state.isGeneratingSuggestions
-                          ? null
-                          : () => _handlePluginSlotTap(suggestion, state, char),
-                    ),
-                  StoryAction(
-                    icon: Icons.history_rounded,
-                    label: '历史',
-                    onPressed: _loadingSession
-                        ? null
-                        : () => showSessionBranchSheet(
-                            context: context,
-                            character: char,
-                          ),
-                  ),
+                  ...actions,
                 ],
               ),
             SizedBox(height: compact ? 2 : 10),
@@ -1186,22 +1235,20 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    if (tools.isNotEmpty)
-                      IconButton(
-                        tooltip: '记忆本与快捷指令',
-                        icon: const Icon(
-                          Icons.add_circle_outline_rounded,
-                          color: Colors.white,
-                          size: 25,
-                        ),
-                        onPressed: _loadingSession
-                            ? null
-                            : () => _openTools(state, char, tools),
-                      )
-                    else
-                      const SizedBox(width: 12),
+                    IconButton(
+                      tooltip: '记忆本与快捷指令',
+                      icon: const Icon(
+                        Icons.add_circle_outline_rounded,
+                        color: Colors.white,
+                        size: 25,
+                      ),
+                      onPressed: _loadingSession
+                          ? null
+                          : () => _openTools(state, char, tools, overflow),
+                    ),
                     Expanded(
                       child: TextField(
+                        enabled: !_loadingSession,
                         controller: _inputController,
                         focusNode: _inputFocusNode,
                         minLines: 1,

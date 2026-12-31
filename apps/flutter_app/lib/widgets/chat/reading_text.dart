@@ -163,6 +163,20 @@ class ReadingParser {
   }
 }
 
+// Prefer a line the reader can answer over quoted names and sound effects.
+final _dialogue = RegExp(r'“[^”\n]+”|"[^"\n]+"|「[^」\n]+」|『[^』\n]+』');
+
+String greetingExcerpt(String source) {
+  final text = source.replaceAll(RegExp(r'\n{2,}'), '\n').trim();
+  for (final match in _dialogue.allMatches(text)) {
+    final quote = match[0]!;
+    if (quote.length >= 10 || quote.contains(RegExp(r'[？?！!。]'))) {
+      return text.substring(match.start);
+    }
+  }
+  return text;
+}
+
 class ReadingText extends StatefulWidget {
   final String text;
   final Reading reading;
@@ -227,6 +241,7 @@ class _ReadingTextState extends State<ReadingText> {
     }
     final style = TextStyle(
       fontFamily: 'serif',
+      fontWeight: FontWeight.normal,
       fontSize: 16 * widget.scale,
       height: 1.6,
     ).merge(parser.styles['plain']);
@@ -289,9 +304,7 @@ class _ReadingTextState extends State<ReadingText> {
         final clipped = painter.didExceedMaxLines;
         painter.dispose();
         if (!clipped) return Text.rich(span, style: style);
-        return withToggle(
-          parser.parse(text.replaceAll(RegExp(r'\n{2,}'), '\n'), false),
-        );
+        return withToggle(parser.parse(greetingExcerpt(text), false));
       },
     );
   }

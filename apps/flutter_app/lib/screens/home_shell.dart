@@ -28,22 +28,20 @@ class _HomeShellState extends State<HomeShell> {
     String characterId, {
     String? sessionId,
     String? initialMessage,
+    bool createNew = false,
   }) async {
-    final result = await Navigator.of(context).push<String>(
-      PageRouteBuilder<String>(
+    await Navigator.of(context).push<void>(
+      PageRouteBuilder<void>(
         transitionDuration: Duration.zero,
         reverseTransitionDuration: Duration.zero,
         pageBuilder: (_, _, _) => ChatScreen(
           characterId: characterId,
           sessionId: sessionId,
           initialMessage: initialMessage,
+          createNew: createNew,
         ),
       ),
     );
-
-    if (result == 'open_profile' && mounted) {
-      setState(() => _currentIndex = 3);
-    }
   }
 
   void _switchTab(int index) {
@@ -56,7 +54,8 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final pack = state.activeTheme;
-    final isMaoboxDiscover = _currentIndex == 0 && state.discoverViewMode == 'maobox';
+    final isMaoboxDiscover =
+        _currentIndex == 0 && state.discoverViewMode == 'maobox';
     final sessionCount = state.sessions.length;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -74,8 +73,7 @@ class _HomeShellState extends State<HomeShell> {
           index: _currentIndex,
           children: [
             DiscoverScreen(
-              onOpenCharacterChat: (id, {initialMessage}) =>
-                  _openCharacterChat(id, initialMessage: initialMessage),
+              onOpenCharacterChat: _openCharacterChat,
               onJumpToCreate: () => _switchTab(2),
             ),
             MessagesScreen(
@@ -150,7 +148,9 @@ class _FloatingGlassNavBar extends StatelessWidget {
               border: Border.all(color: borderColor, width: 1),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: darkGlass ? 0.36 : 0.12),
+                  color: Colors.black.withValues(
+                    alpha: darkGlass ? 0.36 : 0.12,
+                  ),
                   blurRadius: 24,
                   offset: const Offset(0, 10),
                 ),
@@ -179,12 +179,16 @@ class _FloatingGlassNavBar extends StatelessWidget {
                                 end: Alignment.bottomRight,
                                 colors: [
                                   themePack.accent.withValues(alpha: 0.28),
-                                  themePack.accentSecondary.withValues(alpha: 0.18),
+                                  themePack.accentSecondary.withValues(
+                                    alpha: 0.18,
+                                  ),
                                 ],
                               )
                             : null,
                         border: selected
-                            ? Border.all(color: themePack.accent.withValues(alpha: 0.45))
+                            ? Border.all(
+                                color: themePack.accent.withValues(alpha: 0.45),
+                              )
                             : null,
                       ),
                       child: Column(
@@ -197,7 +201,9 @@ class _FloatingGlassNavBar extends StatelessWidget {
                                 selected ? iconOn : iconOff,
                                 size: 22,
                                 color: selected
-                                    ? (darkGlass ? Colors.white : themePack.accent)
+                                    ? (darkGlass
+                                          ? Colors.white
+                                          : themePack.accent)
                                     : inactiveColor,
                               ),
                               if (i == 1 && messageCount > 0)
@@ -205,13 +211,18 @@ class _FloatingGlassNavBar extends StatelessWidget {
                                   right: -8,
                                   top: -4,
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4.5,
+                                      vertical: 1,
+                                    ),
                                     decoration: BoxDecoration(
                                       color: themePack.accent,
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Text(
-                                      messageCount > 99 ? '99+' : '$messageCount',
+                                      messageCount > 99
+                                          ? '99+'
+                                          : '$messageCount',
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 8.5,
@@ -227,9 +238,13 @@ class _FloatingGlassNavBar extends StatelessWidget {
                             label,
                             style: TextStyle(
                               fontSize: 10.8,
-                              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
                               color: selected
-                                  ? (darkGlass ? Colors.white : themePack.accent)
+                                  ? (darkGlass
+                                        ? Colors.white
+                                        : themePack.accent)
                                   : inactiveColor,
                             ),
                           ),

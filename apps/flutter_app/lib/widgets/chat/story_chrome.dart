@@ -39,7 +39,7 @@ class StoryIntro extends StatelessWidget {
           onTap: onOpen,
           borderRadius: BorderRadius.circular(14),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
+            padding: const EdgeInsets.fromLTRB(13, 10, 10, 10),
             child: Row(
               children: [
                 Expanded(
@@ -64,7 +64,8 @@ class StoryIntro extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontFamily: 'serif',
-                      fontSize: 15,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.normal,
                       height: 1.55,
                       color: Colors.white,
                     ),

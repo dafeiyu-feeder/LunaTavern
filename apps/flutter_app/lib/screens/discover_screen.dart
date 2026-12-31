@@ -13,13 +13,23 @@ import '../plugins/plugins.dart';
 import '../state/app_state.dart';
 import '../theme/glass_widgets.dart';
 import '../theme/luna_theme.dart';
+import '../widgets/chat/chat_drawers.dart';
+import '../widgets/chat/reading_text.dart';
+import '../widgets/chat/story_chrome.dart';
+
+typedef OpenStory = void Function(
+  String characterId, {
+  String? sessionId,
+  String? initialMessage,
+  bool createNew,
+});
 
 /// Flagship MaoBox / Xingye Discover screen with:
 /// - Default 星野风双列瀑布流 (`MasonryGridView.count`)
 /// - 1-tap toggle to 猫箱风全屏上下滑刷角色 (`PageView.builder(vertical)`) with inline quick-chat input
 /// - Category filter chips, search toggle, quick "+ 导入V2卡" shortcut, and plugin `discoverCard` slots.
 class DiscoverScreen extends StatefulWidget {
-  final void Function(String characterId, {String? initialMessage}) onOpenCharacterChat;
+  final OpenStory onOpenCharacterChat;
   final VoidCallback? onJumpToCreate;
 
   const DiscoverScreen({
@@ -467,8 +477,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 character: char,
                 themePack: pack,
                 userName: state.activePersona.name,
-                onOpenChat: ({String? initialMessage}) =>
-                    widget.onOpenCharacterChat(char.id, initialMessage: initialMessage),
+                latest: state.sessionsForCharacter(char.id).firstOrNull,
+                onOpenChat: widget.onOpenCharacterChat,
                 onTogglePin: () {
                   HapticFeedback.lightImpact();
                   state.togglePinCharacter(char.id);
@@ -477,8 +487,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             },
           ),
 
-        // Floating Translucent Header Overlay on top of Full-Screen Portrait
-        Positioned(
+        // Leave the composer reachable above short landscape keyboards.
+        if (MediaQuery.viewInsetsOf(context).bottom == 0) Positioned(
           top: 0,
           left: 0,
           right: 0,
@@ -872,7 +882,8 @@ class _MaoboxFullScreenCard extends StatefulWidget {
   final LunaCharacter character;
   final ThemePack themePack;
   final String userName;
-  final void Function({String? initialMessage}) onOpenChat;
+  final OpenStory onOpenChat;
+  final ChatSession? latest;
   final VoidCallback onTogglePin;
 
   const _MaoboxFullScreenCard({
@@ -881,6 +892,7 @@ class _MaoboxFullScreenCard extends StatefulWidget {
     required this.themePack,
     required this.userName,
     required this.onOpenChat,
+    required this.latest,
     required this.onTogglePin,
   });
 
@@ -890,7 +902,8 @@ class _MaoboxFullScreenCard extends StatefulWidget {
 
 class _MaoboxFullScreenCardState extends State<_MaoboxFullScreenCard> {
   final TextEditingController _quickInputCtrl = TextEditingController();
-  bool _showBio = false;
+  ChatSession? _draftSession;
+  bool _writing = false;
 
   @override
   void dispose() {
@@ -898,328 +911,226 @@ class _MaoboxFullScreenCardState extends State<_MaoboxFullScreenCard> {
     super.dispose();
   }
 
-  String _greetingPreview() {
-    final raw = widget.character.firstMes
+  void _open({bool startNew = false, bool send = false}) {
+    final target = _writing ? _draftSession : widget.latest;
+    final text = _quickInputCtrl.text.trim();
+    FocusScope.of(context).unfocus();
+    if (send && text.isNotEmpty) {
+      _quickInputCtrl.clear();
+      setState(() {
+        _writing = false;
+        _draftSession = null;
+      });
+    }
+    widget.onOpenChat(
+      widget.character.id,
+      sessionId: startNew ? null : target?.id,
+      createNew: startNew || target == null,
+      initialMessage: send && text.isNotEmpty ? text : null,
+    );
+  }
+
+  String _preview(ChatSession? target) {
+    final raw = target == null
+        ? widget.character.firstMes
+        : target.lastMessagePreview ?? '';
+    final text = raw
         .replaceAll('{{user}}', widget.userName)
         .replaceAll('{{char}}', widget.character.name)
         .replaceAll(RegExp(r'```[\s\S]*?```'), '')
         .replaceAll(RegExp(r'<[^>]+>'), '')
-        .replaceAll(RegExp(r'\s+'), ' ')
+        .replaceAll('**', '')
         .trim();
-    if (raw.isEmpty) {
-      return widget.character.tagline ?? '轻触进入与 ${widget.character.name} 的故事篇章…';
-    }
-    return raw.length > 130 ? '${raw.substring(0, 130)}…' : raw;
-  }
-
-  void _sendQuickChat() {
-    final text = _quickInputCtrl.text.trim();
-    if (text.isEmpty) {
-      widget.onOpenChat();
-      return;
-    }
-    _quickInputCtrl.clear();
-    FocusScope.of(context).unfocus();
-    widget.onOpenChat(initialMessage: text);
+    if (target != null) return text.isEmpty ? target.title : text;
+    return text.isEmpty
+        ? widget.character.tagline ?? '从第一句话开始'
+        : greetingExcerpt(text);
   }
 
   @override
   Widget build(BuildContext context) {
     final char = widget.character;
-    final pack = widget.themePack;
-    final charAccent =
-        LunaTheme.parseHexColor(char.extensions['luna_theme_accent']) ?? pack.accent;
-    final bottomPadding = MediaQuery.paddingOf(context).bottom;
-    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
-
+    final media = MediaQuery.of(context);
+    final keyboard = media.viewInsets.bottom;
+    final target = _writing ? _draftSession : widget.latest;
+    final label = target == null ? '开始聊天' : '继续聊';
+    void details() => showCharacterInfoSheet(context: context, character: char);
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Full-Screen Portrait
         GestureDetector(
-          onTap: () => widget.onOpenChat(),
+          onTap: keyboard > 0 ? FocusScope.of(context).unfocus : _open,
           child: PortraitImage(
             source: char.displayCover,
             fallbackLabel: char.name,
             fit: BoxFit.cover,
-            alignment: const Alignment(0, -0.22),
-            accentColor: charAccent,
+            alignment: const Alignment(0, -0.25),
+            accentColor:
+                LunaTheme.parseHexColor(char.extensions['luna_theme_accent']) ??
+                widget.themePack.accent,
           ),
         ),
-
-        // Cinematic Scrim
         const IgnorePointer(
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                stops: [0.0, 0.36, 0.65, 1.0],
+                stops: [0, .3, .55, .84, 1],
                 colors: [
-                  Color(0x55000000),
-                  Color(0x00000000),
-                  Color(0xAA080A14),
-                  Color(0xF5060811),
+                  Color(0x6509121E),
+                  Colors.transparent,
+                  Colors.transparent,
+                  Color(0xb40d1323),
+                  Color(0xe5121928),
                 ],
               ),
             ),
           ),
         ),
-
-        // Right-side MaoBox Action Rail
         Positioned(
-          right: 14,
-          bottom: bottomPadding + 230,
-          child: Column(
-            children: [
-              GlassIconButton(
-                icon: char.pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                active: char.pinned,
-                activeColor: charAccent,
-                tooltip: char.pinned ? '已置顶' : '置顶角色',
-                onPressed: widget.onTogglePin,
-              ),
-              const SizedBox(height: 12),
-              GlassIconButton(
-                icon: _showBio ? Icons.close_fullscreen_rounded : Icons.auto_stories_outlined,
-                active: _showBio,
-                activeColor: charAccent,
-                tooltip: '角色简介',
-                onPressed: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => _showBio = !_showBio);
-                },
-              ),
-              const SizedBox(height: 12),
-              GlassIconButton(
-                icon: Icons.chat_bubble_rounded,
-                active: true,
-                activeColor: charAccent,
-                tooltip: '进入沉浸对话',
-                onPressed: () => widget.onOpenChat(),
-              ),
-            ],
-          ),
-        ),
-
-        // Bottom Character Info + Greeting Preview Bubble + Direct Inline Quick-Chat Input
-        Positioned(
-          left: 16,
-          right: 16,
-          bottom: (keyboardInset > 0 ? keyboardInset + 14 : bottomPadding + 92),
+          left: 12,
+          right: 12,
+          bottom: keyboard > 0 ? keyboard + 8 : media.padding.bottom + 14,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Name + Category + Tags
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Flexible(
-                    child: Text(
-                      char.name,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.4,
-                        shadows: [Shadow(color: Color(0xAA000000), blurRadius: 10)],
+              if (keyboard == 0) ...[
+                if (target == null)
+                  StoryIntro(character: char, onOpen: details),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Material(
+                    color: const Color(0xeffdfdff),
+                    borderRadius: BorderRadius.circular(16),
+                    child: InkWell(
+                      onTap: _open,
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        constraints: BoxConstraints(
+                          maxWidth: media.size.width * .85,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (target != null) ...[
+                              Text(
+                                '上次聊到 · ${target.title}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xff505b70),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                            ],
+                            Text(
+                              _preview(target),
+                              maxLines: openingLines(context),
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: 'serif',
+                                fontSize: 16,
+                                height: 1.6,
+                                color: Color(0xff23344b),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                  if (char.category != null && char.category!.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: charAccent.withValues(alpha: 0.28),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: charAccent.withValues(alpha: 0.65)),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: StoryIdentity(character: char, onOpen: details),
+                    ),
+                    StoryAction(
+                      icon: char.pinned
+                          ? Icons.push_pin_rounded
+                          : Icons.push_pin_outlined,
+                      label: char.pinned ? '已置顶' : '置顶',
+                      onPressed: widget.onTogglePin,
+                    ),
+                    if (target != null)
+                      StoryAction(
+                        icon: Icons.add_circle_outline_rounded,
+                        label: '新篇章',
+                        width: 60,
+                        onPressed: () => _open(startNew: true),
                       ),
-                      child: Text(
-                        char.category!,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                    StoryAction(
+                      icon: Icons.chat_bubble_rounded,
+                      label: label,
+                      width: 62,
+                      onPressed: _open,
                     ),
                   ],
-                ],
-              ),
-              if (char.tags.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 5,
-                  children: char.tags.take(4).map((t) {
-                    return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.13),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        '#$t',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.white.withValues(alpha: 0.88),
-                        ),
-                      ),
-                    );
-                  }).toList(),
                 ),
+                const SizedBox(height: 10),
               ],
-              const SizedBox(height: 10),
-
-              // Expandable Character Bio Card OR Greeting Preview Bubble
-              AnimatedCrossFade(
-                duration: const Duration(milliseconds: 240),
-                crossFadeState: _showBio ? CrossFadeState.showSecond : CrossFadeState.showFirst,
-                firstChild: GestureDetector(
-                  onTap: () => widget.onOpenChat(),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.48),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(Icons.format_quote_rounded, size: 15, color: charAccent),
-                                const SizedBox(width: 5),
-                                Text(
-                                  '开场白预览 · 轻触进入故事',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: charAccent,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+              Material(
+                color: const Color(0xd9475062),
+                borderRadius: BorderRadius.circular(19),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 6, 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _quickInputCtrl,
+                          onChanged: (value) {
+                            // Keep the destination stable if another chapter updates mid-draft.
+                            if (_writing == value.isNotEmpty) return;
+                            setState(() {
+                              _writing = value.isNotEmpty;
+                              _draftSession = _writing ? widget.latest : null;
+                            });
+                          },
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => _open(send: true),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            filled: false,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 10,
                             ),
-                            const SizedBox(height: 5),
-                            Text(
-                              _greetingPreview(),
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13.2,
-                                height: 1.5,
-                                color: Colors.white.withValues(alpha: 0.92),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                secondChild: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                    child: Container(
-                      constraints: const BoxConstraints(maxHeight: 168),
-                      padding: const EdgeInsets.all(13),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.62),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: charAccent.withValues(alpha: 0.45)),
-                      ),
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '角色档案',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: charAccent,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              char.description.isNotEmpty
-                                  ? char.description
-                                  : (char.tagline ?? '暂无详细介绍'),
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                height: 1.5,
-                                color: Colors.white.withValues(alpha: 0.9),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              // Direct Inline Quick-Chat Input Bar (opens ChatScreen & sends immediately!)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 5, 4),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.56),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
-                            controller: _quickInputCtrl,
-                            textInputAction: TextInputAction.send,
-                            onSubmitted: (_) => _sendQuickChat(),
-                            style: const TextStyle(color: Colors.white, fontSize: 14),
-                            decoration: InputDecoration(
-                              isDense: true,
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                              hintText: '直接发一句开启与 ${char.name} 的故事…',
-                              hintStyle: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.55),
-                                fontSize: 13.5,
-                              ),
+                            hintText: target == null ? '说点什么……' : '继续上一段对话……',
+                            hintStyle: const TextStyle(
+                              color: Color(0xffebedf2),
+                              fontSize: 16,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        GestureDetector(
-                          onTap: _sendQuickChat,
-                          child: Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                colors: [charAccent, pack.accentSecondary],
-                              ),
-                            ),
-                            child: const Icon(Icons.send_rounded, color: Colors.white, size: 18),
-                          ),
+                      ),
+                      IconButton(
+                        tooltip: _writing ? '发送并$label' : label,
+                        icon: Icon(
+                          _writing
+                              ? Icons.arrow_circle_up_rounded
+                              : Icons.arrow_circle_up_outlined,
+                          color: Colors.white,
+                          size: 32,
                         ),
-                      ],
-                    ),
+                        onPressed: () => _open(send: true),
+                      ),
+                    ],
                   ),
                 ),
               ),
