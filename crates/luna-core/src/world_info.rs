@@ -191,6 +191,21 @@ fn normalize_entry(raw: &Map<String, Value>, idx: usize) -> WorldInfoEntry {
             .or_else(|| first_present(&ext, &["scan_depth", "scanDepth"]))
             .and_then(|v| v.as_u64())
             .map(|n| n as usize),
+        sticky: first_present(raw, &["sticky"])
+            .or_else(|| first_present(&ext, &["sticky"]))
+            .and_then(|v| v.as_u64())
+            .filter(|&n| n > 0)
+            .map(|n| n as usize),
+        cooldown: first_present(raw, &["cooldown"])
+            .or_else(|| first_present(&ext, &["cooldown"]))
+            .and_then(|v| v.as_u64())
+            .filter(|&n| n > 0)
+            .map(|n| n as usize),
+        delay: first_present(raw, &["delay"])
+            .or_else(|| first_present(&ext, &["delay"]))
+            .and_then(|v| v.as_u64())
+            .filter(|&n| n > 0)
+            .map(|n| n as usize),
         extensions: Some(ext),
     }
 }
@@ -337,6 +352,9 @@ pub fn character_book_to_world_info(book: &CharacterBookV2, fallback_name: &str)
                 prevent_recursion: e.prevent_recursion,
                 exclude_recursion: e.exclude_recursion,
                 scan_depth: e.scan_depth,
+                sticky: e.sticky,
+                cooldown: e.cooldown,
+                delay: e.delay,
                 extensions: Some(e.extensions.clone()),
             }
         })
@@ -388,6 +406,9 @@ pub fn export_world_info_json(book: &WorldInfoBook) -> Value {
                 "preventRecursion": entry.prevent_recursion.unwrap_or(false),
                 "excludeRecursion": entry.exclude_recursion.unwrap_or(false),
                 "scanDepth": entry.scan_depth,
+                "sticky": entry.sticky.unwrap_or(0),
+                "cooldown": entry.cooldown.unwrap_or(0),
+                "delay": entry.delay.unwrap_or(0),
                 "extensions": entry.extensions.clone().unwrap_or_default(),
             }),
         );
@@ -501,6 +522,108 @@ fn build_scan_text(messages: &[SimpleMessage], depth: usize) -> String {
         .join("\n")
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TimedState {
+    Normal,
+    Delayed,
+    ActiveTriggered,
+    ActiveSticky,
+    CoolingDown,
+    NotTriggered,
+}
+
+fn entry_matches_text(
+    entry: &WorldInfoEntry,
+    haystack: &str,
+    default_case_sensitive: bool,
+    default_match_whole_words: bool,
+) -> bool {
+    if entry.keys.is_empty() {
+        return false;
+    }
+    let case_sensitive = entry.case_sensitive.unwrap_or(default_case_sensitive);
+    let match_whole_words = entry.match_whole_words.unwrap_or(default_match_whole_words);
+    let primary_matched = entry
+        .keys
+        .iter()
+        .any(|k| match_key(haystack, k, case_sensitive, match_whole_words));
+    if !primary_matched {
+        return false;
+    }
+    if entry.selective {
+        match_secondary_keys(
+            haystack,
+            &entry.secondary_keys,
+            entry.selective_logic,
+            case_sensitive,
+            match_whole_words,
+        )
+    } else {
+        true
+    }
+}
+
+/// Deterministically replays timed effects (`delay`, `sticky`, `cooldown`) across `messages`
+/// so edits, rerolls, branches, and prompt previews stay 100% consistent without mutable state.
+fn evaluate_timed_state(
+    entry: &WorldInfoEntry,
+    messages: &[SimpleMessage],
+    scan_depth: usize,
+    default_case_sensitive: bool,
+    default_match_whole_words: bool,
+) -> TimedState {
+    let delay = entry.delay.unwrap_or(0);
+    if delay > 0 && messages.len() < delay {
+        return TimedState::Delayed;
+    }
+    if entry.constant {
+        return TimedState::Normal;
+    }
+    let sticky = entry.sticky.unwrap_or(0);
+    let cooldown = entry.cooldown.unwrap_or(0);
+    if sticky == 0 && cooldown == 0 {
+        return TimedState::Normal;
+    }
+    if messages.is_empty() || entry.keys.is_empty() {
+        return TimedState::NotTriggered;
+    }
+
+    let active_span = sticky.max(1);
+    let mut last_trigger: Option<usize> = None;
+
+    for t in 0..messages.len() {
+        if delay > 0 && (t + 1) < delay {
+            continue;
+        }
+        if let Some(lt) = last_trigger {
+            let elapsed = t - lt;
+            if elapsed < active_span {
+                // Still sticky from previous trigger; do not reset the timer.
+                continue;
+            }
+            if cooldown > 0 && elapsed < active_span + cooldown {
+                // Cooling down; block re-triggering.
+                continue;
+            }
+        }
+        let slice = &messages[..=t];
+        let haystack = build_scan_text(slice, scan_depth);
+        if entry_matches_text(entry, &haystack, default_case_sensitive, default_match_whole_words) {
+            last_trigger = Some(t);
+        }
+    }
+
+    let last_idx = messages.len() - 1;
+    match last_trigger {
+        Some(lt) if lt == last_idx => TimedState::ActiveTriggered,
+        Some(lt) if sticky > 0 && (last_idx - lt) < active_span => TimedState::ActiveSticky,
+        Some(lt) if cooldown > 0 && (last_idx - lt) < active_span + cooldown => {
+            TimedState::CoolingDown
+        }
+        _ => TimedState::NotTriggered,
+    }
+}
+
 /// Evaluates and activates matching World Info entries across one or more lorebooks.
 pub fn activate_world_info(
     books: &[WorldInfoBook],
@@ -544,6 +667,7 @@ pub fn activate_world_info(
     }
 
     let mut activated_set: HashSet<usize> = HashSet::new();
+    let mut blocked_set: HashSet<usize> = HashSet::new();
     let mut activated_indices: Vec<usize> = Vec::new();
 
     fn try_activate(
@@ -570,11 +694,48 @@ pub fn activate_world_info(
         true
     }
 
-    // Pass 0: constant entries + direct message scan
+    // Pass 0: constant entries + direct message scan + deterministic timed effects
     let mut newly_activated_for_recursion: Vec<usize> = Vec::new();
 
     for cand in &candidates {
         let entry = cand.entry;
+        let scan_depth = entry
+            .scan_depth
+            .or(cand.book_scan_depth)
+            .unwrap_or(default_scan_depth);
+
+        let timed = evaluate_timed_state(
+            entry,
+            messages,
+            scan_depth,
+            default_case_sensitive,
+            default_match_whole_words,
+        );
+
+        match timed {
+            TimedState::Delayed | TimedState::CoolingDown => {
+                blocked_set.insert(cand.idx);
+                continue;
+            }
+            TimedState::ActiveTriggered | TimedState::ActiveSticky => {
+                if try_activate(
+                    cand.idx,
+                    entry,
+                    &mut activated_set,
+                    &mut activated_indices,
+                    &mut rng,
+                ) && !entry.prevent_recursion.unwrap_or(false)
+                {
+                    newly_activated_for_recursion.push(cand.idx);
+                }
+                continue;
+            }
+            TimedState::NotTriggered => {
+                continue;
+            }
+            TimedState::Normal => {}
+        }
+
         if entry.constant {
             if try_activate(
                 cand.idx,
@@ -593,35 +754,8 @@ pub fn activate_world_info(
             continue;
         }
 
-        let scan_depth = entry
-            .scan_depth
-            .or(cand.book_scan_depth)
-            .unwrap_or(default_scan_depth);
         let haystack = build_scan_text(messages, scan_depth);
-        let case_sensitive = entry.case_sensitive.unwrap_or(default_case_sensitive);
-        let match_whole_words = entry.match_whole_words.unwrap_or(default_match_whole_words);
-
-        let primary_matched = entry
-            .keys
-            .iter()
-            .any(|k| match_key(&haystack, k, case_sensitive, match_whole_words));
-        if !primary_matched {
-            continue;
-        }
-
-        let secondary_ok = if entry.selective {
-            match_secondary_keys(
-                &haystack,
-                &entry.secondary_keys,
-                entry.selective_logic,
-                case_sensitive,
-                match_whole_words,
-            )
-        } else {
-            true
-        };
-
-        if secondary_ok
+        if entry_matches_text(entry, &haystack, default_case_sensitive, default_match_whole_words)
             && try_activate(
                 cand.idx,
                 entry,
@@ -648,7 +782,10 @@ pub fn activate_world_info(
         let mut next_wave: Vec<usize> = Vec::new();
 
         for cand in &candidates {
-            if !cand.book_recursive || activated_set.contains(&cand.idx) {
+            if !cand.book_recursive
+                || activated_set.contains(&cand.idx)
+                || blocked_set.contains(&cand.idx)
+            {
                 continue;
             }
             let entry = cand.entry;
@@ -656,38 +793,18 @@ pub fn activate_world_info(
                 continue;
             }
 
-            let case_sensitive = entry.case_sensitive.unwrap_or(default_case_sensitive);
-            let match_whole_words = entry.match_whole_words.unwrap_or(default_match_whole_words);
-
-            let primary_matched = entry
-                .keys
-                .iter()
-                .any(|k| match_key(&recursion_buffer, k, case_sensitive, match_whole_words));
-            if !primary_matched {
-                continue;
-            }
-
-            let secondary_ok = if entry.selective {
-                match_secondary_keys(
-                    &recursion_buffer,
-                    &entry.secondary_keys,
-                    entry.selective_logic,
-                    case_sensitive,
-                    match_whole_words,
-                )
-            } else {
-                true
-            };
-
-            if secondary_ok
-                && try_activate(
-                    cand.idx,
-                    entry,
-                    &mut activated_set,
-                    &mut activated_indices,
-                    &mut rng,
-                )
-                && !entry.prevent_recursion.unwrap_or(false)
+            if entry_matches_text(
+                entry,
+                &recursion_buffer,
+                default_case_sensitive,
+                default_match_whole_words,
+            ) && try_activate(
+                cand.idx,
+                entry,
+                &mut activated_set,
+                &mut activated_indices,
+                &mut rng,
+            ) && !entry.prevent_recursion.unwrap_or(false)
             {
                 next_wave.push(cand.idx);
             }

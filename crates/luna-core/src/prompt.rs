@@ -439,6 +439,10 @@ pub struct PromptBuildInput {
     pub custom_overlay: Option<String>,
     #[serde(default, alias = "bracket_style")]
     pub bracket_style: Option<String>,
+    #[serde(default, alias = "reroll_directive")]
+    pub reroll_directive: Option<String>,
+    #[serde(default, alias = "prefix_cache_friendly")]
+    pub prefix_cache_friendly: bool,
     pub character: LunaCharacter,
     #[serde(default)]
     pub persona: Option<Persona>,
@@ -718,8 +722,48 @@ pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
         prompt_map.insert(item.identifier.as_str(), item);
     }
 
-    // Collect depth-injected items (World Info at_depth, Author's Note + before_an/after_an, preset in-chat prompts)
+    // Collect depth-injected items (World Info at_depth, optional prefix-cache dynamic tail,
+    // Author's Note + before_an/after_an, preset in-chat prompts)
     let mut depth_injections: Vec<(usize, PromptMessage)> = Vec::new();
+
+    let (before_char_entries, after_char_entries): (Vec<WorldInfoEntry>, Vec<WorldInfoEntry>) =
+        if input.prefix_cache_friendly {
+            let mut dynamic_entries: Vec<WorldInfoEntry> = Vec::new();
+            let mut static_before: Vec<WorldInfoEntry> = Vec::new();
+            let mut static_after: Vec<WorldInfoEntry> = Vec::new();
+            for e in &activated_world_info.by_position.before_char {
+                if e.constant {
+                    static_before.push(e.clone());
+                } else {
+                    dynamic_entries.push(e.clone());
+                }
+            }
+            for e in &activated_world_info.by_position.after_char {
+                if e.constant {
+                    static_after.push(e.clone());
+                } else {
+                    dynamic_entries.push(e.clone());
+                }
+            }
+            dynamic_entries.sort_by(|a, b| a.order.cmp(&b.order));
+            let dynamic_text = sub(&join_world_info_entries(&dynamic_entries));
+            if !dynamic_text.trim().is_empty() {
+                depth_injections.push((
+                    2,
+                    PromptMessage {
+                        role: PromptRole::System,
+                        content: format!("<lorebook_context>\n{}\n</lorebook_context>", dynamic_text),
+                        identifier: Some("wi:dynamic_tail".to_string()),
+                    },
+                ));
+            }
+            (static_before, static_after)
+        } else {
+            (
+                activated_world_info.by_position.before_char.clone(),
+                activated_world_info.by_position.after_char.clone(),
+            )
+        };
 
     for entry in &activated_world_info.by_position.at_depth {
         let text = sub(entry.content.trim());
@@ -856,9 +900,7 @@ pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
                 );
             }
             "worldInfoBefore" => {
-                let text = sub(&join_world_info_entries(
-                    &activated_world_info.by_position.before_char,
-                ));
+                let text = sub(&join_world_info_entries(&before_char_entries));
                 push_to_bucket(
                     seen_chat_history,
                     &mut before_history,
@@ -951,9 +993,7 @@ pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
                         overlay_injected = true;
                     }
                 }
-                let text = sub(&join_world_info_entries(
-                    &activated_world_info.by_position.after_char,
-                ));
+                let text = sub(&join_world_info_entries(&after_char_entries));
                 push_to_bucket(
                     seen_chat_history,
                     &mut before_history,
@@ -1133,6 +1173,21 @@ pub fn build_prompt(input: &PromptBuildInput) -> PromptBuildResult {
             });
         }
         _ => {}
+    }
+
+    if let Some(directive) = input
+        .reroll_directive
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        after_history.push(PromptMessage {
+            role: PromptRole::System,
+            content: sub(&format!(
+                "[本轮重说导演要求（仅对当前这次重新生成生效）]\n{directive}"
+            )),
+            identifier: Some("luna:reroll_directive".into()),
+        });
     }
 
     // Token budget trimming for chat history

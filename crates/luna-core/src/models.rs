@@ -250,6 +250,12 @@ pub struct WorldInfoEntry {
     #[serde(default, alias = "scan_depth", skip_serializing_if = "Option::is_none")]
     pub scan_depth: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sticky: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cooldown: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delay: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub extensions: Option<Map<String, Value>>,
 }
 
@@ -276,6 +282,9 @@ impl Default for WorldInfoEntry {
             prevent_recursion: None,
             exclude_recursion: None,
             scan_depth: None,
+            sticky: None,
+            cooldown: None,
+            delay: None,
             extensions: None,
         }
     }
@@ -376,6 +385,12 @@ pub struct CharacterBookV2Entry {
     pub exclude_recursion: Option<bool>,
     #[serde(default, alias = "scanDepth", skip_serializing_if = "Option::is_none")]
     pub scan_depth: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sticky: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cooldown: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub delay: Option<usize>,
     #[serde(default)]
     pub extensions: Map<String, Value>,
 }

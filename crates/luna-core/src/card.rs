@@ -263,6 +263,21 @@ fn normalize_character_book(raw: Option<&Value>) -> Option<CharacterBookV2> {
                     .or_else(|| first_present(&ext, &["scan_depth", "scanDepth"]))
                     .and_then(|v| v.as_u64())
                     .map(|n| n as usize),
+                sticky: first_present(e, &["sticky"])
+                    .or_else(|| first_present(&ext, &["sticky"]))
+                    .and_then(|v| v.as_u64())
+                    .filter(|&n| n > 0)
+                    .map(|n| n as usize),
+                cooldown: first_present(e, &["cooldown"])
+                    .or_else(|| first_present(&ext, &["cooldown"]))
+                    .and_then(|v| v.as_u64())
+                    .filter(|&n| n > 0)
+                    .map(|n| n as usize),
+                delay: first_present(e, &["delay"])
+                    .or_else(|| first_present(&ext, &["delay"]))
+                    .and_then(|v| v.as_u64())
+                    .filter(|&n| n > 0)
+                    .map(|n| n as usize),
                 extensions: ext,
             })
         })

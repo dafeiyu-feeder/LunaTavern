@@ -63,6 +63,9 @@ fn sample_character() -> LunaCharacter {
                 prevent_recursion: None,
                 exclude_recursion: None,
                 scan_depth: None,
+                sticky: None,
+                cooldown: None,
+                delay: None,
                 extensions: Default::default(),
             }],
         }),
@@ -677,4 +680,133 @@ fn test_regex_substitute_modes_and_invalid_png_error() {
     // Valid PNG without chara/ccv3 chunk should error cleanly
     let bare_png = create_minimal_png();
     assert!(parse_character_png(&bare_png).is_err());
+}
+
+#[test]
+fn test_world_info_timed_effects_delay_sticky_cooldown() {
+    let raw = json!({
+        "name": "TimedLore",
+        "scan_depth": 1,
+        "entries": [
+            {
+                "id": "delayed_const",
+                "keys": [],
+                "content": "Revealed only after turn 3.",
+                "constant": true,
+                "delay": 3,
+                "order": 10
+            },
+            {
+                "id": "sticky_cool",
+                "keys": ["dragon"],
+                "content": "The red dragon awakens.",
+                "sticky": 2,
+                "cooldown": 2,
+                "order": 20
+            }
+        ]
+    });
+
+    let book = import_world_info_json(&raw, None).unwrap();
+    let opts = WorldInfoActivationOptions::default();
+
+    // Turn 1: "dragon" triggers sticky_cool; delayed_const is still delayed (len=1 < 3)
+    let m1 = vec![SimpleMessage { role: "user".into(), content: "A dragon flew by.".into() }];
+    let r1 = activate_world_info(&[book.clone()], &m1, &opts);
+    let ids1: Vec<&str> = r1.activated.iter().map(|e| e.id.as_str()).collect();
+    assert_eq!(ids1, vec!["sticky_cool"]);
+
+    // Turn 2: no keyword, but sticky=2 keeps sticky_cool active (elapsed=1 < 2); delayed_const still delayed
+    let mut m2 = m1.clone();
+    m2.push(SimpleMessage { role: "assistant".into(), content: "The sky grows quiet.".into() });
+    let r2 = activate_world_info(&[book.clone()], &m2, &opts);
+    let ids2: Vec<&str> = r2.activated.iter().map(|e| e.id.as_str()).collect();
+    assert_eq!(ids2, vec!["sticky_cool"]);
+
+    // Turn 3: keyword appears again, but elapsed=2 is inside cooldown [2, 4) -> blocked!
+    // Meanwhile len=3 >= delay(3) -> delayed_const activates!
+    let mut m3 = m2.clone();
+    m3.push(SimpleMessage { role: "user".into(), content: "dragon again!".into() });
+    let r3 = activate_world_info(&[book.clone()], &m3, &opts);
+    let ids3: Vec<&str> = r3.activated.iter().map(|e| e.id.as_str()).collect();
+    assert_eq!(ids3, vec!["delayed_const"]);
+
+    // Turn 4: elapsed=3 is still inside cooldown [2, 4) -> blocked!
+    let mut m4 = m3.clone();
+    m4.push(SimpleMessage { role: "user".into(), content: "dragon thrice!".into() });
+    let r4 = activate_world_info(&[book.clone()], &m4, &opts);
+    let ids4: Vec<&str> = r4.activated.iter().map(|e| e.id.as_str()).collect();
+    assert_eq!(ids4, vec!["delayed_const"]);
+
+    // Turn 5: elapsed=4 >= sticky(2) + cooldown(2) -> cooldown finished, re-triggers!
+    let mut m5 = m4.clone();
+    m5.push(SimpleMessage { role: "user".into(), content: "The dragon returns!".into() });
+    let r5 = activate_world_info(&[book], &m5, &opts);
+    let ids5: Vec<&str> = r5.activated.iter().map(|e| e.id.as_str()).collect();
+    assert_eq!(ids5, vec!["delayed_const", "sticky_cool"]);
+}
+
+#[test]
+fn test_prefix_cache_friendly_and_reroll_directive() {
+    let raw = json!({
+        "name": "CacheBook",
+        "entries": [
+            {
+                "id": "static_rule",
+                "keys": [],
+                "content": "STATIC_WORLD_RULE",
+                "constant": true,
+                "position": "before_char",
+                "order": 10
+            },
+            {
+                "id": "dynamic_sword",
+                "keys": ["blade"],
+                "content": "DYNAMIC_BLADE_LORE",
+                "constant": false,
+                "position": "after_char",
+                "order": 20
+            }
+        ]
+    });
+    let book = import_world_info_json(&raw, None).unwrap();
+    let msgs = vec![
+        ChatMessage { id: "m1".into(), role: PromptRole::User, content: "Hello.".into(), ..Default::default() },
+        ChatMessage { id: "m2".into(), role: PromptRole::Assistant, content: "Welcome.".into(), ..Default::default() },
+        ChatMessage { id: "m3".into(), role: PromptRole::User, content: "Tell me about the blade.".into(), ..Default::default() },
+    ];
+
+    let res = build_prompt(&PromptBuildInput {
+        character: sample_character(),
+        messages: msgs,
+        world_books: vec![book],
+        prefix_cache_friendly: true,
+        reroll_directive: Some("保持冷淡语气，不要替{{user}}做动作。".into()),
+        ..Default::default()
+    });
+
+    // Static constant entry stays in worldInfoBefore
+    assert!(res.messages.iter().any(|m| {
+        m.identifier.as_deref() == Some("worldInfoBefore") && m.content.contains("STATIC_WORLD_RULE")
+    }));
+    // Dynamic entry is rerouted out of worldInfoAfter into wi:dynamic_tail inside chatHistory
+    assert!(!res.messages.iter().any(|m| {
+        m.identifier.as_deref() == Some("worldInfoAfter") && m.content.contains("DYNAMIC_BLADE_LORE")
+    }));
+    let tail_pos = res
+        .messages
+        .iter()
+        .position(|m| m.identifier.as_deref() == Some("wi:dynamic_tail") && m.content.contains("DYNAMIC_BLADE_LORE"))
+        .expect("dynamic lore should be routed to wi:dynamic_tail");
+    let first_history_pos = res
+        .messages
+        .iter()
+        .position(|m| m.identifier.as_deref() == Some("chatHistory"))
+        .unwrap();
+    assert!(tail_pos > first_history_pos, "wi:dynamic_tail must land after history prefix");
+
+    // Reroll directive lands at the very end with macro substitution
+    let last = res.messages.last().unwrap();
+    assert_eq!(last.identifier.as_deref(), Some("luna:reroll_directive"));
+    assert!(last.content.contains("不要替User做动作"));
 }
