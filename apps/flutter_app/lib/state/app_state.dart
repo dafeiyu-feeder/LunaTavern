@@ -1,5 +1,6 @@
 import '../data/catalog.dart';
 import '../models/story_text.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -161,6 +162,8 @@ class AppState extends ChangeNotifier {
   String? _activePresetId;
   String? _activePersonaId;
   String? _activeProfileId;
+  String? _auxiliaryProfileId;
+  bool _worldInfoPrefixCacheFriendly = true;
   List<ChatMessage> _story = [];
   List<ChatMessage> get _activeMessages => _story;
   set _activeMessages(List<ChatMessage> value) {
@@ -180,9 +183,11 @@ class AppState extends ChangeNotifier {
     LocalDataRepository? repository,
     RustBridge? rustBridge,
     GenerationProvider? llmProvider,
-  })  : rustBridge = rustBridge ?? RustBridge.instance,
-        repository = repository ?? LocalDataRepository(rustBridge: rustBridge ?? RustBridge.instance),
-        llmProvider = llmProvider ?? LlmProvider() {
+  }) : rustBridge = rustBridge ?? RustBridge.instance,
+       repository =
+           repository ??
+           LocalDataRepository(rustBridge: rustBridge ?? RustBridge.instance),
+       llmProvider = llmProvider ?? LlmProvider() {
     pluginManager = PluginManager(
       onPersistConfig: (record) => this.repository.savePluginConfig(record),
     );
@@ -225,7 +230,8 @@ class AppState extends ChangeNotifier {
   List<LunaCharacter> get filteredCharacters {
     return _characters.where((c) {
       if (retired(c)) return false;
-      if (_discoverCategory != '全部' && (c.category ?? '') != _discoverCategory) {
+      if (_discoverCategory != '全部' &&
+          (c.category ?? '') != _discoverCategory) {
         return false;
       }
       if (_discoverQuery.trim().isNotEmpty) {
@@ -247,13 +253,14 @@ class AppState extends ChangeNotifier {
   List<StoryMemoryEntry> get memories => List.unmodifiable(_memories);
   List<RegexScript> get regexScripts => List.unmodifiable(_regexScripts);
   List<ConnectionProfile> get profiles => List.unmodifiable(_profiles);
-  List<ExternalPluginPackage> get externalPlugins => List.unmodifiable(_externalPlugins);
+  List<ExternalPluginPackage> get externalPlugins =>
+      List.unmodifiable(_externalPlugins);
   List<PluginInfoSnapshot> get plugins => pluginManager.listPlugins();
 
   List<ProviderPreset> get allProviderPresets => [
-        ...kProviderPresets,
-        ...pluginManager.customProviderPresets,
-      ];
+    ...kProviderPresets,
+    ...pluginManager.customProviderPresets,
+  ];
 
   LunaCharacter? get activeCharacter {
     if (_activeCharacterId == null) {
@@ -287,7 +294,9 @@ class AppState extends ChangeNotifier {
   int presetUsageCount(String id) {
     final fallback = globalPreset.id;
     final ids = _presets.map((p) => p.id).toSet();
-    return _sessions.where((s) => (ids.contains(s.presetId) ? s.presetId : fallback) == id).length;
+    return _sessions
+        .where((s) => (ids.contains(s.presetId) ? s.presetId : fallback) == id)
+        .length;
   }
 
   Persona get activePersona => _personaFor(activeSession);
@@ -317,6 +326,34 @@ class AppState extends ChangeNotifier {
     return _profiles.isNotEmpty ? _profiles.first : null;
   }
 
+  String? get auxiliaryProfileId => _auxiliaryProfileId;
+
+  /// Explicitly bound auxiliary profile (null when following the primary model).
+  ConnectionProfile? get auxiliaryProfile {
+    if (_auxiliaryProfileId == null || _auxiliaryProfileId!.isEmpty) {
+      return null;
+    }
+    for (final p in _profiles) {
+      if (p.id == _auxiliaryProfileId) return p;
+    }
+    return null;
+  }
+
+  /// Profile used for lightweight background tasks (memory summary, event bonds, reply suggestions, Chat Break).
+  /// Falls back cleanly to [activeProfile] if no auxiliary profile is bound or it lacks an API key.
+  ConnectionProfile? get effectiveAuxiliaryProfile {
+    final aux = auxiliaryProfile;
+    if (aux != null && aux.hasApiKey) return aux;
+    return activeProfile;
+  }
+
+  bool get isUsingAuxiliaryProfile {
+    final aux = auxiliaryProfile;
+    return aux != null && aux.hasApiKey && aux.id != activeProfile?.id;
+  }
+
+  bool get worldInfoPrefixCacheFriendly => _worldInfoPrefixCacheFriendly;
+
   bool get isStreaming => _reply != null;
   String get streamingContent => _reply?.content ?? '';
   String get streamingReasoning => _reply?.reasoning ?? '';
@@ -329,6 +366,18 @@ class AppState extends ChangeNotifier {
 
   List<StoryMemoryEntry> memoriesForCharacter(String characterId) =>
       _memories.where((m) => m.characterId == characterId).toList();
+
+  /// Returns global character memories (`sessionId == null`) plus memories scoped to [sessionId].
+  List<StoryMemoryEntry> memoriesForSession(
+    String characterId,
+    String? sessionId,
+  ) => _memories
+      .where(
+        (m) =>
+            m.characterId == characterId &&
+            (m.isGlobal || (sessionId != null && m.sessionId == sessionId)),
+      )
+      .toList();
 
   CharacterOverlay overlayForCharacter(String characterId) =>
       _characterOverlays[characterId] ?? const CharacterOverlay();
@@ -358,7 +407,8 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<PluginSlotRegistration> getSlots(PluginSlotName slot) => pluginManager.getSlots(slot);
+  List<PluginSlotRegistration> getSlots(PluginSlotName slot) =>
+      pluginManager.getSlots(slot);
 
   void clearError() {
     _lastError = null;
@@ -415,6 +465,12 @@ class AppState extends ChangeNotifier {
     _activePresetId = _settings['activePresetId']?.toString();
     _activePersonaId = _settings['activePersonaId']?.toString();
     _activeProfileId = _settings['activeProfileId']?.toString();
+    final rawAuxId = _settings['auxiliaryProfileId']?.toString();
+    _auxiliaryProfileId = (rawAuxId != null && rawAuxId.isNotEmpty)
+        ? rawAuxId
+        : null;
+    _worldInfoPrefixCacheFriendly =
+        _settings['worldInfoPrefixCacheFriendly'] != false;
     final rawOverlays = _settings['characterOverlays'];
     _characterOverlays = {};
     if (rawOverlays is Map) {
@@ -454,8 +510,18 @@ class AppState extends ChangeNotifier {
     _settings['discoverViewMode'] = _discoverViewMode;
     _settings['activeThemeId'] = themeManager.activeThemeId;
     if (_activePresetId != null) _settings['activePresetId'] = _activePresetId;
-    if (_activePersonaId != null) _settings['activePersonaId'] = _activePersonaId;
-    if (_activeProfileId != null) _settings['activeProfileId'] = _activeProfileId;
+    if (_activePersonaId != null) {
+      _settings['activePersonaId'] = _activePersonaId;
+    }
+    if (_activeProfileId != null) {
+      _settings['activeProfileId'] = _activeProfileId;
+    }
+    if (_auxiliaryProfileId != null && _auxiliaryProfileId!.isNotEmpty) {
+      _settings['auxiliaryProfileId'] = _auxiliaryProfileId;
+    } else {
+      _settings.remove('auxiliaryProfileId');
+    }
+    _settings['worldInfoPrefixCacheFriendly'] = _worldInfoPrefixCacheFriendly;
     _settings['characterOverlays'] = {
       for (final entry in _characterOverlays.entries)
         entry.key: entry.value.toJson(),
@@ -474,7 +540,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setSelfHostedConfig({required String url, String token = ''}) async {
+  Future<void> setSelfHostedConfig({
+    required String url,
+    String token = '',
+  }) async {
     _selfHostedUrl = url.trim();
     _selfHostedToken = token.trim();
     await _persistSettings();
@@ -532,9 +601,15 @@ class AppState extends ChangeNotifier {
   // Chat Sessions, Messaging, Streaming, Swipes & Branching
   // =========================================================================
 
-  Future<ChatSession> openCharacterChat(String characterId, {bool createNew = false}) async {
+  Future<ChatSession> openCharacterChat(
+    String characterId, {
+    bool createNew = false,
+  }) async {
     final char = _characters.firstWhere((c) => c.id == characterId);
-    pluginManager.events.emit(LunaEvents.characterLoaded, {'characterId': char.id, 'name': char.name});
+    pluginManager.events.emit(LunaEvents.characterLoaded, {
+      'characterId': char.id,
+      'name': char.name,
+    });
 
     final existing = sessionsForCharacter(characterId);
     if (!createNew && existing.isNotEmpty) {
@@ -560,16 +635,18 @@ class AppState extends ChangeNotifier {
     if (greetings.isNotEmpty) {
       final idx = greetingIndex.clamp(0, greetings.length - 1);
       final greetingText = greetings[idx];
-      messages.add(ChatMessage(
-        id: 'msg_${_uuid.v4()}',
-        sessionId: sessionId,
-        role: 'assistant',
-        content: greetingText,
-        swipes: List<String>.from(greetings),
-        swipeId: idx,
-        timestamp: now,
-        extra: const {'isGreeting': true},
-      ));
+      messages.add(
+        ChatMessage(
+          id: 'msg_${_uuid.v4()}',
+          sessionId: sessionId,
+          role: 'assistant',
+          content: greetingText,
+          swipes: List<String>.from(greetings),
+          swipeId: idx,
+          timestamp: now,
+          extra: const {'isGreeting': true},
+        ),
+      );
     }
 
     final session = ChatSession(
@@ -580,7 +657,9 @@ class AppState extends ChangeNotifier {
       worldBookIds: List<String>.from(char.worldBookIds),
       createdAt: now,
       updatedAt: now,
-      lastMessagePreview: messages.isNotEmpty ? _previewText(messages.first.activeContent) : null,
+      lastMessagePreview: messages.isNotEmpty
+          ? _previewText(messages.first.activeContent)
+          : null,
       extra: {'messageCount': messages.length},
     );
 
@@ -591,7 +670,10 @@ class AppState extends ChangeNotifier {
     _activeCharacterId = char.id;
     _activeSessionId = session.id;
     _activeMessages = messages;
-    pluginManager.events.emit(LunaEvents.chatChanged, {'sessionId': session.id, 'characterId': char.id});
+    pluginManager.events.emit(LunaEvents.chatChanged, {
+      'sessionId': session.id,
+      'characterId': char.id,
+    });
     notifyListeners();
     return session;
   }
@@ -601,7 +683,8 @@ class AppState extends ChangeNotifier {
     final selection = ++_selection;
     _invalidateSuggestions();
     final pending = _replies[sessionId];
-    final messages = pending?.messages ?? await repository.loadMessages(sessionId);
+    final messages =
+        pending?.messages ?? await repository.loadMessages(sessionId);
     if (selection != _selection) return;
     _activeCharacterId = target.characterId;
     _activeSessionId = target.id;
@@ -657,7 +740,9 @@ class AppState extends ChangeNotifier {
     final idx = greetingIndex.clamp(0, first.swipes.length - 1);
     final updated = first.copyWith(swipeId: idx, content: first.swipes[idx]);
     _activeMessages = [updated, ..._activeMessages.skip(1)];
-    await _saveActiveSessionMessages(preview: _activeMessages.last.activeContent);
+    await _saveActiveSessionMessages(
+      preview: _activeMessages.last.activeContent,
+    );
     notifyListeners();
   }
 
@@ -700,7 +785,9 @@ class AppState extends ChangeNotifier {
 
   /// Continues the story naturally from the latest turn without adding a user bubble.
   Future<void> continueLastResponse() async {
-    if (isStreaming || _activeSessionId == null || _activeMessages.isEmpty) return;
+    if (isStreaming || _activeSessionId == null || _activeMessages.isEmpty) {
+      return;
+    }
     final char = activeCharacter;
     final session = activeSession;
     if (char == null || session == null) return;
@@ -716,8 +803,10 @@ class AppState extends ChangeNotifier {
     _reply?.token.cancel();
   }
 
-  Future<void> regenerateLastResponse() async {
-    if (isStreaming || _activeSessionId == null || _activeMessages.isEmpty) return;
+  Future<void> regenerateLastResponse({String? directive}) async {
+    if (isStreaming || _activeSessionId == null || _activeMessages.isEmpty) {
+      return;
+    }
     final char = activeCharacter;
     final session = activeSession;
     if (char == null || session == null) return;
@@ -728,9 +817,14 @@ class AppState extends ChangeNotifier {
         char: char,
         session: session,
         appendSwipeToMessageId: last.id,
+        rerollDirective: directive,
       );
     } else {
-      await _generateAssistantReply(char: char, session: session);
+      await _generateAssistantReply(
+        char: char,
+        session: session,
+        rerollDirective: directive,
+      );
     }
   }
 
@@ -754,11 +848,16 @@ class AppState extends ChangeNotifier {
 
     final clamped = targetIndex.clamp(0, msg.swipes.length - 1);
     if (clamped == msg.swipeId) return;
-    final updated = msg.copyWith(swipeId: clamped, content: msg.swipes[clamped]);
+    final updated = msg.copyWith(
+      swipeId: clamped,
+      content: msg.swipes[clamped],
+    );
     final next = List<ChatMessage>.from(_activeMessages);
     next[idx] = updated;
     _activeMessages = next;
-    await _saveActiveSessionMessages(preview: _activeMessages.last.activeContent);
+    await _saveActiveSessionMessages(
+      preview: _activeMessages.last.activeContent,
+    );
     pluginManager.events.emit(LunaEvents.swipeChanged, {
       'sessionId': _activeSessionId,
       'messageId': messageId,
@@ -772,7 +871,9 @@ class AppState extends ChangeNotifier {
     final idx = _activeMessages.indexWhere((m) => m.id == messageId);
     if (idx < 0) return;
     final msg = _activeMessages[idx];
-    final swipes = List<String>.from(msg.swipes.isEmpty ? [msg.content] : msg.swipes);
+    final swipes = List<String>.from(
+      msg.swipes.isEmpty ? [msg.content] : msg.swipes,
+    );
     final swipeIdx = msg.swipeId.clamp(0, swipes.length - 1);
     swipes[swipeIdx] = newContent;
 
@@ -784,7 +885,9 @@ class AppState extends ChangeNotifier {
       extra: changed ? {...msg.extra, 'edited': true} : msg.extra,
     );
     _activeMessages = next;
-    await _saveActiveSessionMessages(preview: _activeMessages.last.activeContent);
+    await _saveActiveSessionMessages(
+      preview: _activeMessages.last.activeContent,
+    );
     notifyListeners();
   }
 
@@ -792,7 +895,9 @@ class AppState extends ChangeNotifier {
     if (_activeSessionId == null) return;
     _activeMessages = _activeMessages.where((m) => m.id != messageId).toList();
     await _saveActiveSessionMessages(
-      preview: _activeMessages.isNotEmpty ? _activeMessages.last.activeContent : null,
+      preview: _activeMessages.isNotEmpty
+          ? _activeMessages.last.activeContent
+          : null,
     );
     notifyListeners();
   }
@@ -802,7 +907,9 @@ class AppState extends ChangeNotifier {
     final idx = _activeMessages.indexWhere((m) => m.id == messageId);
     if (idx < 0) return;
     _activeMessages = _activeMessages.sublist(0, idx + 1);
-    await _saveActiveSessionMessages(preview: _activeMessages.last.activeContent);
+    await _saveActiveSessionMessages(
+      preview: _activeMessages.last.activeContent,
+    );
     notifyListeners();
   }
 
@@ -811,6 +918,7 @@ class AppState extends ChangeNotifier {
     String? title,
     String? note,
     bool switchToNew = true,
+    bool inheritSessionMemories = true,
   }) async {
     final current = activeSession;
     final char = activeCharacter;
@@ -840,20 +948,43 @@ class AppState extends ChangeNotifier {
       activeBranchId: branchId,
       createdAt: now,
       updatedAt: now,
-      lastMessagePreview: clonedMsgs.isNotEmpty ? _previewText(clonedMsgs.last.activeContent) : null,
+      lastMessagePreview: clonedMsgs.isNotEmpty
+          ? _previewText(clonedMsgs.last.activeContent)
+          : null,
       extra: {
         'parentSessionId': current.id,
         'branchedFromMessageId': messageId,
         'messageCount': clonedMsgs.length,
+        'inheritSessionMemories': inheritSessionMemories,
         if (current.wordRange != null) 'wordRange': current.wordRange!.toJson(),
-        if (current.bracketStyle != 'default') 'bracketStyle': current.bracketStyle,
-        if (trimmedNote != null && trimmedNote.isNotEmpty) 'slotNote': trimmedNote,
+        if (current.bracketStyle != 'default')
+          'bracketStyle': current.bracketStyle,
+        if (trimmedNote != null && trimmedNote.isNotEmpty)
+          'slotNote': trimmedNote,
         'actionOptions': current.actionsEnabled,
       },
     );
 
     await repository.saveSession(branched);
     await repository.saveMessages(newSessionId, clonedMsgs);
+    if (inheritSessionMemories) {
+      final parentScoped = _memories
+          .where((m) => m.characterId == char.id && m.sessionId == current.id)
+          .toList();
+      for (final mem in parentScoped) {
+        await repository.saveMemory(
+          mem.copyWith(
+            id: 'mem_${_uuid.v4()}',
+            sessionId: newSessionId,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+      }
+      if (parentScoped.isNotEmpty) {
+        _memories = await repository.listMemories();
+      }
+    }
     _sessions = await repository.listSessions();
     if (!switchToNew || selection != _selection) {
       notifyListeners();
@@ -874,6 +1005,7 @@ class AppState extends ChangeNotifier {
     required String title,
     String? note,
     bool switchToNew = false,
+    bool inheritSessionMemories = true,
   }) async {
     if (_activeMessages.isEmpty) return null;
     return branchFromMessage(
@@ -881,21 +1013,176 @@ class AppState extends ChangeNotifier {
       title: title,
       note: note,
       switchToNew: switchToNew,
+      inheritSessionMemories: inheritSessionMemories,
     );
   }
 
+  /// Soft-resets a drifting/repetitive conversation into a fresh chapter (`Chat Break`):
+  /// archives the current session untouched, optionally summarizes it via the auxiliary model
+  /// into a global character memory, and opens a clean session carrying memories & preferences.
+  Future<({ChatSession session, StoryMemoryEntry? summaryMemory})?>
+  softResetToNewChapter({
+    required String characterId,
+    bool summarizeBeforeReset = true,
+    String? customOpening,
+    String? title,
+    int greetingIndex = 0,
+  }) async {
+    final char = _characters.where((c) => c.id == characterId).firstOrNull;
+    if (char == null || retired(char)) return null;
+    final previousSession = activeSession?.characterId == characterId
+        ? activeSession
+        : null;
+    final previousMessages = previousSession != null
+        ? List<ChatMessage>.of(_activeMessages)
+        : const <ChatMessage>[];
+
+    StoryMemoryEntry? summaryMemory;
+    final hasSubstantiveChat = previousMessages.any(
+      (m) =>
+          m.role == 'user' ||
+          (m.role == 'assistant' && m.extra['isGreeting'] != true),
+    );
+    final auxProfile = effectiveAuxiliaryProfile;
+    if (summarizeBeforeReset &&
+        hasSubstantiveChat &&
+        auxProfile != null &&
+        auxProfile.hasApiKey) {
+      try {
+        final summary = await StoryMemoryPlugin.summarizeStory(
+          provider: llmProvider,
+          profile: auxProfile,
+          character: storyCharacter(char),
+          messages: storyHistory(previousMessages),
+          persona: _personaFor(previousSession),
+        );
+        if (summary.trim().isNotEmpty) {
+          final now = DateTime.now().millisecondsSinceEpoch;
+          summaryMemory = StoryMemoryEntry(
+            id: 'mem_${_uuid.v4()}',
+            characterId: char.id,
+            sessionId:
+                null, // Global so the new chapter inherits it automatically
+            title: '${previousSession?.title ?? char.name} · 终章摘要',
+            content: summary.trim(),
+            tags: const ['终章摘要', '软重置'],
+            enabled: true,
+            importance: 9,
+            createdAt: now,
+            updatedAt: now,
+          );
+          await saveMemory(summaryMemory);
+        }
+      } catch (e) {
+        _lastError = '软重置前总结失败（已跳过并继续开启新篇章）: $e';
+      }
+    }
+
+    final selection = ++_selection;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final sessionId = 'chat_${_uuid.v4()}';
+    final greetings = char.allGreetings;
+    final messages = <ChatMessage>[];
+    final trimmedCustom = customOpening?.trim() ?? '';
+
+    if (trimmedCustom.isNotEmpty) {
+      messages.add(
+        ChatMessage(
+          id: 'msg_${_uuid.v4()}',
+          sessionId: sessionId,
+          role: 'assistant',
+          content: trimmedCustom,
+          swipes: [trimmedCustom, ...greetings],
+          swipeId: 0,
+          timestamp: now,
+          extra: const {'isGreeting': true, 'isChatBreakOpening': true},
+        ),
+      );
+    } else if (greetings.isNotEmpty) {
+      final idx = greetingIndex.clamp(0, greetings.length - 1);
+      messages.add(
+        ChatMessage(
+          id: 'msg_${_uuid.v4()}',
+          sessionId: sessionId,
+          role: 'assistant',
+          content: greetings[idx],
+          swipes: List<String>.from(greetings),
+          swipeId: idx,
+          timestamp: now,
+          extra: const {'isGreeting': true},
+        ),
+      );
+    }
+
+    final chapterCount = sessionsForCharacter(char.id).length + 1;
+    final freshSession = ChatSession(
+      id: sessionId,
+      characterId: char.id,
+      personaId: previousSession?.personaId ?? activePersona.id,
+      presetId: previousSession?.presetId,
+      title: (title != null && title.trim().isNotEmpty)
+          ? title.trim()
+          : '${char.name} · 新篇章 #$chapterCount',
+      worldBookIds: List<String>.from(
+        previousSession?.worldBookIds ?? char.worldBookIds,
+      ),
+      createdAt: now,
+      updatedAt: now,
+      lastMessagePreview: messages.isNotEmpty
+          ? _previewText(messages.first.activeContent)
+          : null,
+      extra: {
+        'messageCount': messages.length,
+        if (previousSession != null)
+          'chatBreakFromSessionId': previousSession.id,
+        if (previousSession?.wordRange != null)
+          'wordRange': previousSession!.wordRange!.toJson(),
+        if (previousSession != null &&
+            previousSession.bracketStyle != 'default')
+          'bracketStyle': previousSession.bracketStyle,
+        if (previousSession != null)
+          'actionOptions': previousSession.actionsEnabled,
+      },
+    );
+
+    await repository.saveSession(freshSession);
+    await repository.saveMessages(sessionId, messages);
+    _sessions = await repository.listSessions();
+    if (selection != _selection) {
+      return (session: freshSession, summaryMemory: summaryMemory);
+    }
+    _activeCharacterId = char.id;
+    _activeSessionId = freshSession.id;
+    _activeMessages = messages;
+    pluginManager.events.emit(LunaEvents.chatChanged, {
+      'sessionId': freshSession.id,
+      'characterId': char.id,
+    });
+    notifyListeners();
+    return (session: freshSession, summaryMemory: summaryMemory);
+  }
+
   Future<ChatMessage> _prepareInput(
-    LunaCharacter char, ChatSession session, List<ChatMessage> history, String text,
+    LunaCharacter char,
+    ChatSession session,
+    List<ChatMessage> history,
+    String text,
   ) async {
-    final payload = await pluginManager.runBeforeSend(MessageHookPayload(
-      role: 'user',
-      text: text,
-      character: char,
-      sessionId: session.id,
-      depth: 0,
-      macroContext: _buildMacroContext(char, history: history, persona: _personaFor(session)),
-      regexScripts: _regexScripts,
-    ));
+    final payload = await pluginManager.runBeforeSend(
+      MessageHookPayload(
+        role: 'user',
+        text: text,
+        character: char,
+        sessionId: session.id,
+        depth: 0,
+        macroContext: _buildMacroContext(
+          char,
+          history: history,
+          persona: _personaFor(session),
+        ),
+        regexScripts: _regexScripts,
+      ),
+    );
     return ChatMessage(
       id: 'msg_${_uuid.v4()}',
       sessionId: session.id,
@@ -918,7 +1205,9 @@ class AppState extends ChangeNotifier {
         ? List<ChatMessage>.of(_activeMessages)
         : await repository.loadMessages(session.id);
     if (draftText.trim().isNotEmpty) {
-      history.add(await _prepareInput(char, session, history, draftText.trim()));
+      history.add(
+        await _prepareInput(char, session, history, draftText.trim()),
+      );
     }
     return _assemblePrompt(char, session, preset, history);
   }
@@ -929,6 +1218,7 @@ class AppState extends ChangeNotifier {
     ChatCompletionPreset preset,
     List<ChatMessage> history, {
     String? continuePrompt,
+    String? rerollDirective,
   }) async {
     char = storyCharacter(char);
     history = storyHistory(history);
@@ -940,7 +1230,7 @@ class AppState extends ChangeNotifier {
       preset: preset,
       messages: history,
       worldBooks: _worldBooks.where((b) => linked.contains(b.id)).toList(),
-      storyMemories: memoriesForCharacter(char.id),
+      storyMemories: memoriesForSession(char.id, session.id),
       regexScripts: List.of(_regexScripts),
       customMacros: pluginManager.resolveCustomMacros(
         _buildMacroContext(char, history: history, persona: persona),
@@ -967,6 +1257,8 @@ class AppState extends ChangeNotifier {
       wordRange: session.wordRange ?? preset.defaultRange,
       customOverlay: activeOverlayTextForCharacter(char.id),
       bracketStyle: session.bracketStyle,
+      rerollDirective: rerollDirective,
+      prefixCacheFriendly: _worldInfoPrefixCacheFriendly,
       extraInjections: before.extraInjections.map((e) => e.toJson()).toList(),
       customMacros: before.customMacros,
     );
@@ -992,6 +1284,7 @@ class AppState extends ChangeNotifier {
     String? appendSwipeToMessageId,
     String? input,
     String? continuePrompt,
+    String? rerollDirective,
   }) async {
     final profile = activeProfile;
     if (profile == null) {
@@ -999,7 +1292,9 @@ class AppState extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    if (_replies.containsKey(session.id) || session.id != _activeSessionId) return;
+    if (_replies.containsKey(session.id) || session.id != _activeSessionId) {
+      return;
+    }
     final reply = _Reply(_activeMessages, appendSwipeToMessageId);
     final preset = _presetById(session.presetId) ?? globalPreset;
     _invalidateSuggestions();
@@ -1008,23 +1303,41 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     try {
       if (input != null) {
-        final userMsg = await _prepareInput(char, session, reply.messages, input);
+        final userMsg = await _prepareInput(
+          char,
+          session,
+          reply.messages,
+          input,
+        );
         if (_replies[session.id] != reply) return;
-        pluginManager.events.emit(LunaEvents.messageSending, {'sessionId': session.id, 'text': userMsg.content});
+        pluginManager.events.emit(LunaEvents.messageSending, {
+          'sessionId': session.id,
+          'text': userMsg.content,
+        });
         reply.messages = [...reply.messages, userMsg];
         if (_activeSessionId == session.id) _activeMessages = reply.messages;
-        await _saveMessages(session.id, reply.messages, preview: userMsg.content);
-        pluginManager.events.emit(LunaEvents.messageSent, {'sessionId': session.id, 'messageId': userMsg.id});
+        await _saveMessages(
+          session.id,
+          reply.messages,
+          preview: userMsg.content,
+        );
+        pluginManager.events.emit(LunaEvents.messageSent, {
+          'sessionId': session.id,
+          'messageId': userMsg.id,
+        });
         notifyListeners();
       }
       if (reply.token.isCancelled) return;
-      final history = reply.messages.where((m) => m.id != appendSwipeToMessageId).toList();
+      final history = reply.messages
+          .where((m) => m.id != appendSwipeToMessageId)
+          .toList();
       final prompt = await _assemblePrompt(
         char,
         session,
         preset,
         history,
         continuePrompt: continuePrompt,
+        rerollDirective: rerollDirective,
       );
       if (reply.token.isCancelled) return;
       await _consumeReply(reply, char, session, profile, preset, prompt);
@@ -1075,36 +1388,50 @@ class AppState extends ChangeNotifier {
     }
 
     if (_replies[session.id] != reply) return;
-    if (contentBuf.isEmpty || (appendSwipeToMessageId != null &&
-        (cancelToken.isCancelled || streamError != null))) {
+    if (contentBuf.isEmpty ||
+        (appendSwipeToMessageId != null &&
+            (cancelToken.isCancelled || streamError != null))) {
       if (_activeSessionId == session.id) _lastError = streamError;
       return;
     }
 
     // Run onAfterReceive plugin hooks (e.g. ReasoningFoldPlugin)
-    final received = await pluginManager.runAfterReceive(MessageHookPayload(
-      role: 'assistant',
-      text: contentBuf.toString(),
-      reasoning: reasoningBuf.isEmpty ? null : reasoningBuf.toString(),
-      character: char,
-      sessionId: session.id,
-      depth: 0,
-      macroContext: _buildMacroContext(char, history: reply.messages, persona: _personaFor(session)),
-      regexScripts: _regexScripts,
-    ));
+    final received = await pluginManager.runAfterReceive(
+      MessageHookPayload(
+        role: 'assistant',
+        text: contentBuf.toString(),
+        reasoning: reasoningBuf.isEmpty ? null : reasoningBuf.toString(),
+        character: char,
+        sessionId: session.id,
+        depth: 0,
+        macroContext: _buildMacroContext(
+          char,
+          history: reply.messages,
+          persona: _personaFor(session),
+        ),
+        regexScripts: _regexScripts,
+      ),
+    );
 
     if (_replies[session.id] != reply ||
         (appendSwipeToMessageId != null && cancelToken.isCancelled)) {
       return;
     }
-    final finalText = received.text.trim().isNotEmpty ? received.text : contentBuf.toString();
+    final finalText = received.text.trim().isNotEmpty
+        ? received.text
+        : contentBuf.toString();
     final finalReasoning = received.reasoning;
 
     if (appendSwipeToMessageId != null) {
-      final idx = reply.messages.indexWhere((m) => m.id == appendSwipeToMessageId);
+      final idx = reply.messages.indexWhere(
+        (m) => m.id == appendSwipeToMessageId,
+      );
       if (idx >= 0) {
         final orig = reply.messages[idx];
-        final swipes = [...(orig.swipes.isEmpty ? [orig.content] : orig.swipes), finalText];
+        final swipes = [
+          ...(orig.swipes.isEmpty ? [orig.content] : orig.swipes),
+          finalText,
+        ];
         final rSwipes = List<String?>.from(orig.reasoningSwipes);
         while (rSwipes.length < swipes.length - 1) {
           rSwipes.add(null);
@@ -1128,7 +1455,9 @@ class AppState extends ChangeNotifier {
         swipes: [finalText],
         swipeId: 0,
         reasoningSwipes: [finalReasoning],
-        parentMessageId: reply.messages.isNotEmpty ? reply.messages.last.id : null,
+        parentMessageId: reply.messages.isNotEmpty
+            ? reply.messages.last.id
+            : null,
         timestamp: DateTime.now().millisecondsSinceEpoch,
       );
       reply.messages = [...reply.messages, aiMsg];
@@ -1143,19 +1472,27 @@ class AppState extends ChangeNotifier {
   }
 
   /// Synchronously processes a message for display (macros, reasoning fold, regex, story text).
-  ProcessedMessageDisplay processMessageForDisplay(ChatMessage message, {int depth = 0}) {
+  ProcessedMessageDisplay processMessageForDisplay(
+    ChatMessage message, {
+    int depth = 0,
+  }) {
     final char = activeCharacter;
-    final macroCtx = char != null ? _buildMacroContext(char) : const <String, dynamic>{};
+    final macroCtx = char != null
+        ? _buildMacroContext(char)
+        : const <String, dynamic>{};
     var text = rustBridge.applyMacros(message.activeContent, macroCtx);
     String? reasoning = message.activeReasoning;
     bool closed = true;
 
     // 1. Reasoning fold plugin
-    if (message.role == 'assistant' && pluginManager.isEnabled('luna.reasoning-fold')) {
+    if (message.role == 'assistant' &&
+        pluginManager.isEnabled('luna.reasoning-fold')) {
       final res = rustBridge.extractReasoning(text);
       final parts = <String>[
         if (reasoning != null && reasoning.trim().isNotEmpty) reasoning.trim(),
-        if (res.reasoning != null && res.reasoning!.trim().isNotEmpty && res.reasoning!.trim() != reasoning?.trim())
+        if (res.reasoning != null &&
+            res.reasoning!.trim().isNotEmpty &&
+            res.reasoning!.trim() != reasoning?.trim())
           res.reasoning!.trim(),
       ];
       if (parts.isNotEmpty) {
@@ -1200,13 +1537,19 @@ class AppState extends ChangeNotifier {
     await _saveMessages(_activeSessionId!, _activeMessages, preview: preview);
   }
 
-  Future<void> _saveMessages(String id, List<ChatMessage> messages, {String? preview}) async {
+  Future<void> _saveMessages(
+    String id,
+    List<ChatMessage> messages, {
+    String? preview,
+  }) async {
     await repository.saveMessages(id, messages);
     final idx = _sessions.indexWhere((s) => s.id == id);
     if (idx >= 0) {
       final updated = _sessions[idx].copyWith(
         updatedAt: DateTime.now().millisecondsSinceEpoch,
-        lastMessagePreview: preview != null ? _previewText(preview) : _sessions[idx].lastMessagePreview,
+        lastMessagePreview: preview != null
+            ? _previewText(preview)
+            : _sessions[idx].lastMessagePreview,
         extra: {..._sessions[idx].extra, 'messageCount': messages.length},
       );
       await repository.saveSession(updated);
@@ -1240,11 +1583,33 @@ class AppState extends ChangeNotifier {
     await saveMemory(updated);
   }
 
-  Future<StoryMemoryEntry?> summarizeActiveChatToMemory() async {
+  /// Toggles a memory entry between character-global scope (`sessionId == null`)
+  /// and current-session scope (`sessionId == targetSessionId`).
+  Future<void> setMemoryGlobalScope(
+    String id, {
+    required bool isGlobal,
+    String? sessionId,
+  }) async {
+    final idx = _memories.indexWhere((m) => m.id == id);
+    if (idx < 0) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final targetSession = sessionId ?? _activeSessionId;
+    final updated = isGlobal || targetSession == null
+        ? _memories[idx].copyWith(clearSessionId: true, updatedAt: now)
+        : _memories[idx].copyWith(sessionId: targetSession, updatedAt: now);
+    await saveMemory(updated);
+  }
+
+  Future<StoryMemoryEntry?> summarizeActiveChatToMemory({
+    bool isGlobal = true,
+  }) async {
     final char = activeCharacter;
     final session = activeSession;
-    final profile = activeProfile;
-    if (char == null || session == null || profile == null || _activeMessages.isEmpty) {
+    final profile = effectiveAuxiliaryProfile;
+    if (char == null ||
+        session == null ||
+        profile == null ||
+        _activeMessages.isEmpty) {
       _lastError = '请先配置可用的模型连接并开始对话后再生成剧情记忆';
       notifyListeners();
       return null;
@@ -1262,7 +1627,7 @@ class AppState extends ChangeNotifier {
       final entry = StoryMemoryEntry(
         id: 'mem_${_uuid.v4()}',
         characterId: char.id,
-        sessionId: session.id,
+        sessionId: isGlobal ? null : session.id,
         title: '${char.name} · 剧情摘要 (${_activeMessages.length}轮)',
         content: summary.trim(),
         tags: const ['AI摘要'],
@@ -1280,13 +1645,15 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Uses the user's configured LLM to distill selected turns into a crisp Event Bond.
-  Future<({String title, String content, List<String> keywords})?> distillEventBond(
-    List<ChatMessage> selectedMessages,
-  ) async {
+  /// Uses the auxiliary (or fallback primary) LLM to distill selected turns into a crisp Event Bond.
+  Future<({String title, String content, List<String> keywords})?>
+  distillEventBond(List<ChatMessage> selectedMessages) async {
     final char = activeCharacter;
-    final profile = activeProfile;
-    if (char == null || profile == null || !profile.hasApiKey || selectedMessages.isEmpty) {
+    final profile = effectiveAuxiliaryProfile;
+    if (char == null ||
+        profile == null ||
+        !profile.hasApiKey ||
+        selectedMessages.isEmpty) {
       _lastError = '请先配置可用的 API Key 并选择至少一条对话消息';
       notifyListeners();
       return null;
@@ -1313,12 +1680,13 @@ class AppState extends ChangeNotifier {
     required String content,
     List<String> keywords = const [],
     bool alsoSaveToWorldInfo = false,
+    bool isGlobal = true,
   }) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final entry = StoryMemoryEntry(
       id: 'mem_${_uuid.v4()}',
       characterId: characterId,
-      sessionId: _activeSessionId,
+      sessionId: isGlobal ? null : _activeSessionId,
       title: title.trim().isEmpty ? '事件羁绊' : title.trim(),
       content: content.trim(),
       tags: ['事件羁绊', ...keywords.take(3)],
@@ -1339,7 +1707,9 @@ class AppState extends ChangeNotifier {
     StoryMemoryEntry memory, {
     List<String>? keywords,
   }) async {
-    final char = _characters.where((c) => c.id == memory.characterId).firstOrNull;
+    final char = _characters
+        .where((c) => c.id == memory.characterId)
+        .firstOrNull;
     final charName = char?.name ?? '角色';
     final bookId = 'wb_bonds_${memory.characterId}';
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -1422,7 +1792,7 @@ class AppState extends ChangeNotifier {
 
   Future<List<String>> generateReplySuggestions() async {
     final char = activeCharacter;
-    final profile = activeProfile;
+    final profile = effectiveAuxiliaryProfile;
     final sessionId = _activeSessionId;
     if (!actionsEnabled ||
         char == null ||
@@ -1479,7 +1849,9 @@ class AppState extends ChangeNotifier {
   // =========================================================================
 
   Future<void> saveCharacter(LunaCharacter character) async {
-    final updated = character.copyWith(updatedAt: DateTime.now().millisecondsSinceEpoch);
+    final updated = character.copyWith(
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+    );
     await repository.saveCharacter(updated);
     _characters = await repository.listCharacters();
     notifyListeners();
@@ -1495,14 +1867,19 @@ class AppState extends ChangeNotifier {
   Future<void> togglePinCharacter(String id) async {
     final idx = _characters.indexWhere((c) => c.id == id);
     if (idx < 0) return;
-    await saveCharacter(_characters[idx].copyWith(pinned: !_characters[idx].pinned));
+    await saveCharacter(
+      _characters[idx].copyWith(pinned: !_characters[idx].pinned),
+    );
   }
 
   /// Imports a SillyTavern V2/V3 PNG character card, saves its PNG image locally as avatar,
   /// and extracts any embedded `characterBook` if present.
   Future<LunaCharacter> importCharacterPngBytes(Uint8List pngBytes) async {
     final parsed = rustBridge.parseCharacterPngBytes(pngBytes);
-    final savedAvatar = await repository.saveMediaBytes(pngBytes, extension: 'png');
+    final savedAvatar = await repository.saveMediaBytes(
+      pngBytes,
+      extension: 'png',
+    );
     final now = DateTime.now().millisecondsSinceEpoch;
     final char = parsed.copyWith(
       id: 'char_${_uuid.v4()}',
@@ -1529,8 +1906,14 @@ class AppState extends ChangeNotifier {
     return char;
   }
 
-  Uint8List exportCharacterPngBytes(LunaCharacter character, {Uint8List? avatarPngBytes}) {
-    return repository.exportCharacterToPng(character, avatarPngBytes: avatarPngBytes);
+  Uint8List exportCharacterPngBytes(
+    LunaCharacter character, {
+    Uint8List? avatarPngBytes,
+  }) {
+    return repository.exportCharacterToPng(
+      character,
+      avatarPngBytes: avatarPngBytes,
+    );
   }
 
   /// AI 1-click character card generator from a short user idea.
@@ -1562,13 +1945,17 @@ class AppState extends ChangeNotifier {
       'createdAt': now,
       'updatedAt': now,
       'extensions': {
-        if (decoded['image_prompt'] != null) 'luna_image_prompt': decoded['image_prompt'],
+        if (decoded['image_prompt'] != null)
+          'luna_image_prompt': decoded['image_prompt'],
       },
     });
   }
 
   /// Generates a portrait image via the active profile's BYOK image endpoint and saves it locally.
-  Future<ImageGenResult> generateCharacterImage(String prompt, {String aspectRatio = '3:4'}) async {
+  Future<ImageGenResult> generateCharacterImage(
+    String prompt, {
+    String aspectRatio = '3:4',
+  }) async {
     final profile = activeProfile;
     if (profile == null) {
       throw Exception('请先配置支持生图的模型连接（如硅基流动 Flux 或 OpenAI）');
@@ -1586,7 +1973,9 @@ class AppState extends ChangeNotifier {
   // =========================================================================
 
   Future<void> saveWorldBook(WorldInfoBook book) async {
-    await repository.saveWorldBook(book.copyWith(updatedAt: DateTime.now().millisecondsSinceEpoch));
+    await repository.saveWorldBook(
+      book.copyWith(updatedAt: DateTime.now().millisecondsSinceEpoch),
+    );
     _worldBooks = await repository.listWorldBooks();
     notifyListeners();
   }
@@ -1597,13 +1986,17 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<WorldInfoBook> importWorldInfoJson(String rawJson, {String? name}) async {
+  Future<WorldInfoBook> importWorldInfoJson(
+    String rawJson, {
+    String? name,
+  }) async {
     final book = rustBridge.importWorldInfoJson(rawJson, name: name);
     await saveWorldBook(book);
     return book;
   }
 
-  String exportWorldInfoJson(WorldInfoBook book) => const JsonEncoder.withIndent('  ').convert(book.toSTJson());
+  String exportWorldInfoJson(WorldInfoBook book) =>
+      const JsonEncoder.withIndent('  ').convert(book.toSTJson());
 
   Future<void> setActivePreset(String id) async {
     if (_presetById(id) == null) throw ArgumentError.value(id, 'id');
@@ -1615,14 +2008,20 @@ class AppState extends ChangeNotifier {
   Future<void> setSessionPreset(String? id) async {
     final session = activeSession;
     if (session == null) throw StateError('未选择聊天');
-    if (id != null && _presetById(id) == null) throw ArgumentError.value(id, 'id');
-    await repository.saveSession(session.copyWith(presetId: id, followDefault: id == null));
+    if (id != null && _presetById(id) == null) {
+      throw ArgumentError.value(id, 'id');
+    }
+    await repository.saveSession(
+      session.copyWith(presetId: id, followDefault: id == null),
+    );
     _sessions = await repository.listSessions();
     notifyListeners();
   }
 
   Future<void> savePreset(ChatCompletionPreset preset) async {
-    await repository.savePreset(preset.copyWith(updatedAt: DateTime.now().millisecondsSinceEpoch));
+    await repository.savePreset(
+      preset.copyWith(updatedAt: DateTime.now().millisecondsSinceEpoch),
+    );
     _presets = await repository.listPresets();
     notifyListeners();
   }
@@ -1630,7 +2029,9 @@ class AppState extends ChangeNotifier {
   Future<void> deletePreset(String id, {String? replacementId}) async {
     if (_presets.length <= 1) throw StateError('至少保留一份预设');
     if (globalPreset.id == id) {
-      if (replacementId == null || replacementId == id) throw StateError('请选择新的默认预设');
+      if (replacementId == null || replacementId == id) {
+        throw StateError('请选择新的默认预设');
+      }
       await setActivePreset(replacementId);
     }
     if (_sessions.any((s) => s.presetId == id)) {
@@ -1642,7 +2043,10 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<ChatCompletionPreset> importPresetJson(String rawJson, {String? name}) async {
+  Future<ChatCompletionPreset> importPresetJson(
+    String rawJson, {
+    String? name,
+  }) async {
     final source = rustBridge.importPresetJson(rawJson, name: name);
     final now = DateTime.now().millisecondsSinceEpoch;
     final base = source.name.trim().isEmpty ? '导入的预设' : source.name.trim();
@@ -1652,7 +2056,10 @@ class AppState extends ChangeNotifier {
       unique = '$base ($i)';
     }
     final preset = source.copyWith(
-      id: 'preset_${_uuid.v4()}', name: unique, createdAt: now, updatedAt: now,
+      id: 'preset_${_uuid.v4()}',
+      name: unique,
+      createdAt: now,
+      updatedAt: now,
     );
     await savePreset(preset);
     return preset;
@@ -1668,7 +2075,9 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> savePersona(Persona persona) async {
-    await repository.savePersona(persona.copyWith(updatedAt: DateTime.now().millisecondsSinceEpoch));
+    await repository.savePersona(
+      persona.copyWith(updatedAt: DateTime.now().millisecondsSinceEpoch),
+    );
     _personas = await repository.listPersonas();
     notifyListeners();
   }
@@ -1715,8 +2124,24 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setAuxiliaryProfile(String? id) async {
+    _auxiliaryProfileId = (id != null && id.trim().isNotEmpty)
+        ? id.trim()
+        : null;
+    await _persistSettings();
+    notifyListeners();
+  }
+
+  Future<void> setWorldInfoPrefixCacheFriendly(bool enabled) async {
+    _worldInfoPrefixCacheFriendly = enabled;
+    await _persistSettings();
+    notifyListeners();
+  }
+
   Future<void> saveProfile(ConnectionProfile profile) async {
-    await repository.saveProfile(profile.copyWith(updatedAt: DateTime.now().millisecondsSinceEpoch));
+    await repository.saveProfile(
+      profile.copyWith(updatedAt: DateTime.now().millisecondsSinceEpoch),
+    );
     _profiles = await repository.listProfiles();
     _activeProfileId ??= profile.id;
     notifyListeners();
@@ -1725,16 +2150,27 @@ class AppState extends ChangeNotifier {
   Future<void> deleteProfile(String id) async {
     await repository.deleteProfile(id);
     _profiles = await repository.listProfiles();
+    bool settingsChanged = false;
     if (_activeProfileId == id) {
       _activeProfileId = _profiles.isNotEmpty ? _profiles.first.id : null;
+      settingsChanged = true;
+    }
+    if (_auxiliaryProfileId == id) {
+      _auxiliaryProfileId = null;
+      settingsChanged = true;
+    }
+    if (settingsChanged) {
+      await _persistSettings();
     }
     notifyListeners();
   }
 
-  Future<List<String>> fetchModelsForProfile(ConnectionProfile profile) => llmProvider.listModels(profile);
+  Future<List<String>> fetchModelsForProfile(ConnectionProfile profile) =>
+      llmProvider.listModels(profile);
 
-  Future<ConnectionTestResult> testProfileConnection(ConnectionProfile profile) =>
-      llmProvider.testConnection(profile);
+  Future<ConnectionTestResult> testProfileConnection(
+    ConnectionProfile profile,
+  ) => llmProvider.testConnection(profile);
 
   Future<void> togglePlugin(String pluginId, bool enabled) async {
     await pluginManager.setEnabled(pluginId, enabled);
@@ -1745,7 +2181,11 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setPluginSetting(String pluginId, String key, dynamic value) async {
+  Future<void> setPluginSetting(
+    String pluginId,
+    String key,
+    dynamic value,
+  ) async {
     await pluginManager.setPluginConfigValue(pluginId, key, value);
     notifyListeners();
   }
@@ -1755,7 +2195,9 @@ class AppState extends ChangeNotifier {
     if (decoded is! Map) {
       throw const FormatException('插件包 JSON 必须是一个对象');
     }
-    final pkg = ExternalPluginPackage.fromJson(Map<String, dynamic>.from(decoded));
+    final pkg = ExternalPluginPackage.fromJson(
+      Map<String, dynamic>.from(decoded),
+    );
     await repository.saveExternalPlugin(pkg);
     await pluginManager.registerExternalPackage(pkg);
     _externalPlugins = await repository.listExternalPlugins();
@@ -1798,7 +2240,9 @@ class AppState extends ChangeNotifier {
     if (decoded is! Map) {
       throw const FormatException('无效的备份 JSON 文件');
     }
-    final payload = LunaBackupPayload.fromJson(Map<String, dynamic>.from(decoded));
+    final payload = LunaBackupPayload.fromJson(
+      Map<String, dynamic>.from(decoded),
+    );
     await repository.importBackup(payload, merge: merge);
     await _reloadAllCollections();
     final customThemes = await repository.listCustomThemes();
@@ -1814,21 +2258,33 @@ class AppState extends ChangeNotifier {
     final session = activeSession;
     final char = activeCharacter;
     if (session == null || char == null) return null;
-    return repository.exportChatToJsonl(session: session, character: char, persona: activePersona);
+    return repository.exportChatToJsonl(
+      session: session,
+      character: char,
+      persona: activePersona,
+    );
   }
 
   Future<String?> exportActiveChatTxt() async {
     final session = activeSession;
     final char = activeCharacter;
     if (session == null || char == null) return null;
-    return repository.exportChatToTxt(session: session, character: char, persona: activePersona);
+    return repository.exportChatToTxt(
+      session: session,
+      character: char,
+      persona: activePersona,
+    );
   }
 
   // =========================================================================
   // Internal Helpers
   // =========================================================================
 
-  Map<String, dynamic> _buildMacroContext(LunaCharacter char, {List<ChatMessage>? history, Persona? persona}) {
+  Map<String, dynamic> _buildMacroContext(
+    LunaCharacter char, {
+    List<ChatMessage>? history,
+    Persona? persona,
+  }) {
     persona ??= activePersona;
     String lastMsg = '';
     String lastUser = '';
@@ -1839,7 +2295,9 @@ class AppState extends ChangeNotifier {
           : m.activeContent;
       if (lastMsg.isEmpty && t.isNotEmpty) lastMsg = t;
       if (m.role == 'user' && lastUser.isEmpty && t.isNotEmpty) lastUser = t;
-      if (m.role == 'assistant' && lastChar.isEmpty && t.isNotEmpty) lastChar = t;
+      if (m.role == 'assistant' && lastChar.isEmpty && t.isNotEmpty) {
+        lastChar = t;
+      }
       if (lastUser.isNotEmpty && lastChar.isNotEmpty) break;
     }
     return {

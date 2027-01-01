@@ -32,14 +32,14 @@ class Persona {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        if (avatar != null) 'avatar': avatar,
-        'description': description,
-        'isDefault': isDefault,
-        'createdAt': createdAt,
-        'updatedAt': updatedAt,
-      };
+    'id': id,
+    'name': name,
+    if (avatar != null) 'avatar': avatar,
+    'description': description,
+    'isDefault': isDefault,
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+  };
 
   Persona copyWith({
     String? id,
@@ -119,36 +119,46 @@ class ChatMessage {
     final reasoningSwipes = rawReasoning is List
         ? rawReasoning.map((e) => e?.toString()).toList()
         : <String?>[];
-    final swipeId = _toInt(json['swipeId'] ?? json['swipe_id'], 0).clamp(0, swipes.length - 1);
+    final swipeId = _toInt(
+      json['swipeId'] ?? json['swipe_id'],
+      0,
+    ).clamp(0, swipes.length - 1);
 
     return ChatMessage(
-      id: (json['id'] ?? 'msg_${DateTime.now().microsecondsSinceEpoch}').toString(),
+      id: (json['id'] ?? 'msg_${DateTime.now().microsecondsSinceEpoch}')
+          .toString(),
       sessionId: (json['sessionId'] ?? json['session_id'] ?? '').toString(),
       role: (json['role'] ?? 'assistant').toString(),
       content: swipes[swipeId],
       swipes: swipes,
       swipeId: swipeId,
       reasoningSwipes: reasoningSwipes,
-      parentMessageId: (json['parentMessageId'] ?? json['parent_message_id'])?.toString(),
+      parentMessageId: (json['parentMessageId'] ?? json['parent_message_id'])
+          ?.toString(),
       branchId: (json['branchId'] ?? json['branch_id'])?.toString(),
-      timestamp: _toInt(json['timestamp'], DateTime.now().millisecondsSinceEpoch),
-      extra: json['extra'] is Map ? Map<String, dynamic>.from(json['extra'] as Map) : const {},
+      timestamp: _toInt(
+        json['timestamp'],
+        DateTime.now().millisecondsSinceEpoch,
+      ),
+      extra: json['extra'] is Map
+          ? Map<String, dynamic>.from(json['extra'] as Map)
+          : const {},
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'sessionId': sessionId,
-        'role': role,
-        'content': content,
-        'swipes': swipes.isEmpty ? [content] : swipes,
-        'swipeId': swipeId,
-        if (reasoningSwipes.isNotEmpty) 'reasoningSwipes': reasoningSwipes,
-        if (parentMessageId != null) 'parentMessageId': parentMessageId,
-        if (branchId != null) 'branchId': branchId,
-        'timestamp': timestamp,
-        if (extra.isNotEmpty) 'extra': extra,
-      };
+    'id': id,
+    'sessionId': sessionId,
+    'role': role,
+    'content': content,
+    'swipes': swipes.isEmpty ? [content] : swipes,
+    'swipeId': swipeId,
+    if (reasoningSwipes.isNotEmpty) 'reasoningSwipes': reasoningSwipes,
+    if (parentMessageId != null) 'parentMessageId': parentMessageId,
+    if (branchId != null) 'branchId': branchId,
+    'timestamp': timestamp,
+    if (extra.isNotEmpty) 'extra': extra,
+  };
 
   ChatMessage copyWith({
     String? id,
@@ -196,7 +206,9 @@ class WordRange {
       return null;
     }
     for (final choice in choices) {
-      if (choice.label == value['label'] && choice.min == a && choice.max == b) {
+      if (choice.label == value['label'] &&
+          choice.min == a &&
+          choice.max == b) {
         return choice;
       }
     }
@@ -233,8 +245,9 @@ class ChatSession {
     return raw != null && raw.isNotEmpty ? raw : null;
   }
 
-  int? get messageCount =>
-      extra['messageCount'] is num ? (extra['messageCount'] as num).toInt() : null;
+  int? get messageCount => extra['messageCount'] is num
+      ? (extra['messageCount'] as num).toInt()
+      : null;
 
   ChatSession withWordRange(WordRange? range) {
     final data = Map<String, dynamic>.of(extra)..remove('wordRange');
@@ -284,33 +297,43 @@ class ChatSession {
     final rawBooks = json['worldBookIds'] ?? json['world_book_ids'];
     return ChatSession(
       id: (json['id'] ?? 'chat_$now').toString(),
-      characterId: (json['characterId'] ?? json['character_id'] ?? '').toString(),
+      characterId: (json['characterId'] ?? json['character_id'] ?? '')
+          .toString(),
       personaId: (json['personaId'] ?? json['persona_id'])?.toString(),
       // Pre-1.1 sessions stored an automatic snapshot, not a user's choice.
-      presetId: json['presetPinned'] == true ? json['presetId']?.toString() : null,
+      presetId: json['presetPinned'] == true
+          ? json['presetId']?.toString()
+          : null,
       title: (json['title'] ?? '新对话').toString(),
-      worldBookIds: rawBooks is List ? rawBooks.map((e) => e.toString()).toList() : const [],
-      activeBranchId: (json['activeBranchId'] ?? json['active_branch_id'])?.toString(),
+      worldBookIds: rawBooks is List
+          ? rawBooks.map((e) => e.toString()).toList()
+          : const [],
+      activeBranchId: (json['activeBranchId'] ?? json['active_branch_id'])
+          ?.toString(),
       createdAt: _toInt(json['createdAt'] ?? json['created_at'], now),
       updatedAt: _toInt(json['updatedAt'] ?? json['updated_at'], now),
-      lastMessagePreview: (json['lastMessagePreview'] ?? json['last_message_preview'])?.toString(),
-      extra: json['extra'] is Map ? Map<String, dynamic>.from(json['extra'] as Map) : const {},
+      lastMessagePreview:
+          (json['lastMessagePreview'] ?? json['last_message_preview'])
+              ?.toString(),
+      extra: json['extra'] is Map
+          ? Map<String, dynamic>.from(json['extra'] as Map)
+          : const {},
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'characterId': characterId,
-        if (personaId != null) 'personaId': personaId,
-        if (presetId != null) ...{'presetId': presetId, 'presetPinned': true},
-        'title': title,
-        'worldBookIds': worldBookIds,
-        if (activeBranchId != null) 'activeBranchId': activeBranchId,
-        'createdAt': createdAt,
-        'updatedAt': updatedAt,
-        if (lastMessagePreview != null) 'lastMessagePreview': lastMessagePreview,
-        if (extra.isNotEmpty) 'extra': extra,
-      };
+    'id': id,
+    'characterId': characterId,
+    if (personaId != null) 'personaId': personaId,
+    if (presetId != null) ...{'presetId': presetId, 'presetPinned': true},
+    'title': title,
+    'worldBookIds': worldBookIds,
+    if (activeBranchId != null) 'activeBranchId': activeBranchId,
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+    if (lastMessagePreview != null) 'lastMessagePreview': lastMessagePreview,
+    if (extra.isNotEmpty) 'extra': extra,
+  };
 
   ChatSession copyWith({
     String? id,
@@ -365,16 +388,12 @@ class CharacterOverlay {
   }
 
   Map<String, dynamic> toJson() => {
-        'text': text,
-        'enabled': enabled,
-        'updatedAt': updatedAt,
-      };
+    'text': text,
+    'enabled': enabled,
+    'updatedAt': updatedAt,
+  };
 
-  CharacterOverlay copyWith({
-    String? text,
-    bool? enabled,
-    int? updatedAt,
-  }) {
+  CharacterOverlay copyWith({String? text, bool? enabled, int? updatedAt}) {
     return CharacterOverlay(
       text: text ?? this.text,
       enabled: enabled ?? this.enabled,
@@ -414,11 +433,14 @@ class StoryMemoryEntry {
     final rawTags = json['tags'];
     return StoryMemoryEntry(
       id: (json['id'] ?? 'mem_$now').toString(),
-      characterId: (json['characterId'] ?? json['character_id'] ?? '').toString(),
+      characterId: (json['characterId'] ?? json['character_id'] ?? '')
+          .toString(),
       sessionId: (json['sessionId'] ?? json['session_id'])?.toString(),
       title: (json['title'] ?? '剧情记忆').toString(),
       content: (json['content'] ?? '').toString(),
-      tags: rawTags is List ? rawTags.map((e) => e.toString()).toList() : const [],
+      tags: rawTags is List
+          ? rawTags.map((e) => e.toString()).toList()
+          : const [],
       enabled: json['enabled'] != false,
       importance: _toInt(json['importance'], 5),
       createdAt: _toInt(json['createdAt'] ?? json['created_at'], now),
@@ -427,22 +449,25 @@ class StoryMemoryEntry {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'characterId': characterId,
-        if (sessionId != null) 'sessionId': sessionId,
-        'title': title,
-        'content': content,
-        'tags': tags,
-        'enabled': enabled,
-        'importance': importance,
-        'createdAt': createdAt,
-        'updatedAt': updatedAt,
-      };
+    'id': id,
+    'characterId': characterId,
+    if (sessionId != null) 'sessionId': sessionId,
+    'title': title,
+    'content': content,
+    'tags': tags,
+    'enabled': enabled,
+    'importance': importance,
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+  };
+
+  bool get isGlobal => sessionId == null || sessionId!.trim().isEmpty;
 
   StoryMemoryEntry copyWith({
     String? id,
     String? characterId,
     String? sessionId,
+    bool clearSessionId = false,
     String? title,
     String? content,
     List<String>? tags,
@@ -454,7 +479,7 @@ class StoryMemoryEntry {
     return StoryMemoryEntry(
       id: id ?? this.id,
       characterId: characterId ?? this.characterId,
-      sessionId: sessionId ?? this.sessionId,
+      sessionId: clearSessionId ? null : (sessionId ?? this.sessionId),
       title: title ?? this.title,
       content: content ?? this.content,
       tags: tags ?? this.tags,
@@ -516,43 +541,54 @@ class RegexScript {
       }
     }
     return RegexScript(
-      id: (json['id'] ?? 'rx_${DateTime.now().microsecondsSinceEpoch}').toString(),
-      scriptName: (json['scriptName'] ?? json['script_name'] ?? 'Regex Script').toString(),
+      id: (json['id'] ?? 'rx_${DateTime.now().microsecondsSinceEpoch}')
+          .toString(),
+      scriptName: (json['scriptName'] ?? json['script_name'] ?? 'Regex Script')
+          .toString(),
       findRegex: (json['findRegex'] ?? json['find_regex'] ?? '').toString(),
-      replaceString: (json['replaceString'] ?? json['replace_string'] ?? '').toString(),
-      trimStrings: rawTrim is List ? rawTrim.map((e) => e.toString()).toList() : const [],
+      replaceString: (json['replaceString'] ?? json['replace_string'] ?? '')
+          .toString(),
+      trimStrings: rawTrim is List
+          ? rawTrim.map((e) => e.toString()).toList()
+          : const [],
       placement: placements.isNotEmpty ? placements : const [2],
       disabled: json['disabled'] == true,
-      markdownOnly: json['markdownOnly'] == true || json['markdown_only'] == true,
+      markdownOnly:
+          json['markdownOnly'] == true || json['markdown_only'] == true,
       promptOnly: json['promptOnly'] == true || json['prompt_only'] == true,
       runOnEdit: json['runOnEdit'] == true || json['run_on_edit'] == true,
-      substituteRegex: _toInt(json['substituteRegex'] ?? json['substitute_regex'], 0),
+      substituteRegex: _toInt(
+        json['substituteRegex'] ?? json['substitute_regex'],
+        0,
+      ),
       minDepth: (json['minDepth'] ?? json['min_depth']) is num
           ? ((json['minDepth'] ?? json['min_depth']) as num).toInt()
           : null,
       maxDepth: (json['maxDepth'] ?? json['max_depth']) is num
           ? ((json['maxDepth'] ?? json['max_depth']) as num).toInt()
           : null,
-      scopedCharacterId: (json['scopedCharacterId'] ?? json['scoped_character_id'])?.toString(),
+      scopedCharacterId:
+          (json['scopedCharacterId'] ?? json['scoped_character_id'])
+              ?.toString(),
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'scriptName': scriptName,
-        'findRegex': findRegex,
-        'replaceString': replaceString,
-        'trimStrings': trimStrings,
-        'placement': placement,
-        'disabled': disabled,
-        'markdownOnly': markdownOnly,
-        'promptOnly': promptOnly,
-        'runOnEdit': runOnEdit,
-        'substituteRegex': substituteRegex,
-        if (minDepth != null) 'minDepth': minDepth,
-        if (maxDepth != null) 'maxDepth': maxDepth,
-        if (scopedCharacterId != null) 'scopedCharacterId': scopedCharacterId,
-      };
+    'id': id,
+    'scriptName': scriptName,
+    'findRegex': findRegex,
+    'replaceString': replaceString,
+    'trimStrings': trimStrings,
+    'placement': placement,
+    'disabled': disabled,
+    'markdownOnly': markdownOnly,
+    'promptOnly': promptOnly,
+    'runOnEdit': runOnEdit,
+    'substituteRegex': substituteRegex,
+    if (minDepth != null) 'minDepth': minDepth,
+    if (maxDepth != null) 'maxDepth': maxDepth,
+    if (scopedCharacterId != null) 'scopedCharacterId': scopedCharacterId,
+  };
 
   RegexScript copyWith({
     String? id,

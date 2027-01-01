@@ -1,4 +1,5 @@
 import '../../data/catalog.dart';
+
 import 'dart:ui';
 
 import 'package:flutter/services.dart';
@@ -46,9 +47,16 @@ Future<void> showApiQuickSwitcherSheet({
                     padding: const EdgeInsets.symmetric(vertical: 28),
                     child: Column(
                       children: [
-                        Icon(Icons.cloud_off_rounded, size: 36, color: pack.textSecondary),
+                        Icon(
+                          Icons.cloud_off_rounded,
+                          size: 36,
+                          color: pack.textSecondary,
+                        ),
                         const SizedBox(height: 10),
-                        Text('尚未配置任何模型连接', style: TextStyle(color: pack.textSecondary)),
+                        Text(
+                          '尚未配置任何模型连接',
+                          style: TextStyle(color: pack.textSecondary),
+                        ),
                         const SizedBox(height: 14),
                         FilledButton.icon(
                           onPressed: () {
@@ -79,7 +87,10 @@ Future<void> showApiQuickSwitcherSheet({
                         borderColor: selected
                             ? pack.accent.withValues(alpha: 0.65)
                             : LunaTheme.glassBorderColor(pack),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
                         onTap: () async {
                           await state.setActiveProfile(p.id);
                           if (ctx.mounted) Navigator.pop(ctx);
@@ -123,7 +134,11 @@ Future<void> showApiQuickSwitcherSheet({
                               ),
                             ),
                             if (selected)
-                              Icon(Icons.check_circle_rounded, color: pack.accent, size: 20),
+                              Icon(
+                                Icons.check_circle_rounded,
+                                color: pack.accent,
+                                size: 20,
+                              ),
                           ],
                         ),
                       );
@@ -190,26 +205,62 @@ Future<void> showSessionBranchSheet({
               children: [
                 if (state.activeSession?.characterId == character.id &&
                     state.activeMessages.isNotEmpty) ...[
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.tonalIcon(
-                      onPressed: () async {
-                        final saved = await showCreateSlotDialog(
-                          context: ctx,
-                          character: character,
-                          switchToNew: false,
-                        );
-                        if (saved != null && ctx.mounted) {
-                          ScaffoldMessenger.of(ctx).showSnackBar(
-                            SnackBar(
-                              content: Text('已将当前进度存为平行存档「${saved.title}」'),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          onPressed: () async {
+                            final saved = await showCreateSlotDialog(
+                              context: ctx,
+                              character: character,
+                              switchToNew: false,
+                            );
+                            if (saved != null && ctx.mounted) {
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                SnackBar(
+                                  content: Text('已将当前进度存为平行存档「${saved.title}」'),
+                                ),
+                              );
+                            }
+                          },
+                          icon: const Icon(
+                            Icons.bookmark_add_outlined,
+                            size: 17,
+                          ),
+                          label: const Text('存平行存档'),
+                        ),
+                      ),
+                      if (!retired(character)) ...[
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton.tonalIcon(
+                            onPressed: () async {
+                              final res = await showChatBreakDialog(
+                                context: ctx,
+                                character: character,
+                              );
+                              if (res != null && ctx.mounted) {
+                                Navigator.pop(ctx);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      res.summaryMemory != null
+                                          ? '已归档旧线并写入终章记忆，开启「${res.session.title}」'
+                                          : '已保留全局记忆并开启干净新篇章「${res.session.title}」',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                            icon: const Icon(
+                              Icons.auto_stories_rounded,
+                              size: 17,
                             ),
-                          );
-                        }
-                      },
-                      icon: const Icon(Icons.bookmark_add_outlined, size: 18),
-                      label: const Text('保存当前进度为平行存档（不离开当前线）'),
-                    ),
+                            label: const Text('软重置新篇章'),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                   const SizedBox(height: 10),
                 ],
@@ -221,7 +272,11 @@ Future<void> showSessionBranchSheet({
                         onPressed: () async {
                           final data = await state.exportActiveChatJsonl();
                           if (data == null || !ctx.mounted) return;
-                          await _shareOrCopyExport(ctx, data, '${character.name}_chat.jsonl');
+                          await _shareOrCopyExport(
+                            ctx,
+                            data,
+                            '${character.name}_chat.jsonl',
+                          );
                         },
                         icon: const Icon(Icons.data_object_rounded, size: 16),
                         label: const Text('导出 JSONL'),
@@ -233,7 +288,11 @@ Future<void> showSessionBranchSheet({
                         onPressed: () async {
                           final data = await state.exportActiveChatTxt();
                           if (data == null || !ctx.mounted) return;
-                          await _shareOrCopyExport(ctx, data, '${character.name}_chat.txt');
+                          await _shareOrCopyExport(
+                            ctx,
+                            data,
+                            '${character.name}_chat.txt',
+                          );
                         },
                         icon: const Icon(Icons.description_outlined, size: 16),
                         label: const Text('导出 TXT'),
@@ -245,7 +304,10 @@ Future<void> showSessionBranchSheet({
                 if (sessions.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 28),
-                    child: Text('暂无历史篇章', style: TextStyle(color: pack.textSecondary)),
+                    child: Text(
+                      '暂无历史篇章',
+                      style: TextStyle(color: pack.textSecondary),
+                    ),
                   )
                 else
                   ConstrainedBox(
@@ -260,6 +322,8 @@ Future<void> showSessionBranchSheet({
                         final s = sessions[idx];
                         final selected = s.id == activeId;
                         final isBranch = s.extra['parentSessionId'] != null;
+                        final isChatBreak =
+                            s.extra['chatBreakFromSessionId'] != null;
 
                         return GlassCard(
                           themePack: pack,
@@ -271,7 +335,10 @@ Future<void> showSessionBranchSheet({
                           borderColor: selected
                               ? pack.accent.withValues(alpha: 0.65)
                               : LunaTheme.glassBorderColor(pack),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 11,
+                          ),
                           onTap: () async {
                             await state.selectSession(s.id);
                             if (ctx.mounted) Navigator.pop(ctx);
@@ -279,9 +346,13 @@ Future<void> showSessionBranchSheet({
                           child: Row(
                             children: [
                               Icon(
-                                isBranch ? Icons.account_tree_rounded : Icons.forum_rounded,
+                                isBranch
+                                    ? Icons.account_tree_rounded
+                                    : Icons.forum_rounded,
                                 size: 19,
-                                color: selected ? pack.accent : pack.textSecondary,
+                                color: selected
+                                    ? pack.accent
+                                    : pack.textSecondary,
                               ),
                               const SizedBox(width: 11),
                               Expanded(
@@ -305,16 +376,46 @@ Future<void> showSessionBranchSheet({
                                         if (isBranch) ...[
                                           const SizedBox(width: 6),
                                           Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 1,
+                                            ),
                                             decoration: BoxDecoration(
-                                              color: pack.accentSecondary.withValues(alpha: 0.2),
-                                              borderRadius: BorderRadius.circular(999),
+                                              color: pack.accentSecondary
+                                                  .withValues(alpha: 0.2),
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
                                             ),
                                             child: Text(
-                                              '平行档',
+                                              s.extra['inheritSessionMemories'] ==
+                                                      false
+                                                  ? '干净支线'
+                                                  : '平行档',
                                               style: TextStyle(
                                                 fontSize: 10,
                                                 color: pack.accentSecondary,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                        ] else if (isChatBreak) ...[
+                                          const SizedBox(width: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 1,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF10B981)
+                                                  .withValues(alpha: 0.2),
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                            child: const Text(
+                                              '软重置续章',
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                color: Color(0xFF10B981),
                                                 fontWeight: FontWeight.w600,
                                               ),
                                             ),
@@ -326,7 +427,8 @@ Future<void> showSessionBranchSheet({
                                             '${s.messageCount}条',
                                             style: TextStyle(
                                               fontSize: 10.5,
-                                              color: pack.textSecondary.withValues(alpha: 0.8),
+                                              color: pack.textSecondary
+                                                  .withValues(alpha: 0.8),
                                             ),
                                           ),
                                         ],
@@ -340,17 +442,23 @@ Future<void> showSessionBranchSheet({
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           fontSize: 11.5,
-                                          color: pack.accent.withValues(alpha: 0.9),
+                                          color: pack.accent.withValues(
+                                            alpha: 0.9,
+                                          ),
                                         ),
                                       ),
                                     ],
-                                    if (s.lastMessagePreview != null && s.lastMessagePreview!.isNotEmpty) ...[
+                                    if (s.lastMessagePreview != null &&
+                                        s.lastMessagePreview!.isNotEmpty) ...[
                                       const SizedBox(height: 3),
                                       Text(
                                         s.lastMessagePreview!,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(fontSize: 12, color: pack.textSecondary),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: pack.textSecondary,
+                                        ),
                                       ),
                                     ],
                                   ],
@@ -359,17 +467,28 @@ Future<void> showSessionBranchSheet({
                               IconButton(
                                 tooltip: '重命名',
                                 visualDensity: VisualDensity.compact,
-                                icon: Icon(Icons.edit_outlined, size: 17, color: pack.textSecondary),
-                                onPressed: () => _showRenameSessionDialog(ctx, state, s),
+                                icon: Icon(
+                                  Icons.edit_outlined,
+                                  size: 17,
+                                  color: pack.textSecondary,
+                                ),
+                                onPressed: () =>
+                                    _showRenameSessionDialog(ctx, state, s),
                               ),
                               IconButton(
                                 tooltip: '删除篇章',
                                 visualDensity: VisualDensity.compact,
-                                icon: Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent.shade100),
+                                icon: Icon(
+                                  Icons.delete_outline_rounded,
+                                  size: 18,
+                                  color: Colors.redAccent.shade100,
+                                ),
                                 onPressed: () async {
                                   await state.deleteSession(s.id);
                                   if (state.activeSession == null &&
-                                      state.sessionsForCharacter(character.id).isEmpty) {
+                                      state
+                                          .sessionsForCharacter(character.id)
+                                          .isEmpty) {
                                     if (retired(character)) {
                                       if (ctx.mounted) {
                                         Navigator.of(ctx)
@@ -379,7 +498,12 @@ Future<void> showSessionBranchSheet({
                                     }
                                     await state.createNewSession(character.id);
                                   } else if (state.activeSession == null) {
-                                    await state.selectSession(state.sessionsForCharacter(character.id).first.id);
+                                    await state.selectSession(
+                                      state
+                                          .sessionsForCharacter(character.id)
+                                          .first
+                                          .id,
+                                    );
                                   }
                                 },
                               ),
@@ -426,12 +550,20 @@ class _StoryMemorySheetBodyState extends State<_StoryMemorySheetBody> {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final pack = state.activeTheme;
-    final memories = state.memoriesForCharacter(widget.character.id);
+    final activeSessionId = state.activeSession?.id;
+    final memories = state.memoriesForSession(
+      widget.character.id,
+      activeSessionId,
+    );
+    final auxLabel = state.isUsingAuxiliaryProfile
+        ? '副模型：${state.effectiveAuxiliaryProfile!.name}'
+        : '主模型：${state.effectiveAuxiliaryProfile?.name ?? "未配置"}';
 
     return _GlassSheetShell(
       themePack: pack,
       title: '剧情记忆本',
-      subtitle: '已启用 ${memories.where((m) => m.enabled).length} / ${memories.length} 条 · 自动注入上下文',
+      subtitle:
+          '本线生效 ${memories.where((m) => m.enabled).length} / ${memories.length} 条 · $auxLabel',
       trailing: IconButton(
         tooltip: '手动添加记忆',
         icon: Icon(Icons.add_circle_outline_rounded, color: pack.accent),
@@ -477,7 +609,10 @@ class _StoryMemorySheetBodyState extends State<_StoryMemorySheetBody> {
                         }
                       },
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 13,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -485,13 +620,24 @@ class _StoryMemorySheetBodyState extends State<_StoryMemorySheetBody> {
                         const SizedBox(
                           width: 16,
                           height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       else
-                        const Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 18),
+                        const Icon(
+                          Icons.auto_awesome_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
                       const SizedBox(width: 8),
                       Text(
-                        _summarizing ? '正在 AI 总结剧情...' : 'AI 总结当前剧情写入记忆',
+                        _summarizing
+                            ? '正在总结剧情...'
+                            : (state.isUsingAuxiliaryProfile
+                                  ? '用副模型总结当前剧情写入全局记忆'
+                                  : 'AI 总结当前剧情写入全局记忆'),
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w600,
@@ -510,19 +656,29 @@ class _StoryMemorySheetBodyState extends State<_StoryMemorySheetBody> {
               padding: const EdgeInsets.symmetric(vertical: 28),
               child: Column(
                 children: [
-                  Icon(Icons.auto_stories_outlined, size: 36, color: pack.textSecondary),
+                  Icon(
+                    Icons.auto_stories_outlined,
+                    size: 36,
+                    color: pack.textSecondary,
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     '还没有记录剧情记忆\n点击上方一键 AI 总结，或右上角手动添加关键约定',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: pack.textSecondary, height: 1.5),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: pack.textSecondary,
+                      height: 1.5,
+                    ),
                   ),
                 ],
               ),
             )
           else
             ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.46),
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.46,
+              ),
               child: ListView.separated(
                 shrinkWrap: true,
                 itemCount: memories.length,
@@ -545,19 +701,28 @@ class _StoryMemorySheetBodyState extends State<_StoryMemorySheetBody> {
                                 style: TextStyle(
                                   fontWeight: FontWeight.w600,
                                   fontSize: 14,
-                                  color: m.enabled ? pack.textPrimary : pack.textSecondary,
+                                  color: m.enabled
+                                      ? pack.textPrimary
+                                      : pack.textSecondary,
                                 ),
                               ),
                             ),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: pack.accent.withValues(alpha: 0.16),
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
                                 '权重 ${m.importance}',
-                                style: TextStyle(fontSize: 10.5, color: pack.accent, fontWeight: FontWeight.w600),
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: pack.accent,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 4),
@@ -582,15 +747,50 @@ class _StoryMemorySheetBodyState extends State<_StoryMemorySheetBody> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            if (m.tags.contains('事件羁绊'))
-                              Container(
-                                margin: const EdgeInsets.only(right: 8),
+                            InkWell(
+                              borderRadius: BorderRadius.circular(999),
+                              onTap: () => state.setMemoryGlobalScope(
+                                m.id,
+                                isGlobal: !m.isGlobal,
+                                sessionId: activeSessionId,
+                              ),
+                              child: Container(
+                                margin: const EdgeInsets.only(right: 6),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 7,
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: pack.accentSecondary.withValues(alpha: 0.18),
+                                  color:
+                                      (m.isGlobal
+                                              ? const Color(0xFF10B981)
+                                              : pack.accent)
+                                          .withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  m.isGlobal ? '全篇章共享' : '仅当前线',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    color: m.isGlobal
+                                        ? const Color(0xFF10B981)
+                                        : pack.accent,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (m.tags.contains('事件羁绊'))
+                              Container(
+                                margin: const EdgeInsets.only(right: 6),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: pack.accentSecondary.withValues(
+                                    alpha: 0.18,
+                                  ),
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
@@ -605,12 +805,18 @@ class _StoryMemorySheetBodyState extends State<_StoryMemorySheetBody> {
                             const Spacer(),
                             TextButton.icon(
                               onPressed: () async {
-                                final book = await state.promoteMemoryToWorldInfo(
-                                  m,
-                                  keywords: m.tags
-                                      .where((t) => t != '事件羁绊' && t != 'AI摘要' && t != '手动记录')
-                                      .toList(),
-                                );
+                                final book = await state
+                                    .promoteMemoryToWorldInfo(
+                                      m,
+                                      keywords: m.tags
+                                          .where(
+                                            (t) =>
+                                                t != '事件羁绊' &&
+                                                t != 'AI摘要' &&
+                                                t != '手动记录',
+                                          )
+                                          .toList(),
+                                    );
                                 if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
@@ -625,13 +831,26 @@ class _StoryMemorySheetBodyState extends State<_StoryMemorySheetBody> {
                               ),
                               label: Text(
                                 '写入世界书',
-                                style: TextStyle(fontSize: 12, color: pack.accent),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: pack.accent,
+                                ),
                               ),
                             ),
                             TextButton.icon(
                               onPressed: () => state.deleteMemory(m.id),
-                              icon: Icon(Icons.delete_outline_rounded, size: 15, color: Colors.redAccent.shade100),
-                              label: Text('删除', style: TextStyle(fontSize: 12, color: Colors.redAccent.shade100)),
+                              icon: Icon(
+                                Icons.delete_outline_rounded,
+                                size: 15,
+                                color: Colors.redAccent.shade100,
+                              ),
+                              label: Text(
+                                '删除',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.redAccent.shade100,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -660,15 +879,22 @@ Future<void> showCharacterInfoSheet({
       final state = ctx.watch<AppState>();
       final pack = state.activeTheme;
       final session = state.activeSession;
-      final linkedIds = <String>{...character.worldBookIds, ...?session?.worldBookIds};
-      final books = state.worldBooks.where((b) => linkedIds.contains(b.id)).toList();
+      final linkedIds = <String>{
+        ...character.worldBookIds,
+        ...?session?.worldBookIds,
+      };
+      final books = state.worldBooks
+          .where((b) => linkedIds.contains(b.id))
+          .toList();
 
       return _GlassSheetShell(
         themePack: pack,
         title: character.name,
         subtitle: character.tagline ?? (character.category ?? '角色档案'),
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.65),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(ctx).height * 0.65,
+          ),
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -692,9 +918,15 @@ Future<void> showCharacterInfoSheet({
                             spacing: 6,
                             runSpacing: 6,
                             children: [
-                              if (character.category != null && character.category!.isNotEmpty)
-                                _MiniBadge(label: character.category!, color: pack.accent),
-                              ...character.tags.take(5).map(
+                              if (character.category != null &&
+                                  character.category!.isNotEmpty)
+                                _MiniBadge(
+                                  label: character.category!,
+                                  color: pack.accent,
+                                ),
+                              ...character.tags
+                                  .take(5)
+                                  .map(
                                     (t) => _MiniBadge(
                                       label: '#$t',
                                       color: pack.accentSecondary,
@@ -706,11 +938,17 @@ Future<void> showCharacterInfoSheet({
                           if (character.creator.isNotEmpty)
                             Text(
                               '创作者：${character.creator}',
-                              style: TextStyle(fontSize: 12, color: pack.textSecondary),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: pack.textSecondary,
+                              ),
                             ),
                           Text(
                             '开场白：${character.allGreetings.length} 个 · 世界书：${books.length} 本',
-                            style: TextStyle(fontSize: 12, color: pack.textSecondary),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: pack.textSecondary,
+                            ),
                           ),
                         ],
                       ),
@@ -743,7 +981,9 @@ Future<void> showCharacterInfoSheet({
                             Icon(
                               Icons.layers_outlined,
                               size: 18,
-                              color: overlay.isActive ? pack.accent : pack.textSecondary,
+                              color: overlay.isActive
+                                  ? pack.accent
+                                  : pack.textSecondary,
                             ),
                             const SizedBox(width: 10),
                             Expanded(
@@ -773,7 +1013,10 @@ Future<void> showCharacterInfoSheet({
                                 ],
                               ),
                             ),
-                            Icon(Icons.chevron_right_rounded, color: pack.textSecondary),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: pack.textSecondary,
+                            ),
                           ],
                         ),
                       ),
@@ -781,15 +1024,35 @@ Future<void> showCharacterInfoSheet({
                   },
                 ),
                 if (character.publicIntro.isNotEmpty)
-                  _InfoSection(title: '公开简介', body: character.publicIntro, pack: pack),
+                  _InfoSection(
+                    title: '公开简介',
+                    body: character.publicIntro,
+                    pack: pack,
+                  ),
                 if (character.description.trim().isNotEmpty)
-                  _InfoSection(title: '角色设定', body: character.description, pack: pack),
+                  _InfoSection(
+                    title: '角色设定',
+                    body: character.description,
+                    pack: pack,
+                  ),
                 if (character.personality.trim().isNotEmpty)
-                  _InfoSection(title: '性格特征', body: character.personality, pack: pack),
+                  _InfoSection(
+                    title: '性格特征',
+                    body: character.personality,
+                    pack: pack,
+                  ),
                 if (character.scenario.trim().isNotEmpty)
-                  _InfoSection(title: '故事场景', body: character.scenario, pack: pack),
+                  _InfoSection(
+                    title: '故事场景',
+                    body: character.scenario,
+                    pack: pack,
+                  ),
                 if (character.creatorNotes.trim().isNotEmpty)
-                  _InfoSection(title: '作者说明', body: character.creatorNotes, pack: pack),
+                  _InfoSection(
+                    title: '作者说明',
+                    body: character.creatorNotes,
+                    pack: pack,
+                  ),
                 if (books.isNotEmpty || character.characterBook != null) ...[
                   Text(
                     '关联世界书 (Lorebook)',
@@ -813,7 +1076,11 @@ Future<void> showCharacterInfoSheet({
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.menu_book_rounded, size: 16, color: pack.accent),
+                                Icon(
+                                  Icons.menu_book_rounded,
+                                  size: 16,
+                                  color: pack.accent,
+                                ),
                                 const SizedBox(width: 7),
                                 Expanded(
                                   child: Text(
@@ -827,7 +1094,10 @@ Future<void> showCharacterInfoSheet({
                                 ),
                                 Text(
                                   '${b.entries.length} 词条',
-                                  style: TextStyle(fontSize: 11.5, color: pack.textSecondary),
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: pack.textSecondary,
+                                  ),
                                 ),
                               ],
                             ),
@@ -835,7 +1105,11 @@ Future<void> showCharacterInfoSheet({
                               const SizedBox(height: 4),
                               Text(
                                 b.description,
-                                style: TextStyle(fontSize: 12, color: pack.textSecondary, height: 1.45),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: pack.textSecondary,
+                                  height: 1.45,
+                                ),
                               ),
                             ],
                           ],
@@ -851,7 +1125,11 @@ Future<void> showCharacterInfoSheet({
                       padding: const EdgeInsets.all(12),
                       child: Row(
                         children: [
-                          Icon(Icons.auto_stories_rounded, size: 16, color: pack.accentSecondary),
+                          Icon(
+                            Icons.auto_stories_rounded,
+                            size: 16,
+                            color: pack.accentSecondary,
+                          ),
                           const SizedBox(width: 7),
                           Expanded(
                             child: Text(
@@ -865,7 +1143,10 @@ Future<void> showCharacterInfoSheet({
                           ),
                           Text(
                             '${character.characterBook!.entries.length} 词条',
-                            style: TextStyle(fontSize: 11.5, color: pack.textSecondary),
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: pack.textSecondary,
+                            ),
                           ),
                         ],
                       ),
@@ -886,7 +1167,8 @@ Future<void> showMessageActionsSheet({
   required ChatMessage message,
   required bool isLatestAssistant,
   required List<PluginSlotRegistration> pluginSlots,
-  required void Function(PluginSlotRegistration slot, ChatMessage message) onPluginAction,
+  required void Function(PluginSlotRegistration slot, ChatMessage message)
+  onPluginAction,
   VoidCallback? onStartBondSelect,
 }) async {
   final state = context.read<AppState>();
@@ -915,7 +1197,7 @@ Future<void> showMessageActionsSheet({
                 showEditMessageDialog(context, state, message);
               },
             ),
-            if (message.role == 'assistant' && isLatestAssistant)
+            if (message.role == 'assistant' && isLatestAssistant) ...[
               _ActionTile(
                 icon: Icons.refresh_rounded,
                 label: '重新生成一条回复',
@@ -925,6 +1207,24 @@ Future<void> showMessageActionsSheet({
                   state.regenerateLastResponse();
                 },
               ),
+              _ActionTile(
+                icon: Icons.auto_fix_high_rounded,
+                label: '带要求重说（Directed Reroll）',
+                subtitle: '输入一句临时导演要求重生成，用完即弃不污染上下文',
+                pack: pack,
+                accentColor: pack.accent,
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final directive = await showDirectedRerollDialog(
+                    context: context,
+                    characterName: activeChar?.name ?? '角色',
+                  );
+                  if (directive != null && directive.trim().isNotEmpty) {
+                    await state.regenerateLastResponse(directive: directive);
+                  }
+                },
+              ),
+            ],
             if (onStartBondSelect != null)
               _ActionTile(
                 icon: Icons.bookmark_added_outlined,
@@ -976,10 +1276,18 @@ Future<void> showMessageActionsSheet({
                   context: context,
                   builder: (dCtx) => AlertDialog(
                     title: const Text('确认回溯时间线？'),
-                    content: const Text('将保留此楼层及之前的消息，移除后续所有对话内容。如需保留原线，请先创建分支。'),
+                    content: const Text(
+                      '将保留此楼层及之前的消息，移除后续所有对话内容。如需保留原线，请先创建分支。',
+                    ),
                     actions: [
-                      TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('取消')),
-                      FilledButton(onPressed: () => Navigator.pop(dCtx, true), child: const Text('确认回溯')),
+                      TextButton(
+                        onPressed: () => Navigator.pop(dCtx, false),
+                        child: const Text('取消'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(dCtx, true),
+                        child: const Text('确认回溯'),
+                      ),
                     ],
                   ),
                 );
@@ -994,11 +1302,12 @@ Future<void> showMessageActionsSheet({
               pack: pack,
               onTap: () async {
                 Navigator.pop(ctx);
-                await Clipboard.setData(ClipboardData(text: message.activeContent));
+                await Clipboard.setData(
+                  ClipboardData(text: message.activeContent),
+                );
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('已复制到剪贴板')),
-                  );
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(const SnackBar(content: Text('已复制到剪贴板')));
                 }
               },
             ),
@@ -1053,7 +1362,10 @@ Future<void> showEditMessageDialog(
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('取消')),
+        TextButton(
+          onPressed: () => Navigator.pop(dCtx),
+          child: const Text('取消'),
+        ),
         FilledButton(
           onPressed: () => Navigator.pop(dCtx, controller.text),
           child: const Text('保存修改'),
@@ -1101,7 +1413,11 @@ Future<void> showCustomOverlaySheet({
                   controller: textCtrl,
                   minLines: 4,
                   maxLines: 8,
-                  style: TextStyle(color: pack.textPrimary, fontSize: 14, height: 1.5),
+                  style: TextStyle(
+                    color: pack.textPrimary,
+                    fontSize: 14,
+                    height: 1.5,
+                  ),
                   decoration: const InputDecoration(
                     hintText: '例如：补充你和她的过往约定、对你的专属称呼、说话风格偏好（支持 {{char}} 与 {{user}}）...',
                   ),
@@ -1149,7 +1465,9 @@ Future<void> showCustomOverlaySheet({
                               content: Text(
                                 textCtrl.text.trim().isEmpty
                                     ? '已清空专属设定'
-                                    : (enabled ? '已保存并启用专属设定' : '已保存专属设定（当前暂停）'),
+                                    : (enabled
+                                          ? '已保存并启用专属设定'
+                                          : '已保存专属设定（当前暂停）'),
                               ),
                             ),
                           );
@@ -1169,6 +1487,254 @@ Future<void> showCustomOverlaySheet({
   textCtrl.dispose();
 }
 
+/// Dialog to prompt a one-shot director instruction for Directed Reroll.
+Future<String?> showDirectedRerollDialog({
+  required BuildContext context,
+  required String characterName,
+}) {
+  return showDialog<String>(
+    context: context,
+    builder: (_) => _DirectedRerollDialog(characterName: characterName),
+  );
+}
+
+class _DirectedRerollDialog extends StatefulWidget {
+  final String characterName;
+  const _DirectedRerollDialog({required this.characterName});
+
+  @override
+  State<_DirectedRerollDialog> createState() => _DirectedRerollDialogState();
+}
+
+class _DirectedRerollDialogState extends State<_DirectedRerollDialog> {
+  static const _quickChips = [
+    '别替我做动作或说话',
+    '语气更冷淡克制一些',
+    '多写一点神态与环境细节',
+    '直接推进到下一幕转折',
+  ];
+
+  final _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('带要求重说 · ${widget.characterName}'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              '输入一句临时导演要求，仅对这次重生成生效，生成完毕后自动丢弃、绝不污染后续对话。',
+              style: TextStyle(fontSize: 12.5, height: 1.45),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _ctrl,
+              autofocus: true,
+              maxLines: 3,
+              minLines: 1,
+              textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(
+                labelText: '本轮重说要求',
+                hintText: '例如：别替我做决定，重点描写她的犹豫',
+              ),
+              onSubmitted: (v) {
+                if (v.trim().isNotEmpty) Navigator.pop(context, v.trim());
+              },
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: _quickChips.map((chip) {
+                return ActionChip(
+                  label: Text(chip, style: const TextStyle(fontSize: 11.5)),
+                  onPressed: () {
+                    final cur = _ctrl.text.trim();
+                    final next = cur.isEmpty ? chip : '$cur；$chip';
+                    setState(() {
+                      _ctrl.text = next;
+                      _ctrl.selection = TextSelection.collapsed(
+                        offset: next.length,
+                      );
+                    });
+                  },
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        FilledButton.icon(
+          onPressed: () {
+            final text = _ctrl.text.trim();
+            if (text.isEmpty) return;
+            Navigator.pop(context, text);
+          },
+          icon: const Icon(Icons.auto_fix_high_rounded, size: 17),
+          label: const Text('按要求重说'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Dialog to soft-reset the current chat into a clean new chapter (`Chat Break`).
+Future<({ChatSession session, StoryMemoryEntry? summaryMemory})?>
+showChatBreakDialog({
+  required BuildContext context,
+  required LunaCharacter character,
+}) {
+  return showDialog<({ChatSession session, StoryMemoryEntry? summaryMemory})>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => _ChatBreakDialog(character: character),
+  );
+}
+
+class _ChatBreakDialog extends StatefulWidget {
+  final LunaCharacter character;
+  const _ChatBreakDialog({required this.character});
+
+  @override
+  State<_ChatBreakDialog> createState() => _ChatBreakDialogState();
+}
+
+class _ChatBreakDialogState extends State<_ChatBreakDialog> {
+  late final TextEditingController _openingCtrl;
+  late final TextEditingController _titleCtrl;
+  late bool _canSummarize;
+  late bool _summarize;
+  bool _running = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final state = context.read<AppState>();
+    final aux = state.effectiveAuxiliaryProfile;
+    _canSummarize =
+        aux != null &&
+        aux.hasApiKey &&
+        state.activeMessages.any(
+          (m) =>
+              m.role == 'user' ||
+              (m.role == 'assistant' && m.extra['isGreeting'] != true),
+        );
+    _summarize = _canSummarize;
+    _openingCtrl = TextEditingController();
+    _titleCtrl = TextEditingController(
+      text:
+          '${widget.character.name} · 新篇章 #${state.sessionsForCharacter(widget.character.id).length + 1}',
+    );
+  }
+
+  @override
+  void dispose() {
+    _openingCtrl.dispose();
+    _titleCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.read<AppState>();
+    final aux = state.effectiveAuxiliaryProfile;
+    return AlertDialog(
+      title: const Text('软重置新篇章（保记忆）'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              '当前对话会完整归档保留在历史中；新篇章将清空复读或跑偏的短期对话，但自动保留全部全局记忆、专属设定与世界书。',
+              style: TextStyle(fontSize: 12.5, height: 1.45),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _titleCtrl,
+              enabled: !_running,
+              decoration: const InputDecoration(labelText: '新篇章标题'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _openingCtrl,
+              enabled: !_running,
+              minLines: 2,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: '新篇章开场白（可选）',
+                hintText: '留空则沿用角色默认开场白；也可以自己写一段续篇过渡开场',
+              ),
+            ),
+            const SizedBox(height: 8),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('先提炼本篇终章摘要入记忆', style: TextStyle(fontSize: 13)),
+              subtitle: Text(
+                _canSummarize && aux != null
+                    ? (state.isUsingAuxiliaryProfile
+                          ? '将由轻量副模型「${aux.name}」自动总结并写入全局记忆'
+                          : '将由「${aux.name}」总结并写入全局记忆')
+                    : '暂无可总结的新对话或未配置 API Key',
+                style: const TextStyle(fontSize: 11.5),
+              ),
+              value: _summarize,
+              onChanged: (!_canSummarize || _running)
+                  ? null
+                  : (v) => setState(() => _summarize = v),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _running ? null : () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        FilledButton.icon(
+          onPressed: _running
+              ? null
+              : () async {
+                  setState(() => _running = true);
+                  final created = await state.softResetToNewChapter(
+                    characterId: widget.character.id,
+                    summarizeBeforeReset: _summarize,
+                    customOpening: _openingCtrl.text,
+                    title: _titleCtrl.text,
+                  );
+                  if (context.mounted) Navigator.pop(context, created);
+                },
+          icon: _running
+              ? const SizedBox(
+                  width: 15,
+                  height: 15,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Icon(Icons.auto_stories_rounded, size: 17),
+          label: Text(_running ? '正在归档并开启...' : '开启干净新篇章'),
+        ),
+      ],
+    );
+  }
+}
+
 /// Dialog to create a named parallel save slot (`ChatSlot`) from a specific message or current progress.
 Future<ChatSession?> showCreateSlotDialog({
   required BuildContext context,
@@ -1182,44 +1748,58 @@ Future<ChatSession?> showCreateSlotDialog({
     text: '${character.name} · 平行存档 #${existingCount + 1}',
   );
   final noteCtrl = TextEditingController();
+  bool inheritMemories = true;
 
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dCtx) => AlertDialog(
-      title: Text(messageId == null ? '保存当前平行存档' : '从此楼层创建平行存档'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: titleCtrl,
-              autofocus: true,
-              decoration: const InputDecoration(
-                labelText: '存档位名称',
-                hintText: '例如：答应私奔线 / 拒绝契约线',
+    builder: (dCtx) => StatefulBuilder(
+      builder: (dCtx, setDialogState) => AlertDialog(
+        title: Text(messageId == null ? '保存当前平行存档' : '从此楼层创建平行存档'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleCtrl,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: '存档位名称',
+                  hintText: '例如：答应私奔线 / 拒绝契约线',
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: noteCtrl,
-              decoration: const InputDecoration(
-                labelText: '分支备注（可选）',
-                hintText: '记录关键选择，方便以后切回重玩',
+              const SizedBox(height: 12),
+              TextField(
+                controller: noteCtrl,
+                decoration: const InputDecoration(
+                  labelText: '分支备注（可选）',
+                  hintText: '记录关键选择，方便以后切回重玩',
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 8),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('继承当前线专属记忆', style: TextStyle(fontSize: 13)),
+                subtitle: const Text(
+                  '关闭则开启干净支线，仅共享角色全局记忆',
+                  style: TextStyle(fontSize: 11.5),
+                ),
+                value: inheritMemories,
+                onChanged: (v) => setDialogState(() => inheritMemories = v),
+              ),
+            ],
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dCtx, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dCtx, true),
+            child: Text(switchToNew ? '创建并切换' : '保存存档'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dCtx, false),
-          child: const Text('取消'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dCtx, true),
-          child: Text(switchToNew ? '创建并切换' : '保存存档'),
-        ),
-      ],
     ),
   );
 
@@ -1235,12 +1815,14 @@ Future<ChatSession?> showCreateSlotDialog({
       title: title,
       note: note,
       switchToNew: switchToNew,
+      inheritSessionMemories: inheritMemories,
     );
   }
   return state.saveCurrentAsSlot(
     title: title.isEmpty ? '${character.name} · 平行存档' : title,
     note: note,
     switchToNew: switchToNew,
+    inheritSessionMemories: inheritMemories,
   );
 }
 
@@ -1269,6 +1851,7 @@ Future<bool> showEventBondSheet({
   final contentCtrl = TextEditingController(text: rawExcerpt);
   final keywordsCtrl = TextEditingController();
   bool syncWorldInfo = true;
+  bool isGlobal = true;
   bool distilling = false;
   bool saved = false;
 
@@ -1280,7 +1863,7 @@ Future<bool> showEventBondSheet({
       return StatefulBuilder(
         builder: (ctx, setModalState) {
           final pack = ctx.watch<AppState>().activeTheme;
-          final hasApi = state.activeProfile?.hasApiKey == true;
+          final hasApi = state.effectiveAuxiliaryProfile?.hasApiKey == true;
           return _GlassSheetShell(
             themePack: pack,
             title: '沉淀「事件羁绊」',
@@ -1295,7 +1878,9 @@ Future<bool> showEventBondSheet({
                         ? null
                         : () async {
                             setModalState(() => distilling = true);
-                            final res = await state.distillEventBond(selectedMessages);
+                            final res = await state.distillEventBond(
+                              selectedMessages,
+                            );
                             if (!ctx.mounted) return;
                             setModalState(() {
                               distilling = false;
@@ -1318,7 +1903,9 @@ Future<bool> showEventBondSheet({
                     label: Text(
                       distilling
                           ? '正在 AI 提炼精简羁绊...'
-                          : (hasApi ? 'AI 提炼为 1~2 句精炼羁绊（可选）' : '未配置 API Key，可直接手动编辑保存'),
+                          : (hasApi
+                                ? 'AI 提炼为 1~2 句精炼羁绊（可选）'
+                                : '未配置 API Key，可直接手动编辑保存'),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1349,6 +1936,13 @@ Future<bool> showEventBondSheet({
                   const SizedBox(height: 6),
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
+                    title: const Text('全篇章共享（软重置与新分支自动保留）'),
+                    subtitle: const Text('关闭则仅对当前剧情线生效'),
+                    value: isGlobal,
+                    onChanged: (v) => setModalState(() => isGlobal = v),
+                  ),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
                     title: const Text('同步写入角色世界书 (WorldInfo)'),
                     subtitle: const Text('支持 SillyTavern 标准世界书管理与导出'),
                     value: syncWorldInfo,
@@ -1377,11 +1971,15 @@ Future<bool> showEventBondSheet({
                             content: contentCtrl.text,
                             keywords: keys,
                             alsoSaveToWorldInfo: syncWorldInfo,
+                            isGlobal: isGlobal,
                           );
                           saved = true;
                           if (ctx.mounted) Navigator.pop(ctx);
                         },
-                        icon: const Icon(Icons.bookmark_added_rounded, size: 17),
+                        icon: const Icon(
+                          Icons.bookmark_added_rounded,
+                          size: 17,
+                        ),
                         label: const Text('永久记入羁绊'),
                       ),
                     ],
@@ -1422,7 +2020,10 @@ Future<void> _showAddMemoryDialog(
             children: [
               TextField(
                 controller: titleCtrl,
-                decoration: const InputDecoration(labelText: '记忆标题', hintText: '例如：寒竹峰雪夜约定'),
+                decoration: const InputDecoration(
+                  labelText: '记忆标题',
+                  hintText: '例如：寒竹峰雪夜约定',
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -1435,7 +2036,10 @@ Future<void> _showAddMemoryDialog(
                 ),
               ),
               const SizedBox(height: 12),
-              Text('注入优先级：${importance.round()} / 10', style: const TextStyle(fontSize: 12.5)),
+              Text(
+                '注入优先级：${importance.round()} / 10',
+                style: const TextStyle(fontSize: 12.5),
+              ),
               Slider(
                 value: importance,
                 min: 1,
@@ -1447,7 +2051,10 @@ Future<void> _showAddMemoryDialog(
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dCtx, false), child: const Text('取消')),
+          TextButton(
+            onPressed: () => Navigator.pop(dCtx, false),
+            child: const Text('取消'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(dCtx, true),
             child: const Text('保存记忆'),
@@ -1464,7 +2071,9 @@ Future<void> _showAddMemoryDialog(
         id: 'mem_${const Uuid().v4()}',
         characterId: character.id,
         sessionId: state.activeSession?.id,
-        title: titleCtrl.text.trim().isEmpty ? '${character.name} · 手动记忆' : titleCtrl.text.trim(),
+        title: titleCtrl.text.trim().isEmpty
+            ? '${character.name} · 手动记忆'
+            : titleCtrl.text.trim(),
         content: contentCtrl.text.trim(),
         tags: const ['手动记录'],
         enabled: true,
@@ -1494,8 +2103,14 @@ Future<void> _showRenameSessionDialog(
         decoration: const InputDecoration(hintText: '输入新篇章名称'),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('取消')),
-        FilledButton(onPressed: () => Navigator.pop(dCtx, ctrl.text), child: const Text('保存')),
+        TextButton(
+          onPressed: () => Navigator.pop(dCtx),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dCtx, ctrl.text),
+          child: const Text('保存'),
+        ),
       ],
     ),
   );
@@ -1543,14 +2158,22 @@ Future<int?> _pickGreetingIndexIfMultiple(
                   children: [
                     Text(
                       idx == 0 ? '默认开场白' : '备用开场白 #${idx + 1}',
-                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: pack.accent),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                        color: pack.accent,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       preview,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: pack.textSecondary, height: 1.4),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: pack.textSecondary,
+                        height: 1.4,
+                      ),
                     ),
                   ],
                 ),
@@ -1560,21 +2183,27 @@ Future<int?> _pickGreetingIndexIfMultiple(
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('取消')),
+        TextButton(
+          onPressed: () => Navigator.pop(dCtx),
+          child: const Text('取消'),
+        ),
       ],
     ),
   );
 }
 
-Future<void> _shareOrCopyExport(BuildContext context, String data, String filename) async {
+Future<void> _shareOrCopyExport(
+  BuildContext context,
+  String data,
+  String filename,
+) async {
   try {
     await Share.share(data, subject: filename);
   } catch (_) {
     await Clipboard.setData(ClipboardData(text: data));
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已复制 $filename 内容到剪贴板')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('已复制 $filename 内容到剪贴板')));
     }
   }
 }
@@ -1605,10 +2234,16 @@ class _GlassSheetShell extends StatelessWidget {
           filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
           child: Container(
             decoration: BoxDecoration(
-              color: themePack.bgSurface.withValues(alpha: themePack.isDark ? 0.90 : 0.95),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+              color: themePack.bgSurface.withValues(
+                alpha: themePack.isDark ? 0.90 : 0.95,
+              ),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
               border: Border(
-                top: BorderSide(color: LunaTheme.glassBorderColor(themePack, alpha: 0.22)),
+                top: BorderSide(
+                  color: LunaTheme.glassBorderColor(themePack, alpha: 0.22),
+                ),
               ),
             ),
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 22),
@@ -1647,7 +2282,10 @@ class _GlassSheetShell extends StatelessWidget {
                               const SizedBox(height: 2),
                               Text(
                                 subtitle!,
-                                style: TextStyle(fontSize: 12, color: themePack.textSecondary),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: themePack.textSecondary,
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -1694,9 +2332,15 @@ class _ActionTile extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 6),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       leading: Icon(icon, color: c, size: 21),
-      title: Text(label, style: TextStyle(color: c, fontSize: 14.5, fontWeight: FontWeight.w500)),
+      title: Text(
+        label,
+        style: TextStyle(color: c, fontSize: 14.5, fontWeight: FontWeight.w500),
+      ),
       subtitle: subtitle != null && subtitle!.isNotEmpty
-          ? Text(subtitle!, style: TextStyle(fontSize: 11.5, color: pack.textSecondary))
+          ? Text(
+              subtitle!,
+              style: TextStyle(fontSize: 11.5, color: pack.textSecondary),
+            )
           : null,
       onTap: onTap,
     );
@@ -1719,7 +2363,11 @@ class _MiniBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
       ),
     );
   }
@@ -1729,7 +2377,11 @@ class _InfoSection extends StatelessWidget {
   final String title;
   final String body;
   final ThemePack pack;
-  const _InfoSection({required this.title, required this.body, required this.pack});
+  const _InfoSection({
+    required this.title,
+    required this.body,
+    required this.pack,
+  });
 
   @override
   Widget build(BuildContext context) {

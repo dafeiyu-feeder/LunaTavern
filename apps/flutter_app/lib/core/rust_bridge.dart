@@ -17,8 +17,14 @@ typedef _LunaCoreVersionDart = ffi.Pointer<Utf8> Function();
 typedef _LunaUnaryStrNative = ffi.Pointer<Utf8> Function(ffi.Pointer<Utf8>);
 typedef _LunaUnaryStrDart = ffi.Pointer<Utf8> Function(ffi.Pointer<Utf8>);
 
-typedef _LunaBinaryStrNative = ffi.Pointer<Utf8> Function(ffi.Pointer<Utf8>, ffi.Pointer<Utf8>);
-typedef _LunaBinaryStrDart = ffi.Pointer<Utf8> Function(ffi.Pointer<Utf8>, ffi.Pointer<Utf8>);
+typedef _LunaBinaryStrNative = ffi.Pointer<Utf8> Function(
+  ffi.Pointer<Utf8>,
+  ffi.Pointer<Utf8>,
+);
+typedef _LunaBinaryStrDart = ffi.Pointer<Utf8> Function(
+  ffi.Pointer<Utf8>,
+  ffi.Pointer<Utf8>,
+);
 
 typedef _LunaFreeStringNative = ffi.Void Function(ffi.Pointer<Utf8>);
 typedef _LunaFreeStringDart = void Function(ffi.Pointer<Utf8>);
@@ -120,7 +126,8 @@ class RustBridge {
 
   void _tryLoadLibrary({String? explicitLibraryPath}) {
     final candidates = <String>[
-      if (explicitLibraryPath != null && explicitLibraryPath.isNotEmpty) explicitLibraryPath,
+      if (explicitLibraryPath != null && explicitLibraryPath.isNotEmpty)
+        explicitLibraryPath,
       if (Platform.isAndroid) 'libluna_core.so',
       if (Platform.isLinux) 'libluna_core.so',
       if (Platform.isMacOS) 'libluna_core.dylib',
@@ -130,25 +137,54 @@ class RustBridge {
     for (final path in candidates) {
       try {
         final lib = ffi.DynamicLibrary.open(path);
-        _fnCoreVersion = lib.lookupFunction<_LunaCoreVersionNative, _LunaCoreVersionDart>('luna_core_version');
-        _fnParseCharacterPngB64 =
-            lib.lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>('luna_parse_character_png_b64');
-        _fnExportCharacterPngB64 =
-            lib.lookupFunction<_LunaBinaryStrNative, _LunaBinaryStrDart>('luna_export_character_png_b64');
-        _fnParseCharacterJson =
-            lib.lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>('luna_parse_character_json');
-        _fnImportWorldInfoJson =
-            lib.lookupFunction<_LunaBinaryStrNative, _LunaBinaryStrDart>('luna_import_world_info_json');
-        _fnActivateWorldInfo =
-            lib.lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>('luna_activate_world_info');
-        _fnApplyMacros = lib.lookupFunction<_LunaBinaryStrNative, _LunaBinaryStrDart>('luna_apply_macros');
-        _fnApplyRegex = lib.lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>('luna_apply_regex');
-        _fnBuildPrompt = lib.lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>('luna_build_prompt');
-        _fnExtractReasoning =
-            lib.lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>('luna_extract_reasoning');
-        _fnExtractHtmlStatus =
-            lib.lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>('luna_extract_html_status');
-        _fnFreeString = lib.lookupFunction<_LunaFreeStringNative, _LunaFreeStringDart>('luna_free_string');
+        _fnCoreVersion = lib
+            .lookupFunction<_LunaCoreVersionNative, _LunaCoreVersionDart>(
+              'luna_core_version',
+            );
+        _fnParseCharacterPngB64 = lib
+            .lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>(
+              'luna_parse_character_png_b64',
+            );
+        _fnExportCharacterPngB64 = lib
+            .lookupFunction<_LunaBinaryStrNative, _LunaBinaryStrDart>(
+              'luna_export_character_png_b64',
+            );
+        _fnParseCharacterJson = lib
+            .lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>(
+              'luna_parse_character_json',
+            );
+        _fnImportWorldInfoJson = lib
+            .lookupFunction<_LunaBinaryStrNative, _LunaBinaryStrDart>(
+              'luna_import_world_info_json',
+            );
+        _fnActivateWorldInfo = lib
+            .lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>(
+              'luna_activate_world_info',
+            );
+        _fnApplyMacros = lib
+            .lookupFunction<_LunaBinaryStrNative, _LunaBinaryStrDart>(
+              'luna_apply_macros',
+            );
+        _fnApplyRegex = lib
+            .lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>(
+              'luna_apply_regex',
+            );
+        _fnBuildPrompt = lib
+            .lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>(
+              'luna_build_prompt',
+            );
+        _fnExtractReasoning = lib
+            .lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>(
+              'luna_extract_reasoning',
+            );
+        _fnExtractHtmlStatus = lib
+            .lookupFunction<_LunaUnaryStrNative, _LunaUnaryStrDart>(
+              'luna_extract_html_status',
+            );
+        _fnFreeString = lib
+            .lookupFunction<_LunaFreeStringNative, _LunaFreeStringDart>(
+              'luna_free_string',
+            );
 
         _lib = lib;
         _rustLoaded = true;
@@ -195,7 +231,11 @@ class RustBridge {
     }
   }
 
-  Map<String, dynamic>? _callBinary(_LunaBinaryStrDart fn, String arg1, String arg2) {
+  Map<String, dynamic>? _callBinary(
+    _LunaBinaryStrDart fn,
+    String arg1,
+    String arg2,
+  ) {
     final p1 = arg1.toNativeUtf8();
     final p2 = arg2.toNativeUtf8();
     ffi.Pointer<Utf8> resPtr = ffi.nullptr;
@@ -222,17 +262,26 @@ class RustBridge {
     if (_rustLoaded && _fnParseCharacterPngB64 != null) {
       final res = _callUnary(_fnParseCharacterPngB64!, b64);
       if (res != null && res['ok'] == true && res['data'] is Map) {
-        return LunaCharacter.fromJson(Map<String, dynamic>.from(res['data'] as Map));
+        return LunaCharacter.fromJson(
+          Map<String, dynamic>.from(res['data'] as Map),
+        );
       }
       if (res != null && res['ok'] == false) {
-        throw FormatException(res['error']?.toString() ?? 'Failed to parse PNG character card');
+        throw FormatException(
+          res['error']?.toString() ?? 'Failed to parse PNG character card',
+        );
       }
     }
     return _dartParseCharacterPng(pngBytes);
   }
 
-  Uint8List exportCharacterPngBytes(LunaCharacter character, {Uint8List? basePngBytes}) {
-    final srcBytes = (basePngBytes != null && _isPng(basePngBytes)) ? basePngBytes : _minimalPngBytes();
+  Uint8List exportCharacterPngBytes(
+    LunaCharacter character, {
+    Uint8List? basePngBytes,
+  }) {
+    final srcBytes = (basePngBytes != null && _isPng(basePngBytes))
+        ? basePngBytes
+        : _minimalPngBytes();
     if (_rustLoaded && _fnExportCharacterPngB64 != null) {
       final res = _callBinary(
         _fnExportCharacterPngB64!,
@@ -250,7 +299,9 @@ class RustBridge {
     if (_rustLoaded && _fnParseCharacterJson != null) {
       final res = _callUnary(_fnParseCharacterJson!, rawJson);
       if (res != null && res['ok'] == true && res['data'] is Map) {
-        return LunaCharacter.fromJson(Map<String, dynamic>.from(res['data'] as Map));
+        return LunaCharacter.fromJson(
+          Map<String, dynamic>.from(res['data'] as Map),
+        );
       }
     }
     final decoded = jsonDecode(rawJson);
@@ -268,15 +319,22 @@ class RustBridge {
     if (_rustLoaded && _fnImportWorldInfoJson != null) {
       final res = _callBinary(_fnImportWorldInfoJson!, rawJson, name ?? '');
       if (res != null && res['ok'] == true && res['data'] is Map) {
-        return WorldInfoBook.fromJson(Map<String, dynamic>.from(res['data'] as Map));
+        return WorldInfoBook.fromJson(
+          Map<String, dynamic>.from(res['data'] as Map),
+        );
       }
     }
     final decoded = jsonDecode(rawJson);
     if (decoded is List) {
-      return WorldInfoBook.fromJson({'entries': decoded}, fallbackName: name ?? '导入世界书');
+      return WorldInfoBook.fromJson({
+        'entries': decoded,
+      }, fallbackName: name ?? '导入世界书');
     }
     if (decoded is Map) {
-      return WorldInfoBook.fromJson(Map<String, dynamic>.from(decoded), fallbackName: name);
+      return WorldInfoBook.fromJson(
+        Map<String, dynamic>.from(decoded),
+        fallbackName: name,
+      );
     }
     throw const FormatException('Invalid World Info JSON');
   }
@@ -302,7 +360,9 @@ class RustBridge {
       });
       final res = _callUnary(_fnActivateWorldInfo!, payload);
       if (res != null && res['ok'] == true && res['data'] is Map) {
-        return _parseWorldInfoActivationResult(Map<String, dynamic>.from(res['data'] as Map));
+        return _parseWorldInfoActivationResult(
+          Map<String, dynamic>.from(res['data'] as Map),
+        );
       }
     }
     return _dartActivateWorldInfo(
@@ -389,7 +449,9 @@ class RustBridge {
     final hasPrompts = map['prompts'] is List;
     final hasOrder = map['prompt_order'] is List || map['promptOrder'] is List;
     if (!hasPrompts && !hasOrder) {
-      throw const FormatException('Invalid preset JSON: not a Chat Completion preset object');
+      throw const FormatException(
+        'Invalid preset JSON: not a Chat Completion preset object',
+      );
     }
     return ChatCompletionPreset.fromJson(map, fallbackName: name);
   }
@@ -398,6 +460,8 @@ class RustBridge {
     WordRange? wordRange,
     String? customOverlay,
     String? bracketStyle,
+    String? rerollDirective,
+    bool prefixCacheFriendly = false,
     required LunaCharacter character,
     Persona? persona,
     ChatCompletionPreset? preset,
@@ -426,6 +490,9 @@ class RustBridge {
           'customOverlay': customOverlay.trim(),
         if (bracketStyle != null && bracketStyle.trim().isNotEmpty)
           'bracketStyle': bracketStyle.trim(),
+        if (rerollDirective != null && rerollDirective.trim().isNotEmpty)
+          'rerollDirective': rerollDirective.trim(),
+        if (prefixCacheFriendly) 'prefixCacheFriendly': true,
         'messages': messages.map((m) => m.toJson()).toList(),
         'worldBooks': worldBooks.map((b) => b.toJson()).toList(),
         'storyMemories': storyMemories.map((m) => m.toJson()).toList(),
@@ -438,24 +505,33 @@ class RustBridge {
       final res = _callUnary(_fnBuildPrompt!, payload);
       if (res != null && res['ok'] == true && res['data'] is Map) {
         final data = Map<String, dynamic>.from(res['data'] as Map);
-        final rawMsgs = data['messages'] is List ? data['messages'] as List : const [];
+        final rawMsgs = data['messages'] is List
+            ? data['messages'] as List
+            : const [];
         final outMsgs = rawMsgs
             .whereType<Map>()
-            .map((m) => ChatMessageInput(
-                  role: (m['role'] ?? 'system').toString(),
-                  content: (m['content'] ?? '').toString(),
-                  identifier: m['identifier']?.toString(),
-                ))
+            .map(
+              (m) => ChatMessageInput(
+                role: (m['role'] ?? 'system').toString(),
+                content: (m['content'] ?? '').toString(),
+                identifier: m['identifier']?.toString(),
+              ),
+            )
             .toList();
         final wi = data['activatedWorldInfo'] is Map
-            ? _parseWorldInfoActivationResult(Map<String, dynamic>.from(data['activatedWorldInfo'] as Map))
+            ? _parseWorldInfoActivationResult(
+                Map<String, dynamic>.from(data['activatedWorldInfo'] as Map),
+              )
             : const WorldInfoActivationResult();
         return PromptBuildResult(
           messages: outMsgs,
           activatedWorldInfo: wi,
-          estimatedTokens: (data['estimatedTokens'] is num) ? (data['estimatedTokens'] as num).toInt() : 0,
-          trimmedHistoryCount:
-              (data['trimmedHistoryCount'] is num) ? (data['trimmedHistoryCount'] as num).toInt() : 0,
+          estimatedTokens: (data['estimatedTokens'] is num)
+              ? (data['estimatedTokens'] as num).toInt()
+              : 0,
+          trimmedHistoryCount: (data['trimmedHistoryCount'] is num)
+              ? (data['trimmedHistoryCount'] as num).toInt()
+              : 0,
         );
       }
     }
@@ -470,6 +546,8 @@ class RustBridge {
       wordRange: wordRange,
       customOverlay: customOverlay,
       bracketStyle: bracketStyle,
+      rerollDirective: rerollDirective,
+      prefixCacheFriendly: prefixCacheFriendly,
       extraInjections: extraInjections,
       customMacros: customMacros,
       authorsNote: authorsNote,
@@ -503,8 +581,11 @@ class RustBridge {
         final d = Map<String, dynamic>.from(res['data'] as Map);
         final rawBlocks = d['htmlBlocks'] ?? d['html_blocks'];
         return HtmlStatusExtractionResult(
-          cleanContent: (d['cleanContent'] ?? d['clean_content'] ?? text).toString(),
-          htmlBlocks: rawBlocks is List ? rawBlocks.map((e) => e.toString()).toList() : const [],
+          cleanContent: (d['cleanContent'] ?? d['clean_content'] ?? text)
+              .toString(),
+          htmlBlocks: rawBlocks is List
+              ? rawBlocks.map((e) => e.toString()).toList()
+              : const [],
         );
       }
     }
@@ -545,7 +626,9 @@ class RustBridge {
         final chunkData = bytes.sublist(dataStart, dataEnd);
         final nulIdx = chunkData.indexOf(0);
         if (nulIdx > 0) {
-          final keyword = latin1.decode(chunkData.sublist(0, nulIdx)).toLowerCase();
+          final keyword = latin1
+              .decode(chunkData.sublist(0, nulIdx))
+              .toLowerCase();
           final value = latin1.decode(chunkData.sublist(nulIdx + 1));
           if (keyword == 'ccv3') {
             ccv3Payload = value;
@@ -561,7 +644,9 @@ class RustBridge {
 
     final rawB64 = ccv3Payload ?? charaPayload;
     if (rawB64 == null || rawB64.isEmpty) {
-      throw const FormatException('No SillyTavern chara / ccv3 metadata found in PNG');
+      throw const FormatException(
+        'No SillyTavern chara / ccv3 metadata found in PNG',
+      );
     }
     final jsonStr = utf8.decode(base64Decode(rawB64.trim()));
     final decoded = jsonDecode(jsonStr);
@@ -571,7 +656,10 @@ class RustBridge {
     return LunaCharacter.fromJson(Map<String, dynamic>.from(decoded));
   }
 
-  Uint8List _dartExportCharacterPng(Uint8List basePng, LunaCharacter character) {
+  Uint8List _dartExportCharacterPng(
+    Uint8List basePng,
+    LunaCharacter character,
+  ) {
     if (!_isPng(basePng)) {
       basePng = _minimalPngBytes();
     }
@@ -579,7 +667,9 @@ class RustBridge {
     final out = BytesBuilder();
     out.add(_pngSig);
 
-    final v2B64 = base64Encode(utf8.encode(jsonEncode(character.toCardV2Json())));
+    final v2B64 = base64Encode(
+      utf8.encode(jsonEncode(character.toCardV2Json())),
+    );
     final textChunkData = BytesBuilder()
       ..add(latin1.encode('chara'))
       ..addByte(0)
@@ -662,14 +752,21 @@ class RustBridge {
     );
   }
 
-  WorldInfoActivationResult _parseWorldInfoActivationResult(Map<String, dynamic> data) {
+  WorldInfoActivationResult _parseWorldInfoActivationResult(
+    Map<String, dynamic> data,
+  ) {
     List<WorldInfoEntry> parseList(Object? raw) {
       if (raw is! List) return const [];
-      return raw.whereType<Map>().map((e) => WorldInfoEntry.fromJson(Map<String, dynamic>.from(e))).toList();
+      return raw
+          .whereType<Map>()
+          .map((e) => WorldInfoEntry.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
     }
 
     final byPos = data['byPosition'] ?? data['by_position'];
-    final posMap = byPos is Map ? Map<String, dynamic>.from(byPos) : const <String, dynamic>{};
+    final posMap = byPos is Map
+        ? Map<String, dynamic>.from(byPos)
+        : const <String, dynamic>{};
 
     return WorldInfoActivationResult(
       activated: parseList(data['activated']),
@@ -681,13 +778,21 @@ class RustBridge {
       totalTokens: (data['totalTokens'] ?? data['total_tokens']) is num
           ? ((data['totalTokens'] ?? data['total_tokens']) as num).toInt()
           : 0,
-      budgetTrimmedCount: (data['budgetTrimmedCount'] ?? data['budget_trimmed_count']) is num
-          ? ((data['budgetTrimmedCount'] ?? data['budget_trimmed_count']) as num).toInt()
+      budgetTrimmedCount:
+          (data['budgetTrimmedCount'] ?? data['budget_trimmed_count']) is num
+          ? ((data['budgetTrimmedCount'] ?? data['budget_trimmed_count'])
+                    as num)
+                .toInt()
           : 0,
     );
   }
 
-  bool _keyMatches(String haystack, String rawKey, {bool caseSensitive = false, bool wholeWords = false}) {
+  bool _keyMatches(
+    String haystack,
+    String rawKey, {
+    bool caseSensitive = false,
+    bool wholeWords = false,
+  }) {
     final key = rawKey.trim();
     if (key.isEmpty) return false;
 
@@ -730,11 +835,15 @@ class RustBridge {
     final cs = entry.caseSensitive ?? false;
     final ww = entry.matchWholeWords ?? false;
 
-    final primaryHit = entry.keys.any((k) => _keyMatches(scanText, k, caseSensitive: cs, wholeWords: ww));
+    final primaryHit = entry.keys.any(
+      (k) => _keyMatches(scanText, k, caseSensitive: cs, wholeWords: ww),
+    );
     if (!primaryHit) return false;
 
     if (entry.selective && entry.secondaryKeys.isNotEmpty) {
-      final matches = entry.secondaryKeys.map((k) => _keyMatches(scanText, k, caseSensitive: cs, wholeWords: ww));
+      final matches = entry.secondaryKeys.map(
+        (k) => _keyMatches(scanText, k, caseSensitive: cs, wholeWords: ww),
+      );
       switch (entry.selectiveLogic) {
         case 0: // AND_ANY
           return matches.any((m) => m);
@@ -759,6 +868,7 @@ class RustBridge {
   }) {
     final rng = seed != null ? Random(seed) : Random();
     final activatedMap = <String, WorldInfoEntry>{};
+    final blockedKeys = <String>{};
     final allEntries = <(WorldInfoBook, WorldInfoEntry)>[];
 
     for (final book in books) {
@@ -769,20 +879,65 @@ class RustBridge {
       }
     }
 
-    String buildBaseText(int depth) {
-      if (depth <= 0 || messages.isEmpty) return '';
-      final start = max(0, messages.length - depth);
-      return messages.sublist(start).map((m) => m.content).join('\n');
+    String buildSliceText(List<ChatMessageInput> slice, int depth) {
+      if (depth <= 0 || slice.isEmpty) return '';
+      final start = max(0, slice.length - depth);
+      return slice.sublist(start).map((m) => m.content).join('\n');
     }
 
-    // Initial pass
+    // Initial pass with deterministic timed effects (`delay`, `sticky`, `cooldown`)
     for (final (book, entry) in allEntries) {
+      final entryKey = '${book.id}::${entry.id}';
       final depth = entry.scanDepth ?? book.scanDepth;
-      final effectiveDepth = defaultScanDepth != null && entry.scanDepth == null ? defaultScanDepth : depth;
-      final scanText = buildBaseText(effectiveDepth);
+      final effectiveDepth = defaultScanDepth != null && entry.scanDepth == null
+          ? defaultScanDepth
+          : depth;
+      final delay = entry.delay ?? 0;
+      if (delay > 0 && messages.length < delay) {
+        blockedKeys.add(entryKey);
+        continue;
+      }
+
+      final sticky = entry.sticky ?? 0;
+      final cooldown = entry.cooldown ?? 0;
+      if (!entry.constant && (sticky > 0 || cooldown > 0)) {
+        if (messages.isEmpty || entry.keys.isEmpty) continue;
+        final activeSpan = max(1, sticky);
+        int? lastTrigger;
+        for (var t = 0; t < messages.length; t++) {
+          if (delay > 0 && (t + 1) < delay) continue;
+          if (lastTrigger != null) {
+            final elapsed = t - lastTrigger;
+            if (elapsed < activeSpan) continue;
+            if (cooldown > 0 && elapsed < activeSpan + cooldown) continue;
+          }
+          final sliceText = buildSliceText(
+            messages.sublist(0, t + 1),
+            effectiveDepth,
+          );
+          if (_matchesEntry(entry, sliceText)) {
+            lastTrigger = t;
+          }
+        }
+        final lastIdx = messages.length - 1;
+        if (lastTrigger != null) {
+          final elapsed = lastIdx - lastTrigger;
+          if (elapsed < activeSpan) {
+            if (entry.probability >= 100 ||
+                rng.nextInt(100) < entry.probability) {
+              activatedMap[entryKey] = entry;
+            }
+          } else if (cooldown > 0 && elapsed < activeSpan + cooldown) {
+            blockedKeys.add(entryKey);
+          }
+        }
+        continue;
+      }
+
+      final scanText = buildSliceText(messages, effectiveDepth);
       if (_matchesEntry(entry, scanText)) {
         if (entry.probability >= 100 || rng.nextInt(100) < entry.probability) {
-          activatedMap['${book.id}::${entry.id}'] = entry;
+          activatedMap[entryKey] = entry;
         }
       }
     }
@@ -799,10 +954,13 @@ class RustBridge {
       for (final (book, entry) in allEntries) {
         if (!book.recursiveScanning) continue;
         final key = '${book.id}::${entry.id}';
-        if (activatedMap.containsKey(key)) continue;
+        if (activatedMap.containsKey(key) || blockedKeys.contains(key)) {
+          continue;
+        }
         if (entry.excludeRecursion == true) continue;
         if (_matchesEntry(entry, recursionBuffer)) {
-          if (entry.probability >= 100 || rng.nextInt(100) < entry.probability) {
+          if (entry.probability >= 100 ||
+              rng.nextInt(100) < entry.probability) {
             activatedMap[key] = entry;
             addedAny = true;
           }
@@ -811,11 +969,18 @@ class RustBridge {
       if (!addedAny) break;
     }
 
-    // Sort by order descending (higher priority first)
-    final sorted = activatedMap.values.toList()..sort((a, b) => b.order.compareTo(a.order));
+    // Sort by priority (constant first, order descending) for budget trimming
+    final sorted = activatedMap.values.toList()
+      ..sort((a, b) {
+        if (a.constant != b.constant) return a.constant ? -1 : 1;
+        return b.order.compareTo(a.order);
+      });
 
-    final budget = maxBudgetTokens ??
-        (books.isNotEmpty ? books.map((b) => b.tokenBudget).reduce((a, b) => a + b) : 1200);
+    final budget =
+        maxBudgetTokens ??
+        (books.isNotEmpty
+            ? books.map((b) => b.tokenBudget).reduce((a, b) => a + b)
+            : 1200);
     final selected = <WorldInfoEntry>[];
     int totalTokens = 0;
     int trimmed = 0;
@@ -830,13 +995,26 @@ class RustBridge {
       totalTokens += cost;
     }
 
+    // Final presentation order: ascending by order (matching Rust core)
+    selected.sort((a, b) => a.order.compareTo(b.order));
+
     return WorldInfoActivationResult(
       activated: selected,
-      beforeChar: selected.where((e) => e.position == WorldInfoPosition.beforeChar).toList(),
-      afterChar: selected.where((e) => e.position == WorldInfoPosition.afterChar).toList(),
-      beforeAn: selected.where((e) => e.position == WorldInfoPosition.beforeAn).toList(),
-      afterAn: selected.where((e) => e.position == WorldInfoPosition.afterAn).toList(),
-      atDepth: selected.where((e) => e.position == WorldInfoPosition.atDepth).toList(),
+      beforeChar: selected
+          .where((e) => e.position == WorldInfoPosition.beforeChar)
+          .toList(),
+      afterChar: selected
+          .where((e) => e.position == WorldInfoPosition.afterChar)
+          .toList(),
+      beforeAn: selected
+          .where((e) => e.position == WorldInfoPosition.beforeAn)
+          .toList(),
+      afterAn: selected
+          .where((e) => e.position == WorldInfoPosition.afterAn)
+          .toList(),
+      atDepth: selected
+          .where((e) => e.position == WorldInfoPosition.atDepth)
+          .toList(),
       totalTokens: totalTokens,
       budgetTrimmedCount: trimmed,
     );
@@ -860,7 +1038,12 @@ class RustBridge {
       if (customMap.containsKey(lower)) return customMap[lower].toString();
 
       if (lower.startsWith('random:')) {
-        final items = raw.substring(7).split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+        final items = raw
+            .substring(7)
+            .split(',')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
         if (items.isEmpty) return '';
         return items[rng.nextInt(items.length)];
       }
@@ -1004,6 +1187,8 @@ class RustBridge {
     WordRange? wordRange,
     String? customOverlay,
     String? bracketStyle,
+    String? rerollDirective,
+    bool prefixCacheFriendly = false,
     required LunaCharacter character,
     Persona? persona,
     required ChatCompletionPreset preset,
@@ -1018,20 +1203,23 @@ class RustBridge {
   }) {
     // Include character's embedded characterBook as an extra WorldInfoBook
     final combinedBooks = <WorldInfoBook>[...worldBooks];
-    if (character.characterBook != null && character.characterBook!.entries.isNotEmpty) {
+    if (character.characterBook != null &&
+        character.characterBook!.entries.isNotEmpty) {
       final cb = character.characterBook!;
-      combinedBooks.add(WorldInfoBook(
-        id: 'charbook_${character.id}',
-        name: cb.name ?? '${character.name} 专属设定',
-        scanDepth: cb.scanDepth ?? 5,
-        tokenBudget: cb.tokenBudget ?? 800,
-        recursiveScanning: cb.recursiveScanning ?? false,
-        createdAt: character.createdAt,
-        updatedAt: character.updatedAt,
-        entries: cb.entries
-            .asMap()
-            .entries
-            .map((e) => WorldInfoEntry(
+      combinedBooks.add(
+        WorldInfoBook(
+          id: 'charbook_${character.id}',
+          name: cb.name ?? '${character.name} 专属设定',
+          scanDepth: cb.scanDepth ?? 5,
+          tokenBudget: cb.tokenBudget ?? 800,
+          recursiveScanning: cb.recursiveScanning ?? false,
+          createdAt: character.createdAt,
+          updatedAt: character.updatedAt,
+          entries: cb.entries
+              .asMap()
+              .entries
+              .map(
+                (e) => WorldInfoEntry(
                   id: 'cb_${e.key}',
                   keys: e.value.keys,
                   secondaryKeys: e.value.secondaryKeys,
@@ -1051,9 +1239,14 @@ class RustBridge {
                   preventRecursion: e.value.preventRecursion,
                   excludeRecursion: e.value.excludeRecursion,
                   scanDepth: e.value.scanDepth,
-                ))
-            .toList(),
-      ));
+                  sticky: e.value.sticky,
+                  cooldown: e.value.cooldown,
+                  delay: e.value.delay,
+                ),
+              )
+              .toList(),
+        ),
+      );
     }
 
     String lastMessage = '';
@@ -1062,8 +1255,12 @@ class RustBridge {
     for (final m in messages.reversed) {
       final txt = m.activeContent;
       if (lastMessage.isEmpty && txt.isNotEmpty) lastMessage = txt;
-      if (m.role == 'user' && lastUserMessage.isEmpty && txt.isNotEmpty) lastUserMessage = txt;
-      if (m.role == 'assistant' && lastCharMessage.isEmpty && txt.isNotEmpty) lastCharMessage = txt;
+      if (m.role == 'user' && lastUserMessage.isEmpty && txt.isNotEmpty) {
+        lastUserMessage = txt;
+      }
+      if (m.role == 'assistant' && lastCharMessage.isEmpty && txt.isNotEmpty) {
+        lastCharMessage = txt;
+      }
     }
 
     final macroCtx = <String, dynamic>{
@@ -1083,7 +1280,10 @@ class RustBridge {
         .map((m) => ChatMessageInput(role: m.role, content: m.activeContent))
         .toList();
 
-    final wi = _dartActivateWorldInfo(books: combinedBooks, messages: simpleHistory);
+    final wi = _dartActivateWorldInfo(
+      books: combinedBooks,
+      messages: simpleHistory,
+    );
 
     String resolveText(String raw) => _dartApplyMacros(raw, macroCtx).trim();
 
@@ -1108,35 +1308,93 @@ class RustBridge {
     }
 
     void maybeInjectOverlay() {
-      if (overlayInjected || overlayContent == null || overlayContent.isEmpty) return;
-      pushItem(ChatMessageInput(
-        role: 'system',
-        content: overlayContent,
-        identifier: 'luna:custom_overlay',
-      ));
+      if (overlayInjected || overlayContent == null || overlayContent.isEmpty) {
+        return;
+      }
+      pushItem(
+        ChatMessageInput(
+          role: 'system',
+          content: overlayContent,
+          identifier: 'luna:custom_overlay',
+        ),
+      );
       overlayInjected = true;
     }
 
-    // In-chat depth injections: World Info at_depth entries and the Author's Note block
+    // In-chat depth injections: optional prefix-cache dynamic tail, World Info at_depth, Author's Note
+    final beforeCharEntries = <WorldInfoEntry>[];
+    final afterCharEntries = <WorldInfoEntry>[];
+    if (prefixCacheFriendly) {
+      final dynamicEntries = <WorldInfoEntry>[];
+      for (final e in wi.beforeChar) {
+        if (e.constant) {
+          beforeCharEntries.add(e);
+        } else {
+          dynamicEntries.add(e);
+        }
+      }
+      for (final e in wi.afterChar) {
+        if (e.constant) {
+          afterCharEntries.add(e);
+        } else {
+          dynamicEntries.add(e);
+        }
+      }
+      dynamicEntries.sort((a, b) => a.order.compareTo(b.order));
+      final dynamicText = dynamicEntries
+          .map((e) => resolveText(e.content))
+          .where((s) => s.isNotEmpty)
+          .join('\n\n');
+      if (dynamicText.isNotEmpty) {
+        depthInjections.add((
+          2,
+          ChatMessageInput(
+            role: 'system',
+            content: '<lorebook_context>\n$dynamicText\n</lorebook_context>',
+            identifier: 'wi:dynamic_tail',
+          ),
+        ));
+      }
+    } else {
+      beforeCharEntries.addAll(wi.beforeChar);
+      afterCharEntries.addAll(wi.afterChar);
+    }
+
     for (final entry in wi.atDepth) {
       final txt = resolveText(entry.content);
       if (txt.isEmpty) continue;
       depthInjections.add((
         entry.depth,
-        ChatMessageInput(role: entry.role, content: txt, identifier: 'wi:${entry.id}')
+        ChatMessageInput(
+          role: entry.role,
+          content: txt,
+          identifier: 'wi:${entry.id}',
+        ),
       ));
     }
 
-    final beforeAnText =
-        wi.beforeAn.map((e) => resolveText(e.content)).where((s) => s.isNotEmpty).join('\n\n');
-    final afterAnText =
-        wi.afterAn.map((e) => resolveText(e.content)).where((s) => s.isNotEmpty).join('\n\n');
+    final beforeAnText = wi.beforeAn
+        .map((e) => resolveText(e.content))
+        .where((s) => s.isNotEmpty)
+        .join('\n\n');
+    final afterAnText = wi.afterAn
+        .map((e) => resolveText(e.content))
+        .where((s) => s.isNotEmpty)
+        .join('\n\n');
     final noteText = authorsNote != null ? resolveText(authorsNote) : '';
-    final anJoined = [beforeAnText, noteText, afterAnText].where((s) => s.isNotEmpty).join('\n\n');
+    final anJoined = [
+      beforeAnText,
+      noteText,
+      afterAnText,
+    ].where((s) => s.isNotEmpty).join('\n\n');
     if (anJoined.isNotEmpty) {
       depthInjections.add((
         authorsNoteDepth ?? 4,
-        ChatMessageInput(role: 'system', content: anJoined, identifier: 'authorsNote')
+        ChatMessageInput(
+          role: 'system',
+          content: anJoined,
+          identifier: 'authorsNote',
+        ),
       ));
     }
 
@@ -1145,11 +1403,13 @@ class RustBridge {
       if (inj['position'] == 'start') {
         final content = resolveText((inj['content'] ?? '').toString());
         if (content.isNotEmpty) {
-          preHistory.add(ChatMessageInput(
-            role: (inj['role'] ?? 'system').toString(),
-            content: content,
-            identifier: (inj['identifier'] ?? 'plugin:start').toString(),
-          ));
+          preHistory.add(
+            ChatMessageInput(
+              role: (inj['role'] ?? 'system').toString(),
+              content: content,
+              identifier: (inj['identifier'] ?? 'plugin:start').toString(),
+            ),
+          );
         }
       }
     }
@@ -1158,7 +1418,8 @@ class RustBridge {
     for (final ord in preset.promptOrder) {
       if (!ord.enabled) continue;
       var item = promptMap[ord.identifier];
-      final overridden = item?.injectionPosition != 1 &&
+      final overridden =
+          item?.injectionPosition != 1 &&
           item?.forbidOverrides != true &&
           switch (ord.identifier) {
             'main' => character.systemPrompt.trim().isNotEmpty,
@@ -1193,7 +1454,11 @@ class RustBridge {
         if (content.isNotEmpty) {
           depthInjections.add((
             item.injectionDepth ?? 4,
-            ChatMessageInput(role: item.role, content: content, identifier: item.identifier)
+            ChatMessageInput(
+              role: item.role,
+              content: content,
+              identifier: item.identifier,
+            ),
           ));
         }
         continue;
@@ -1205,77 +1470,101 @@ class RustBridge {
           final raw = character.systemPrompt.trim().isNotEmpty && !forbid
               ? character.systemPrompt
               : (item?.content ?? '');
-          pushItem(ChatMessageInput(
-            role: item?.role ?? 'system',
-            content: resolveText(raw),
-            identifier: ord.identifier,
-          ));
+          pushItem(
+            ChatMessageInput(
+              role: item?.role ?? 'system',
+              content: resolveText(raw),
+              identifier: ord.identifier,
+            ),
+          );
           break;
         case 'worldInfoBefore':
-          if (wi.beforeChar.isNotEmpty) {
-            final joined = wi.beforeChar.map((e) => resolveText(e.content)).join('\n\n');
-            pushItem(ChatMessageInput(
-              role: 'system',
-              content: '[世界观设定]\n$joined',
-              identifier: ord.identifier,
-            ));
+          if (beforeCharEntries.isNotEmpty) {
+            final joined = beforeCharEntries
+                .map((e) => resolveText(e.content))
+                .join('\n\n');
+            pushItem(
+              ChatMessageInput(
+                role: 'system',
+                content: '[世界观设定]\n$joined',
+                identifier: ord.identifier,
+              ),
+            );
           }
           break;
         case 'personaDescription':
           if (persona != null && persona.description.trim().isNotEmpty) {
-            pushItem(ChatMessageInput(
-              role: 'system',
-              content: resolveText('[用户设定 (${persona.name})]\n${persona.description}'),
-              identifier: ord.identifier,
-            ));
+            pushItem(
+              ChatMessageInput(
+                role: 'system',
+                content: resolveText(
+                  '[用户设定 (${persona.name})]\n${persona.description}',
+                ),
+                identifier: ord.identifier,
+              ),
+            );
           }
           break;
         case 'charDescription':
           if (character.description.trim().isNotEmpty) {
-            pushItem(ChatMessageInput(
-              role: 'system',
-              content: resolveText('[角色档案: {{char}}]\n${character.description}'),
-              identifier: ord.identifier,
-            ));
+            pushItem(
+              ChatMessageInput(
+                role: 'system',
+                content: resolveText(
+                  '[角色档案: {{char}}]\n${character.description}',
+                ),
+                identifier: ord.identifier,
+              ),
+            );
           }
           break;
         case 'charPersonality':
           if (character.personality.trim().isNotEmpty) {
-            pushItem(ChatMessageInput(
-              role: 'system',
-              content: resolveText('[角色性格]\n${character.personality}'),
-              identifier: ord.identifier,
-            ));
+            pushItem(
+              ChatMessageInput(
+                role: 'system',
+                content: resolveText('[角色性格]\n${character.personality}'),
+                identifier: ord.identifier,
+              ),
+            );
           }
           break;
         case 'scenario':
           if (character.scenario.trim().isNotEmpty) {
-            pushItem(ChatMessageInput(
-              role: 'system',
-              content: resolveText('[当前场景]\n${character.scenario}'),
-              identifier: ord.identifier,
-            ));
+            pushItem(
+              ChatMessageInput(
+                role: 'system',
+                content: resolveText('[当前场景]\n${character.scenario}'),
+                identifier: ord.identifier,
+              ),
+            );
           }
           break;
         case 'worldInfoAfter':
           maybeInjectOverlay();
-          if (wi.afterChar.isNotEmpty) {
-            final joined = wi.afterChar.map((e) => resolveText(e.content)).join('\n\n');
-            pushItem(ChatMessageInput(
-              role: 'system',
-              content: '[补充设定]\n$joined',
-              identifier: ord.identifier,
-            ));
+          if (afterCharEntries.isNotEmpty) {
+            final joined = afterCharEntries
+                .map((e) => resolveText(e.content))
+                .join('\n\n');
+            pushItem(
+              ChatMessageInput(
+                role: 'system',
+                content: '[补充设定]\n$joined',
+                identifier: ord.identifier,
+              ),
+            );
           }
           break;
         case 'dialogueExamples':
           maybeInjectOverlay();
           if (character.mesExample.trim().isNotEmpty) {
-            pushItem(ChatMessageInput(
-              role: 'system',
-              content: resolveText('[对话示例]\n${character.mesExample}'),
-              identifier: ord.identifier,
-            ));
+            pushItem(
+              ChatMessageInput(
+                role: 'system',
+                content: resolveText('[对话示例]\n${character.mesExample}'),
+                identifier: ord.identifier,
+              ),
+            );
           }
           break;
         case 'chatHistory':
@@ -1285,45 +1574,63 @@ class RustBridge {
         case 'jailbreak':
         case 'postHistoryInstructions':
           final forbid = item?.forbidOverrides ?? false;
-          final raw = character.postHistoryInstructions.trim().isNotEmpty && !forbid
+          final raw =
+              character.postHistoryInstructions.trim().isNotEmpty && !forbid
               ? character.postHistoryInstructions
               : (item?.content ?? '');
-          pushItem(ChatMessageInput(
-            role: item?.role ?? 'system',
-            content: resolveText(raw),
-            identifier: ord.identifier,
-          ));
+          pushItem(
+            ChatMessageInput(
+              role: item?.role ?? 'system',
+              content: resolveText(raw),
+              identifier: ord.identifier,
+            ),
+          );
           break;
         default:
-          if (item != null && item.marker != true && item.content.trim().isNotEmpty) {
-            pushItem(ChatMessageInput(
-              role: item.role,
-              content: resolveText(item.content),
-              identifier: item.identifier,
-            ));
+          if (item != null &&
+              item.marker != true &&
+              item.content.trim().isNotEmpty) {
+            pushItem(
+              ChatMessageInput(
+                role: item.role,
+                content: resolveText(item.content),
+                identifier: item.identifier,
+              ),
+            );
           }
       }
     }
 
-    if (!overlayInjected && overlayContent != null && overlayContent.isNotEmpty) {
-      preHistory.add(ChatMessageInput(
-        role: 'system',
-        content: overlayContent,
-        identifier: 'luna:custom_overlay',
-      ));
+    if (!overlayInjected &&
+        overlayContent != null &&
+        overlayContent.isNotEmpty) {
+      preHistory.add(
+        ChatMessageInput(
+          role: 'system',
+          content: overlayContent,
+          identifier: 'luna:custom_overlay',
+        ),
+      );
     }
 
     // Active story memories (if not already injected by story-memory plugin)
-    final hasMemoryInjection =
-        extraInjections.any((inj) => (inj['identifier'] ?? '').toString().startsWith('story_memory'));
-    final activeMemories = storyMemories.where((m) => m.enabled && m.content.trim().isNotEmpty).toList();
+    final hasMemoryInjection = extraInjections.any(
+      (inj) => (inj['identifier'] ?? '').toString().startsWith('story_memory'),
+    );
+    final activeMemories = storyMemories
+        .where((m) => m.enabled && m.content.trim().isNotEmpty)
+        .toList();
     if (!hasMemoryInjection && activeMemories.isNotEmpty) {
-      final memText = activeMemories.map((m) => '- ${m.title}: ${resolveText(m.content)}').join('\n');
-      preHistory.add(ChatMessageInput(
-        role: 'system',
-        content: '[长期剧情记忆]\n$memText',
-        identifier: 'luna.story-memory',
-      ));
+      final memText = activeMemories
+          .map((m) => '- ${m.title}: ${resolveText(m.content)}')
+          .join('\n');
+      preHistory.add(
+        ChatMessageInput(
+          role: 'system',
+          content: '[长期剧情记忆]\n$memText',
+          identifier: 'luna.story-memory',
+        ),
+      );
     }
 
     // Plugin before_history & end injections
@@ -1332,17 +1639,22 @@ class RustBridge {
       final content = resolveText((inj['content'] ?? '').toString());
       if (content.isEmpty) continue;
       if (pos == 'before_history') {
-        preHistory.add(ChatMessageInput(
-          role: (inj['role'] ?? 'system').toString(),
-          content: content,
-          identifier: (inj['identifier'] ?? 'plugin:before_history').toString(),
-        ));
+        preHistory.add(
+          ChatMessageInput(
+            role: (inj['role'] ?? 'system').toString(),
+            content: content,
+            identifier: (inj['identifier'] ?? 'plugin:before_history')
+                .toString(),
+          ),
+        );
       } else if (pos == 'end') {
-        postHistory.add(ChatMessageInput(
-          role: (inj['role'] ?? 'system').toString(),
-          content: content,
-          identifier: (inj['identifier'] ?? 'plugin:end').toString(),
-        ));
+        postHistory.add(
+          ChatMessageInput(
+            role: (inj['role'] ?? 'system').toString(),
+            content: content,
+            identifier: (inj['identifier'] ?? 'plugin:end').toString(),
+          ),
+        );
       }
     }
 
@@ -1375,6 +1687,17 @@ class RustBridge {
       );
     }
 
+    final trimmedDirective = rerollDirective?.trim() ?? '';
+    if (trimmedDirective.isNotEmpty) {
+      postHistory.add(
+        ChatMessageInput(
+          role: 'system',
+          content: resolveText('[本轮重说导演要求（仅对当前这次重新生成生效）]\n$trimmedDirective'),
+          identifier: 'luna:reroll_directive',
+        ),
+      );
+    }
+
     // Process history messages with Macros + Prompt Regex
     final processedHistory = <ChatMessageInput>[];
     for (var i = 0; i < messages.length; i++) {
@@ -1394,7 +1717,13 @@ class RustBridge {
         );
       }
       if (txt.trim().isNotEmpty) {
-        processedHistory.add(ChatMessageInput(role: m.role, content: txt, identifier: 'chatHistory'));
+        processedHistory.add(
+          ChatMessageInput(
+            role: m.role,
+            content: txt,
+            identifier: 'chatHistory',
+          ),
+        );
       }
     }
 
@@ -1415,7 +1744,8 @@ class RustBridge {
       for (var i = processedHistory.length - 1; i >= 0; i--) {
         final msg = processedHistory[i];
         final cost = estimateTokens(msg.content) + 4;
-        if (keptNewestFirst.isNotEmpty && fixedTokens + historyTokens + cost > maxPromptTokens) {
+        if (keptNewestFirst.isNotEmpty &&
+            fixedTokens + historyTokens + cost > maxPromptTokens) {
           trimmedCount = i + 1;
           break;
         }
@@ -1427,7 +1757,9 @@ class RustBridge {
       trimmedCount = processedHistory.length;
     }
 
-    final keptHistory = seenHistory ? keptNewestFirst.reversed.toList() : <ChatMessageInput>[];
+    final keptHistory = seenHistory
+        ? keptNewestFirst.reversed.toList()
+        : <ChatMessageInput>[];
     if (seenHistory) {
       // In-chat depth injections land inside the kept history at their depth.
       for (final (depth, msg) in depthInjections) {
@@ -1468,7 +1800,10 @@ class RustBridge {
     });
 
     // Handle unclosed streaming `<think>...`
-    final unclosed = RegExp(r'<(think|thought|thinking)>([\s\S]*)$', caseSensitive: false);
+    final unclosed = RegExp(
+      r'<(think|thought|thinking)>([\s\S]*)$',
+      caseSensitive: false,
+    );
     final um = unclosed.firstMatch(clean);
     if (um != null) {
       closed = false;

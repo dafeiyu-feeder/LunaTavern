@@ -36,6 +36,7 @@ class MessageBubble extends StatelessWidget {
   final VoidCallback? onSwipeLeft;
   final VoidCallback? onSwipeRight;
   final VoidCallback? onRegenerate;
+  final VoidCallback? onDirectedRegenerate;
   final VoidCallback? onContinue;
   final VoidCallback? onEdit;
   final VoidCallback? onBranch;
@@ -65,6 +66,7 @@ class MessageBubble extends StatelessWidget {
     this.onSwipeLeft,
     this.onSwipeRight,
     this.onRegenerate,
+    this.onDirectedRegenerate,
     this.onContinue,
     this.onEdit,
     this.onBranch,
@@ -153,13 +155,18 @@ class MessageBubble extends StatelessWidget {
                 : (isUser ? const Color(0xffdcecff) : const Color(0xfffdfdff)))
             .withValues(alpha: reading.number('opacity') / 100);
     // Xingye 90% soft white in dark mode reduces eye glare during long reading.
-    final primaryTextColor =
-        night ? const Color(0xE6FFFFFF) : const Color(0xff24354a);
+    final primaryTextColor = night
+        ? const Color(0xE6FFFFFF)
+        : const Color(0xff24354a);
     final swipeCount = message?.swipes.length ?? 1;
     final swipeIndex = message?.swipeId ?? 0;
     final isEdited = message?.isEdited == true;
     final showGreetingBar =
-        !selectionMode && !isUser && !isStreaming && isFirstGreeting && swipeCount > 1;
+        !selectionMode &&
+        !isUser &&
+        !isStreaming &&
+        isFirstGreeting &&
+        swipeCount > 1;
     final showActionCapsule =
         !selectionMode &&
         !isUser &&
@@ -174,8 +181,9 @@ class MessageBubble extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 5),
           child: Column(
-            crossAxisAlignment:
-                isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            crossAxisAlignment: isUser
+                ? CrossAxisAlignment.end
+                : CrossAxisAlignment.start,
             children: [
               if (reading.on('avatar') || reading.on('name') || isStreaming)
                 Padding(
@@ -347,6 +355,9 @@ class MessageBubble extends StatelessWidget {
                     onLeft: onSwipeLeft,
                     onRight: onSwipeRight,
                     onRegenerate: isLatestAssistant ? onRegenerate : null,
+                    onDirectedRegenerate: isLatestAssistant
+                        ? onDirectedRegenerate
+                        : null,
                     onContinue: isLatestAssistant ? onContinue : null,
                     onEdit: isLatestAssistant ? onEdit : null,
                     onBranch: isLatestAssistant ? onBranch : null,
@@ -386,7 +397,11 @@ class MessageBubble extends StatelessWidget {
                 ),
               ),
               child: selected
-                  ? const Icon(Icons.check_rounded, size: 14, color: Colors.white)
+                  ? const Icon(
+                      Icons.check_rounded,
+                      size: 14,
+                      color: Colors.white,
+                    )
                   : null,
             ),
           ),
@@ -500,8 +515,9 @@ class _ReasoningFoldCardState extends State<_ReasoningFoldCard> {
             duration: LunaMotion.panelEnter,
             reverseDuration: LunaMotion.panelExit,
             sizeCurve: LunaMotion.panelCurve,
-            crossFadeState:
-                _expanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+            crossFadeState: _expanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
             firstChild: const SizedBox.shrink(),
             secondChild: Container(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
@@ -556,6 +572,7 @@ class _ActionCapsuleBar extends StatelessWidget {
   final VoidCallback? onLeft;
   final VoidCallback? onRight;
   final VoidCallback? onRegenerate;
+  final VoidCallback? onDirectedRegenerate;
   final VoidCallback? onContinue;
   final VoidCallback? onEdit;
   final VoidCallback? onBranch;
@@ -569,6 +586,7 @@ class _ActionCapsuleBar extends StatelessWidget {
     this.onLeft,
     this.onRight,
     this.onRegenerate,
+    this.onDirectedRegenerate,
     this.onContinue,
     this.onEdit,
     this.onBranch,
@@ -579,6 +597,7 @@ class _ActionCapsuleBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasExtraActions =
         onRegenerate != null ||
+        onDirectedRegenerate != null ||
         onContinue != null ||
         onEdit != null ||
         onBranch != null;
@@ -631,10 +650,19 @@ class _ActionCapsuleBar extends StatelessWidget {
           if (onRegenerate != null)
             _MiniIconBtn(
               icon: Icons.refresh_rounded,
-              tooltip: '重说',
+              tooltip: '重说（长按带要求重说）',
               enabled: true,
               color: const Color(0xDDFFFFFF),
               onTap: onRegenerate,
+              onLongPress: onDirectedRegenerate,
+            ),
+          if (onDirectedRegenerate != null)
+            _MiniIconBtn(
+              icon: Icons.auto_fix_high_rounded,
+              tooltip: '带要求重说',
+              enabled: true,
+              color: accent,
+              onTap: onDirectedRegenerate,
             ),
           if (onContinue != null)
             _MiniIconBtn(
@@ -672,6 +700,7 @@ class _MiniIconBtn extends StatelessWidget {
   final bool enabled;
   final Color? color;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   const _MiniIconBtn({
     required this.icon,
@@ -679,6 +708,7 @@ class _MiniIconBtn extends StatelessWidget {
     required this.enabled,
     this.color,
     this.onTap,
+    this.onLongPress,
   });
 
   @override
@@ -686,6 +716,7 @@ class _MiniIconBtn extends StatelessWidget {
     Widget btn = InkWell(
       borderRadius: BorderRadius.circular(999),
       onTap: enabled ? onTap : null,
+      onLongPress: enabled ? onLongPress : null,
       child: Padding(
         padding: const EdgeInsets.all(4),
         child: Icon(

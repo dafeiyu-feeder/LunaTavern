@@ -13,7 +13,7 @@ class AvgStageView extends StatefulWidget {
   final bool isStreaming;
   final ProcessedMessageDisplay? streamingDisplay;
   final ProcessedMessageDisplay Function(ChatMessage msg, int depth)
-      processMessage;
+  processMessage;
   final Reading reading;
   final bool reduced;
   final ThemePack themePack;
@@ -22,6 +22,7 @@ class AvgStageView extends StatefulWidget {
   final Color characterAccent;
   final VoidCallback onExitAvg;
   final VoidCallback? onRegenerate;
+  final VoidCallback? onDirectedRegenerate;
   final VoidCallback? onContinue;
   final void Function(ChatMessage msg)? onEdit;
   final void Function(ChatMessage msg, int delta)? onSwipe;
@@ -40,6 +41,7 @@ class AvgStageView extends StatefulWidget {
     required this.characterAccent,
     required this.onExitAvg,
     this.onRegenerate,
+    this.onDirectedRegenerate,
     this.onContinue,
     this.onEdit,
     this.onSwipe,
@@ -56,9 +58,11 @@ class _AvgStageViewState extends State<AvgStageView> {
   void didUpdateWidget(AvgStageView oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Snap back to the newest turn whenever a new reply arrives or starts streaming.
-    if (widget.isStreaming || widget.messages.length != oldWidget.messages.length) {
+    if (widget.isStreaming ||
+        widget.messages.length != oldWidget.messages.length) {
       _pinnedIndex = null;
-    } else if (_pinnedIndex != null && _pinnedIndex! >= widget.messages.length) {
+    } else if (_pinnedIndex != null &&
+        _pinnedIndex! >= widget.messages.length) {
       _pinnedIndex = null;
     }
   }
@@ -67,8 +71,9 @@ class _AvgStageViewState extends State<AvgStageView> {
   Widget build(BuildContext context) {
     final total = widget.messages.length;
     final showingStream = widget.isStreaming && _pinnedIndex == null;
-    final activeIdx =
-        total == 0 ? -1 : (_pinnedIndex ?? (total - 1)).clamp(0, total - 1);
+    final activeIdx = total == 0
+        ? -1
+        : (_pinnedIndex ?? (total - 1)).clamp(0, total - 1);
     final activeMsg = (!showingStream && activeIdx >= 0)
         ? widget.messages[activeIdx]
         : null;
@@ -76,16 +81,16 @@ class _AvgStageViewState extends State<AvgStageView> {
     final display = showingStream
         ? (widget.streamingDisplay ?? const ProcessedMessageDisplay(text: ''))
         : (activeMsg != null
-            ? widget.processMessage(activeMsg, (total - 1) - activeIdx)
-            : const ProcessedMessageDisplay(text: ''));
+              ? widget.processMessage(activeMsg, (total - 1) - activeIdx)
+              : const ProcessedMessageDisplay(text: ''));
 
     final isUser = activeMsg?.role == 'user';
     final isNarration = activeMsg?.isNarration == true;
     final speaker = isNarration
         ? '旁白'
         : isUser
-            ? widget.userName
-            : widget.character.name;
+        ? widget.userName
+        : widget.character.name;
     final isLatestAssistant =
         !showingStream &&
         activeMsg != null &&
@@ -96,11 +101,16 @@ class _AvgStageViewState extends State<AvgStageView> {
     final night = widget.reading.isNight(widget.themePack.isDark);
     final scale = widget.themePack.fontScale.clamp(0.85, 1.35);
     final boxColor = (night ? const Color(0xFF121826) : const Color(0xFFFDFDFF))
-        .withValues(alpha: (widget.reading.number('opacity') / 100).clamp(0.76, 0.96));
+        .withValues(
+          alpha: (widget.reading.number('opacity') / 100).clamp(0.76, 0.96),
+        );
     final subtleTextColor = night
         ? Colors.white.withValues(alpha: 0.65)
         : const Color(0xFF4B5B72);
-    final maxBoxHeight = (MediaQuery.sizeOf(context).height * 0.34).clamp(130.0, 320.0);
+    final maxBoxHeight = (MediaQuery.sizeOf(context).height * 0.34).clamp(
+      130.0,
+      320.0,
+    );
 
     final canPrev = !showingStream && activeIdx > 0;
     final canNext = !showingStream && activeIdx >= 0 && activeIdx < total - 1;
@@ -119,7 +129,10 @@ class _AvgStageViewState extends State<AvgStageView> {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: isNarration
                         ? const Color(0xCC181C26)
@@ -156,7 +169,10 @@ class _AvgStageViewState extends State<AvgStageView> {
                 const Spacer(),
                 if (total > 0)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0x88000000),
                       borderRadius: BorderRadius.circular(999),
@@ -173,15 +189,14 @@ class _AvgStageViewState extends State<AvgStageView> {
                           enabled: canPrev,
                           tooltip: '上一句',
                           onTap: canPrev
-                              ? () => setState(() => _pinnedIndex = activeIdx - 1)
+                              ? () =>
+                                    setState(() => _pinnedIndex = activeIdx - 1)
                               : null,
                         ),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: Text(
-                            showingStream
-                                ? '演绎中'
-                                : '${activeIdx + 1} / $total',
+                            showingStream ? '演绎中' : '${activeIdx + 1} / $total',
                             style: const TextStyle(
                               color: Color(0xE6FFFFFF),
                               fontSize: 11,
@@ -195,11 +210,11 @@ class _AvgStageViewState extends State<AvgStageView> {
                           tooltip: '下一句',
                           onTap: canNext
                               ? () => setState(
-                                    () => _pinnedIndex =
-                                        activeIdx + 1 >= total - 1
-                                            ? null
-                                            : activeIdx + 1,
-                                  )
+                                  () =>
+                                      _pinnedIndex = activeIdx + 1 >= total - 1
+                                      ? null
+                                      : activeIdx + 1,
+                                )
                               : null,
                         ),
                       ],
@@ -242,21 +257,22 @@ class _AvgStageViewState extends State<AvgStageView> {
                               ),
                             )
                           : showingStream
-                              ? SmoothStreamText(
-                                  display.text,
-                                  widget.reading,
-                                  night,
-                                  live: true,
-                                  enabled: !widget.reduced &&
-                                      widget.reading.on('smoothStream'),
-                                  scale: scale,
-                                )
-                              : ReadingText(
-                                  display.text,
-                                  widget.reading,
-                                  night,
-                                  scale: scale,
-                                ),
+                          ? SmoothStreamText(
+                              display.text,
+                              widget.reading,
+                              night,
+                              live: true,
+                              enabled:
+                                  !widget.reduced &&
+                                  widget.reading.on('smoothStream'),
+                              scale: scale,
+                            )
+                          : ReadingText(
+                              display.text,
+                              widget.reading,
+                              night,
+                              scale: scale,
+                            ),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -294,11 +310,14 @@ class _AvgStageViewState extends State<AvgStageView> {
                           ),
                         ),
                         _AvgActionChip(
-                          icon: swipeIndex == swipeCount - 1 && isLatestAssistant
+                          icon:
+                              swipeIndex == swipeCount - 1 && isLatestAssistant
                               ? Icons.auto_awesome_rounded
                               : Icons.chevron_right_rounded,
-                          enabled: swipeIndex < swipeCount - 1 || isLatestAssistant,
-                          onTap: (swipeIndex < swipeCount - 1 || isLatestAssistant)
+                          enabled:
+                              swipeIndex < swipeCount - 1 || isLatestAssistant,
+                          onTap:
+                              (swipeIndex < swipeCount - 1 || isLatestAssistant)
                               ? () => widget.onSwipe?.call(activeMsg, 1)
                               : null,
                           color: widget.characterAccent,
@@ -312,6 +331,15 @@ class _AvgStageViewState extends State<AvgStageView> {
                           enabled: true,
                           onTap: widget.onRegenerate,
                           color: subtleTextColor,
+                        ),
+                      if (isLatestAssistant &&
+                          widget.onDirectedRegenerate != null)
+                        _AvgActionChip(
+                          icon: Icons.auto_fix_high_rounded,
+                          label: '定向',
+                          enabled: true,
+                          onTap: widget.onDirectedRegenerate,
+                          color: widget.characterAccent,
                         ),
                       if (isLatestAssistant && widget.onContinue != null)
                         _AvgActionChip(

@@ -57,6 +57,9 @@ class WorldInfoEntry {
   final bool? preventRecursion;
   final bool? excludeRecursion;
   final int? scanDepth;
+  final int? sticky;
+  final int? cooldown;
+  final int? delay;
   final Map<String, dynamic> extensions;
 
   const WorldInfoEntry({
@@ -80,15 +83,39 @@ class WorldInfoEntry {
     this.preventRecursion,
     this.excludeRecursion,
     this.scanDepth,
+    this.sticky,
+    this.cooldown,
+    this.delay,
     this.extensions = const {},
   });
 
-  factory WorldInfoEntry.fromJson(Map<String, dynamic> json, {String? fallbackId}) {
+  factory WorldInfoEntry.fromJson(
+    Map<String, dynamic> json, {
+    String? fallbackId,
+  }) {
     final rawKeys = json['keys'] ?? json['key'];
-    final rawSec = json['secondary_keys'] ?? json['secondaryKeys'] ?? json['keysecondary'];
+    final rawSec =
+        json['secondary_keys'] ?? json['secondaryKeys'] ?? json['keysecondary'];
+    final ext = json['extensions'] is Map
+        ? Map<String, dynamic>.from(json['extensions'] as Map)
+        : const <String, dynamic>{};
+    int? positiveOptInt(Object? primary, Object? fallback) {
+      final raw = primary ?? fallback;
+      if (raw is num && raw.toInt() > 0) return raw.toInt();
+      if (raw is String) {
+        final parsed = int.tryParse(raw.trim());
+        if (parsed != null && parsed > 0) return parsed;
+      }
+      return null;
+    }
 
     return WorldInfoEntry(
-      id: (json['id'] ?? json['uid'] ?? fallbackId ?? 'wi_${DateTime.now().microsecondsSinceEpoch}').toString(),
+      id:
+          (json['id'] ??
+                  json['uid'] ??
+                  fallbackId ??
+                  'wi_${DateTime.now().microsecondsSinceEpoch}')
+              .toString(),
       uid: json['uid'] is num ? (json['uid'] as num).toInt() : null,
       keys: _parseKeyList(rawKeys),
       secondaryKeys: _parseKeyList(rawSec),
@@ -97,69 +124,91 @@ class WorldInfoEntry {
       enabled: json['enabled'] != false && json['disable'] != true,
       constant: json['constant'] == true,
       selective: json['selective'] == true,
-      selectiveLogic: _toInt(json['selectiveLogic'] ?? json['selective_logic'], 0),
-      order: _toInt(json['order'] ?? json['insertion_order'] ?? json['insertionOrder'], 100),
+      selectiveLogic: _toInt(
+        json['selectiveLogic'] ?? json['selective_logic'],
+        0,
+      ),
+      order: _toInt(
+        json['order'] ?? json['insertion_order'] ?? json['insertionOrder'],
+        100,
+      ),
       position: WorldInfoPosition.fromRaw(json['position']),
       depth: _toInt(json['depth'], 4),
       role: _normalizeRole(json['role']),
       probability: _toInt(json['probability'], 100),
-      caseSensitive: json['case_sensitive'] as bool? ?? json['caseSensitive'] as bool?,
-      matchWholeWords: json['match_whole_words'] as bool? ?? json['matchWholeWords'] as bool?,
-      preventRecursion: json['prevent_recursion'] as bool? ?? json['preventRecursion'] as bool?,
-      excludeRecursion: json['exclude_recursion'] as bool? ?? json['excludeRecursion'] as bool?,
+      caseSensitive:
+          json['case_sensitive'] as bool? ?? json['caseSensitive'] as bool?,
+      matchWholeWords:
+          json['match_whole_words'] as bool? ??
+          json['matchWholeWords'] as bool?,
+      preventRecursion:
+          json['prevent_recursion'] as bool? ??
+          json['preventRecursion'] as bool?,
+      excludeRecursion:
+          json['exclude_recursion'] as bool? ??
+          json['excludeRecursion'] as bool?,
       scanDepth: (json['scan_depth'] ?? json['scanDepth']) is num
           ? ((json['scan_depth'] ?? json['scanDepth']) as num).toInt()
           : null,
-      extensions: json['extensions'] is Map ? Map<String, dynamic>.from(json['extensions'] as Map) : const {},
+      sticky: positiveOptInt(json['sticky'], ext['sticky']),
+      cooldown: positiveOptInt(json['cooldown'], ext['cooldown']),
+      delay: positiveOptInt(json['delay'], ext['delay']),
+      extensions: ext,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        if (uid != null) 'uid': uid,
-        'keys': keys,
-        'secondary_keys': secondaryKeys,
-        'content': content,
-        'comment': comment,
-        'enabled': enabled,
-        'constant': constant,
-        'selective': selective,
-        'selectiveLogic': selectiveLogic,
-        'order': order,
-        'position': position.value,
-        'depth': depth,
-        'role': role,
-        'probability': probability,
-        if (caseSensitive != null) 'case_sensitive': caseSensitive,
-        if (matchWholeWords != null) 'match_whole_words': matchWholeWords,
-        if (preventRecursion != null) 'prevent_recursion': preventRecursion,
-        if (excludeRecursion != null) 'exclude_recursion': excludeRecursion,
-        if (scanDepth != null) 'scan_depth': scanDepth,
-        if (extensions.isNotEmpty) 'extensions': extensions,
-      };
+    'id': id,
+    if (uid != null) 'uid': uid,
+    'keys': keys,
+    'secondary_keys': secondaryKeys,
+    'content': content,
+    'comment': comment,
+    'enabled': enabled,
+    'constant': constant,
+    'selective': selective,
+    'selectiveLogic': selectiveLogic,
+    'order': order,
+    'position': position.value,
+    'depth': depth,
+    'role': role,
+    'probability': probability,
+    if (caseSensitive != null) 'case_sensitive': caseSensitive,
+    if (matchWholeWords != null) 'match_whole_words': matchWholeWords,
+    if (preventRecursion != null) 'prevent_recursion': preventRecursion,
+    if (excludeRecursion != null) 'exclude_recursion': excludeRecursion,
+    if (scanDepth != null) 'scan_depth': scanDepth,
+    if (sticky != null && sticky! > 0) 'sticky': sticky,
+    if (cooldown != null && cooldown! > 0) 'cooldown': cooldown,
+    if (delay != null && delay! > 0) 'delay': delay,
+    if (extensions.isNotEmpty) 'extensions': extensions,
+  };
 
   /// Export in standard SillyTavern World Info entry format.
   Map<String, dynamic> toSTJson(int index) => {
-        'uid': uid ?? index,
-        'key': keys,
-        'keysecondary': secondaryKeys,
-        'comment': comment,
-        'content': content,
-        'constant': constant,
-        'selective': selective,
-        'selectiveLogic': selectiveLogic,
-        'order': order,
-        'position': WorldInfoPosition.values.indexOf(position),
-        'disable': !enabled,
-        'depth': depth,
-        'role': role == 'user' ? 1 : (role == 'assistant' ? 2 : 0),
-        'probability': probability,
-        'caseSensitive': caseSensitive,
-        'matchWholeWords': matchWholeWords,
-        'preventRecursion': preventRecursion ?? false,
-        'excludeRecursion': excludeRecursion ?? false,
-        if (scanDepth != null) 'scanDepth': scanDepth,
-      };
+    'uid': uid ?? index,
+    'key': keys,
+    'keysecondary': secondaryKeys,
+    'comment': comment,
+    'content': content,
+    'constant': constant,
+    'selective': selective,
+    'selectiveLogic': selectiveLogic,
+    'order': order,
+    'position': WorldInfoPosition.values.indexOf(position),
+    'disable': !enabled,
+    'depth': depth,
+    'role': role == 'user' ? 1 : (role == 'assistant' ? 2 : 0),
+    'probability': probability,
+    'caseSensitive': caseSensitive,
+    'matchWholeWords': matchWholeWords,
+    'preventRecursion': preventRecursion ?? false,
+    'excludeRecursion': excludeRecursion ?? false,
+    if (scanDepth != null) 'scanDepth': scanDepth,
+    'sticky': sticky ?? 0,
+    'cooldown': cooldown ?? 0,
+    'delay': delay ?? 0,
+  };
 
   WorldInfoEntry copyWith({
     String? id,
@@ -182,6 +231,12 @@ class WorldInfoEntry {
     bool? preventRecursion,
     bool? excludeRecursion,
     int? scanDepth,
+    int? sticky,
+    bool clearSticky = false,
+    int? cooldown,
+    bool clearCooldown = false,
+    int? delay,
+    bool clearDelay = false,
     Map<String, dynamic>? extensions,
   }) {
     return WorldInfoEntry(
@@ -205,6 +260,9 @@ class WorldInfoEntry {
       preventRecursion: preventRecursion ?? this.preventRecursion,
       excludeRecursion: excludeRecursion ?? this.excludeRecursion,
       scanDepth: scanDepth ?? this.scanDepth,
+      sticky: clearSticky ? null : (sticky ?? this.sticky),
+      cooldown: clearCooldown ? null : (cooldown ?? this.cooldown),
+      delay: clearDelay ? null : (delay ?? this.delay),
       extensions: extensions ?? this.extensions,
     );
   }
@@ -236,7 +294,10 @@ class WorldInfoBook {
     required this.updatedAt,
   });
 
-  factory WorldInfoBook.fromJson(Map<String, dynamic> json, {String? fallbackName}) {
+  factory WorldInfoBook.fromJson(
+    Map<String, dynamic> json, {
+    String? fallbackName,
+  }) {
     final now = DateTime.now().millisecondsSinceEpoch;
     final entries = <WorldInfoEntry>[];
     final rawEntries = json['entries'];
@@ -244,19 +305,23 @@ class WorldInfoBook {
       for (var i = 0; i < rawEntries.length; i++) {
         final item = rawEntries[i];
         if (item is Map) {
-          entries.add(WorldInfoEntry.fromJson(
-            Map<String, dynamic>.from(item),
-            fallbackId: 'entry_$i',
-          ));
+          entries.add(
+            WorldInfoEntry.fromJson(
+              Map<String, dynamic>.from(item),
+              fallbackId: 'entry_$i',
+            ),
+          );
         }
       }
     } else if (rawEntries is Map) {
       rawEntries.forEach((key, value) {
         if (value is Map) {
-          entries.add(WorldInfoEntry.fromJson(
-            Map<String, dynamic>.from(value),
-            fallbackId: 'entry_$key',
-          ));
+          entries.add(
+            WorldInfoEntry.fromJson(
+              Map<String, dynamic>.from(value),
+              fallbackId: 'entry_$key',
+            ),
+          );
         }
       });
     }
@@ -267,26 +332,30 @@ class WorldInfoBook {
       description: (json['description'] ?? '').toString(),
       scanDepth: _toInt(json['scan_depth'] ?? json['scanDepth'], 6),
       tokenBudget: _toInt(json['tokenBudget'] ?? json['token_budget'], 1200),
-      recursiveScanning: json['recursive_scanning'] == true || json['recursiveScanning'] == true,
+      recursiveScanning:
+          json['recursive_scanning'] == true ||
+          json['recursiveScanning'] == true,
       entries: entries,
-      extensions: json['extensions'] is Map ? Map<String, dynamic>.from(json['extensions'] as Map) : const {},
+      extensions: json['extensions'] is Map
+          ? Map<String, dynamic>.from(json['extensions'] as Map)
+          : const {},
       createdAt: _toInt(json['createdAt'] ?? json['created_at'], now),
       updatedAt: _toInt(json['updatedAt'] ?? json['updated_at'], now),
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'description': description,
-        'scan_depth': scanDepth,
-        'tokenBudget': tokenBudget,
-        'recursive_scanning': recursiveScanning,
-        'entries': entries.map((e) => e.toJson()).toList(),
-        if (extensions.isNotEmpty) 'extensions': extensions,
-        'createdAt': createdAt,
-        'updatedAt': updatedAt,
-      };
+    'id': id,
+    'name': name,
+    'description': description,
+    'scan_depth': scanDepth,
+    'tokenBudget': tokenBudget,
+    'recursive_scanning': recursiveScanning,
+    'entries': entries.map((e) => e.toJson()).toList(),
+    if (extensions.isNotEmpty) 'extensions': extensions,
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+  };
 
   /// Export in SillyTavern `{ entries: { "0": {...} } }` lorebook format.
   Map<String, dynamic> toSTJson() {
@@ -333,10 +402,17 @@ class WorldInfoBook {
 
 List<String> _parseKeyList(Object? value) {
   if (value is List) {
-    return value.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+    return value
+        .map((e) => e.toString().trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
   }
   if (value is String) {
-    return value.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    return value
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
   }
   return const [];
 }
@@ -349,7 +425,8 @@ int _toInt(Object? value, int fallback) {
 }
 
 String _normalizeRole(Object? role) {
-  if (role is String && (role == 'system' || role == 'user' || role == 'assistant')) {
+  if (role is String &&
+      (role == 'system' || role == 'user' || role == 'assistant')) {
     return role;
   }
   if (role is num) {

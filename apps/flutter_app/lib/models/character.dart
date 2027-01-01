@@ -21,6 +21,9 @@ class CharacterBookEntry {
   final bool? preventRecursion;
   final bool? excludeRecursion;
   final int? scanDepth;
+  final int? sticky;
+  final int? cooldown;
+  final int? delay;
   final String? name;
   final int? priority;
   final Map<String, dynamic> extensions;
@@ -45,62 +48,99 @@ class CharacterBookEntry {
     this.preventRecursion,
     this.excludeRecursion,
     this.scanDepth,
+    this.sticky,
+    this.cooldown,
+    this.delay,
     this.name,
     this.priority,
     this.extensions = const {},
   });
 
   factory CharacterBookEntry.fromJson(Map<String, dynamic> json) {
+    final ext = json['extensions'] is Map
+        ? Map<String, dynamic>.from(json['extensions'] as Map)
+        : const <String, dynamic>{};
+    int? positiveOptInt(Object? primary, Object? fallback) {
+      final raw = primary ?? fallback;
+      if (raw is num && raw.toInt() > 0) return raw.toInt();
+      return null;
+    }
+
     return CharacterBookEntry(
       id: json['id'],
       keys: _stringList(json['keys'] ?? json['key']),
-      secondaryKeys: _stringList(json['secondary_keys'] ?? json['secondaryKeys'] ?? json['keysecondary']),
+      secondaryKeys: _stringList(
+        json['secondary_keys'] ?? json['secondaryKeys'] ?? json['keysecondary'],
+      ),
       comment: (json['comment'] ?? json['name'] ?? '').toString(),
       content: (json['content'] ?? '').toString(),
       constant: json['constant'] == true,
       selective: json['selective'] == true,
-      selectiveLogic: _toInt(json['selectiveLogic'] ?? json['selective_logic'], 0),
-      insertionOrder: _toInt(json['insertion_order'] ?? json['insertionOrder'] ?? json['order'], 100),
+      selectiveLogic: _toInt(
+        json['selectiveLogic'] ?? json['selective_logic'],
+        0,
+      ),
+      insertionOrder: _toInt(
+        json['insertion_order'] ?? json['insertionOrder'] ?? json['order'],
+        100,
+      ),
       enabled: json['enabled'] != false && json['disable'] != true,
       position: _normalizePosition(json['position']),
       depth: _toInt(json['depth'], 4),
       role: _normalizeRole(json['role']),
       probability: _toInt(json['probability'], 100),
-      caseSensitive: json['case_sensitive'] as bool? ?? json['caseSensitive'] as bool?,
-      matchWholeWords: json['match_whole_words'] as bool? ?? json['matchWholeWords'] as bool?,
-      preventRecursion: json['prevent_recursion'] as bool? ?? json['preventRecursion'] as bool?,
-      excludeRecursion: json['exclude_recursion'] as bool? ?? json['excludeRecursion'] as bool?,
-      scanDepth: json['scan_depth'] is num ? (json['scan_depth'] as num).toInt() : null,
+      caseSensitive:
+          json['case_sensitive'] as bool? ?? json['caseSensitive'] as bool?,
+      matchWholeWords:
+          json['match_whole_words'] as bool? ??
+          json['matchWholeWords'] as bool?,
+      preventRecursion:
+          json['prevent_recursion'] as bool? ??
+          json['preventRecursion'] as bool?,
+      excludeRecursion:
+          json['exclude_recursion'] as bool? ??
+          json['excludeRecursion'] as bool?,
+      scanDepth: json['scan_depth'] is num
+          ? (json['scan_depth'] as num).toInt()
+          : null,
+      sticky: positiveOptInt(json['sticky'], ext['sticky']),
+      cooldown: positiveOptInt(json['cooldown'], ext['cooldown']),
+      delay: positiveOptInt(json['delay'], ext['delay']),
       name: json['name']?.toString(),
-      priority: json['priority'] is num ? (json['priority'] as num).toInt() : null,
-      extensions: json['extensions'] is Map ? Map<String, dynamic>.from(json['extensions'] as Map) : const {},
+      priority: json['priority'] is num
+          ? (json['priority'] as num).toInt()
+          : null,
+      extensions: ext,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        if (id != null) 'id': id,
-        'keys': keys,
-        'secondary_keys': secondaryKeys,
-        'comment': comment,
-        'content': content,
-        'constant': constant,
-        'selective': selective,
-        'selectiveLogic': selectiveLogic,
-        'insertion_order': insertionOrder,
-        'enabled': enabled,
-        'position': position,
-        'depth': depth,
-        'role': role,
-        'probability': probability,
-        if (caseSensitive != null) 'case_sensitive': caseSensitive,
-        if (matchWholeWords != null) 'match_whole_words': matchWholeWords,
-        if (preventRecursion != null) 'prevent_recursion': preventRecursion,
-        if (excludeRecursion != null) 'exclude_recursion': excludeRecursion,
-        if (scanDepth != null) 'scan_depth': scanDepth,
-        if (name != null) 'name': name,
-        if (priority != null) 'priority': priority,
-        if (extensions.isNotEmpty) 'extensions': extensions,
-      };
+    if (id != null) 'id': id,
+    'keys': keys,
+    'secondary_keys': secondaryKeys,
+    'comment': comment,
+    'content': content,
+    'constant': constant,
+    'selective': selective,
+    'selectiveLogic': selectiveLogic,
+    'insertion_order': insertionOrder,
+    'enabled': enabled,
+    'position': position,
+    'depth': depth,
+    'role': role,
+    'probability': probability,
+    if (caseSensitive != null) 'case_sensitive': caseSensitive,
+    if (matchWholeWords != null) 'match_whole_words': matchWholeWords,
+    if (preventRecursion != null) 'prevent_recursion': preventRecursion,
+    if (excludeRecursion != null) 'exclude_recursion': excludeRecursion,
+    if (scanDepth != null) 'scan_depth': scanDepth,
+    if (sticky != null && sticky! > 0) 'sticky': sticky,
+    if (cooldown != null && cooldown! > 0) 'cooldown': cooldown,
+    if (delay != null && delay! > 0) 'delay': delay,
+    if (name != null) 'name': name,
+    if (priority != null) 'priority': priority,
+    if (extensions.isNotEmpty) 'extensions': extensions,
+  };
 }
 
 /// Embedded SillyTavern V2 Character Book structure.
@@ -129,13 +169,17 @@ class CharacterBookV2 {
     if (rawEntries is List) {
       for (final item in rawEntries) {
         if (item is Map) {
-          list.add(CharacterBookEntry.fromJson(Map<String, dynamic>.from(item)));
+          list.add(
+            CharacterBookEntry.fromJson(Map<String, dynamic>.from(item)),
+          );
         }
       }
     } else if (rawEntries is Map) {
       for (final item in rawEntries.values) {
         if (item is Map) {
-          list.add(CharacterBookEntry.fromJson(Map<String, dynamic>.from(item)));
+          list.add(
+            CharacterBookEntry.fromJson(Map<String, dynamic>.from(item)),
+          );
         }
       }
     }
@@ -148,21 +192,25 @@ class CharacterBookV2 {
       tokenBudget: (json['token_budget'] ?? json['tokenBudget']) is num
           ? ((json['token_budget'] ?? json['tokenBudget']) as num).toInt()
           : null,
-      recursiveScanning: json['recursive_scanning'] as bool? ?? json['recursiveScanning'] as bool?,
-      extensions: json['extensions'] is Map ? Map<String, dynamic>.from(json['extensions'] as Map) : const {},
+      recursiveScanning:
+          json['recursive_scanning'] as bool? ??
+          json['recursiveScanning'] as bool?,
+      extensions: json['extensions'] is Map
+          ? Map<String, dynamic>.from(json['extensions'] as Map)
+          : const {},
       entries: list,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        if (name != null) 'name': name,
-        if (description != null) 'description': description,
-        if (scanDepth != null) 'scan_depth': scanDepth,
-        if (tokenBudget != null) 'token_budget': tokenBudget,
-        if (recursiveScanning != null) 'recursive_scanning': recursiveScanning,
-        if (extensions.isNotEmpty) 'extensions': extensions,
-        'entries': entries.map((e) => e.toJson()).toList(),
-      };
+    if (name != null) 'name': name,
+    if (description != null) 'description': description,
+    if (scanDepth != null) 'scan_depth': scanDepth,
+    if (tokenBudget != null) 'token_budget': tokenBudget,
+    if (recursiveScanning != null) 'recursive_scanning': recursiveScanning,
+    if (extensions.isNotEmpty) 'extensions': extensions,
+    'entries': entries.map((e) => e.toJson()).toList(),
+  };
 }
 
 /// Complete LunaTavern Character matching SillyTavern Character Card V2 + Luna UI metadata.
@@ -236,15 +284,19 @@ class LunaCharacter {
     return result;
   }
 
-  String get displayCover => (cover != null && cover!.isNotEmpty) ? cover! : avatar;
+  String get displayCover =>
+      (cover != null && cover!.isNotEmpty) ? cover! : avatar;
 
   /// Optional display-only intro that is shown in UI cards/headers without being sent to the LLM.
-  String get publicIntro => (extensions['luna_public_intro'] ?? '').toString().trim();
+  String get publicIntro =>
+      (extensions['luna_public_intro'] ?? '').toString().trim();
 
   factory LunaCharacter.fromJson(Map<String, dynamic> json) {
     // Support both flat LunaCharacter JSON and V2 envelope { spec: 'chara_card_v2', data: {...} }
-    final Map<String, dynamic> src = (json['data'] is Map &&
-            (json['spec'] == 'chara_card_v2' || json['spec'] == 'chara_card_v3'))
+    final Map<String, dynamic> src =
+        (json['data'] is Map &&
+            (json['spec'] == 'chara_card_v2' ||
+                json['spec'] == 'chara_card_v3'))
         ? Map<String, dynamic>.from(json['data'] as Map)
         : json;
 
@@ -259,16 +311,29 @@ class LunaCharacter {
       scenario: (src['scenario'] ?? '').toString(),
       firstMes: (src['first_mes'] ?? src['firstMes'] ?? '').toString(),
       mesExample: (src['mes_example'] ?? src['mesExample'] ?? '').toString(),
-      creatorNotes: (src['creator_notes'] ?? src['creatorNotes'] ?? '').toString(),
-      systemPrompt: (src['system_prompt'] ?? src['systemPrompt'] ?? '').toString(),
+      creatorNotes: (src['creator_notes'] ?? src['creatorNotes'] ?? '')
+          .toString(),
+      systemPrompt: (src['system_prompt'] ?? src['systemPrompt'] ?? '')
+          .toString(),
       postHistoryInstructions:
-          (src['post_history_instructions'] ?? src['postHistoryInstructions'] ?? '').toString(),
-      alternateGreetings: _stringList(src['alternate_greetings'] ?? src['alternateGreetings']),
-      characterBook: rawBook is Map ? CharacterBookV2.fromJson(Map<String, dynamic>.from(rawBook)) : null,
+          (src['post_history_instructions'] ??
+                  src['postHistoryInstructions'] ??
+                  '')
+              .toString(),
+      alternateGreetings: _stringList(
+        src['alternate_greetings'] ?? src['alternateGreetings'],
+      ),
+      characterBook: rawBook is Map
+          ? CharacterBookV2.fromJson(Map<String, dynamic>.from(rawBook))
+          : null,
       tags: _stringList(src['tags']),
       creator: (src['creator'] ?? '').toString(),
-      characterVersion: (src['character_version'] ?? src['characterVersion'] ?? '1.0.0').toString(),
-      extensions: src['extensions'] is Map ? Map<String, dynamic>.from(src['extensions'] as Map) : const {},
+      characterVersion:
+          (src['character_version'] ?? src['characterVersion'] ?? '1.0.0')
+              .toString(),
+      extensions: src['extensions'] is Map
+          ? Map<String, dynamic>.from(src['extensions'] as Map)
+          : const {},
       avatar: (json['avatar'] ?? src['avatar'] ?? '').toString(),
       cover: (json['cover'] ?? src['cover'])?.toString(),
       category: (json['category'] ?? src['category'])?.toString(),
@@ -283,59 +348,59 @@ class LunaCharacter {
 
   /// Standard SillyTavern Character Card V2 envelope JSON.
   Map<String, dynamic> toCardV2Json() => {
-        'spec': 'chara_card_v2',
-        'spec_version': '2.0',
-        'data': {
-          'name': name,
-          'description': description,
-          'personality': personality,
-          'scenario': scenario,
-          'first_mes': firstMes,
-          'mes_example': mesExample,
-          'creator_notes': creatorNotes,
-          'system_prompt': systemPrompt,
-          'post_history_instructions': postHistoryInstructions,
-          'alternate_greetings': alternateGreetings,
-          if (characterBook != null) 'character_book': characterBook!.toJson(),
-          'tags': tags,
-          'creator': creator,
-          'character_version': characterVersion,
-          'extensions': {
-            ...extensions,
-            if (category != null) 'luna_category': category,
-            if (tagline != null) 'luna_tagline': tagline,
-          },
-        },
-      };
+    'spec': 'chara_card_v2',
+    'spec_version': '2.0',
+    'data': {
+      'name': name,
+      'description': description,
+      'personality': personality,
+      'scenario': scenario,
+      'first_mes': firstMes,
+      'mes_example': mesExample,
+      'creator_notes': creatorNotes,
+      'system_prompt': systemPrompt,
+      'post_history_instructions': postHistoryInstructions,
+      'alternate_greetings': alternateGreetings,
+      if (characterBook != null) 'character_book': characterBook!.toJson(),
+      'tags': tags,
+      'creator': creator,
+      'character_version': characterVersion,
+      'extensions': {
+        ...extensions,
+        if (category != null) 'luna_category': category,
+        if (tagline != null) 'luna_tagline': tagline,
+      },
+    },
+  };
 
   /// Persistence JSON compatible with both Dart and Rust FFI (`crates/luna-core`).
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'description': description,
-        'personality': personality,
-        'scenario': scenario,
-        'first_mes': firstMes,
-        'mes_example': mesExample,
-        'creator_notes': creatorNotes,
-        'system_prompt': systemPrompt,
-        'post_history_instructions': postHistoryInstructions,
-        'alternate_greetings': alternateGreetings,
-        if (characterBook != null) 'character_book': characterBook!.toJson(),
-        'tags': tags,
-        'creator': creator,
-        'character_version': characterVersion,
-        'extensions': extensions,
-        'avatar': avatar,
-        if (cover != null) 'cover': cover,
-        if (category != null) 'category': category,
-        if (tagline != null) 'tagline': tagline,
-        'createdAt': createdAt,
-        'updatedAt': updatedAt,
-        'isBuiltin': isBuiltin,
-        'pinned': pinned,
-        'worldBookIds': worldBookIds,
-      };
+    'id': id,
+    'name': name,
+    'description': description,
+    'personality': personality,
+    'scenario': scenario,
+    'first_mes': firstMes,
+    'mes_example': mesExample,
+    'creator_notes': creatorNotes,
+    'system_prompt': systemPrompt,
+    'post_history_instructions': postHistoryInstructions,
+    'alternate_greetings': alternateGreetings,
+    if (characterBook != null) 'character_book': characterBook!.toJson(),
+    'tags': tags,
+    'creator': creator,
+    'character_version': characterVersion,
+    'extensions': extensions,
+    'avatar': avatar,
+    if (cover != null) 'cover': cover,
+    if (category != null) 'category': category,
+    if (tagline != null) 'tagline': tagline,
+    'createdAt': createdAt,
+    'updatedAt': updatedAt,
+    'isBuiltin': isBuiltin,
+    'pinned': pinned,
+    'worldBookIds': worldBookIds,
+  };
 
   String toJsonString() => jsonEncode(toJson());
 
@@ -377,9 +442,12 @@ class LunaCharacter {
       mesExample: mesExample ?? this.mesExample,
       creatorNotes: creatorNotes ?? this.creatorNotes,
       systemPrompt: systemPrompt ?? this.systemPrompt,
-      postHistoryInstructions: postHistoryInstructions ?? this.postHistoryInstructions,
+      postHistoryInstructions:
+          postHistoryInstructions ?? this.postHistoryInstructions,
       alternateGreetings: alternateGreetings ?? this.alternateGreetings,
-      characterBook: clearCharacterBook ? null : (characterBook ?? this.characterBook),
+      characterBook: clearCharacterBook
+          ? null
+          : (characterBook ?? this.characterBook),
       tags: tags ?? this.tags,
       creator: creator ?? this.creator,
       characterVersion: characterVersion ?? this.characterVersion,
@@ -402,7 +470,11 @@ List<String> _stringList(Object? value) {
     return value.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
   }
   if (value is String && value.trim().isNotEmpty) {
-    return value.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    return value
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
   }
   return const [];
 }

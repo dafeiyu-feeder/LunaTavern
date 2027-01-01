@@ -269,7 +269,8 @@ class _ChatScreenState extends State<ChatScreen> {
       caseSensitive: false,
     ).firstMatch(text);
     if (narrationMatch != null) {
-      final silent = text.startsWith('/旁白!') ||
+      final silent =
+          text.startsWith('/旁白!') ||
           text.toLowerCase().startsWith('/narration!');
       final body = (narrationMatch.group(1) ?? '').trim();
       if (body.isEmpty) {
@@ -403,9 +404,8 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!mounted) return;
     if (saved) {
       _cancelBondSelection();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('已沉淀为永久「事件羁绊」')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('已沉淀为永久「事件羁绊」')));
     }
   }
 
@@ -792,6 +792,21 @@ class _ChatScreenState extends State<ChatScreen> {
                                         HapticFeedback.lightImpact();
                                         state.regenerateLastResponse();
                                       },
+                                      onDirectedRegenerate: () async {
+                                        HapticFeedback.lightImpact();
+                                        final directive =
+                                            await showDirectedRerollDialog(
+                                              context: context,
+                                              characterName: char.name,
+                                            );
+                                        if (directive != null &&
+                                            directive.trim().isNotEmpty &&
+                                            context.mounted) {
+                                          await state.regenerateLastResponse(
+                                            directive: directive,
+                                          );
+                                        }
+                                      },
                                       onContinue: () {
                                         HapticFeedback.lightImpact();
                                         state.continueLastResponse();
@@ -822,10 +837,11 @@ class _ChatScreenState extends State<ChatScreen> {
                                       onLongPressEnd: (_) =>
                                           setState(() => _peek = false),
                                       onLongPressCancel: () {
-                                        if (_peek) setState(() => _peek = false);
+                                        if (_peek) {
+                                          setState(() => _peek = false);
+                                        }
                                       },
-                                      child: NotificationListener<
-                                          ScrollNotification>(
+                                      child: NotificationListener<ScrollNotification>(
                                         onNotification: (n) {
                                           if (n.depth == 0 &&
                                               n.metrics.axis == Axis.vertical) {
@@ -956,7 +972,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                               reduced:
                                                   _reduced || _fastScrolling,
                                               avatar: isUser
-                                                  ? (state.activePersona
+                                                  ? (state
+                                                            .activePersona
                                                             .avatar ??
                                                         '')
                                                   : char.displayCover,
@@ -1031,6 +1048,29 @@ class _ChatScreenState extends State<ChatScreen> {
                                                           .regenerateLastResponse();
                                                     }
                                                   : null,
+                                              onDirectedRegenerate:
+                                                  isLatestAssistant
+                                                  ? () async {
+                                                      HapticFeedback.lightImpact();
+                                                      final directive =
+                                                          await showDirectedRerollDialog(
+                                                            context: context,
+                                                            characterName:
+                                                                char.name,
+                                                          );
+                                                      if (directive != null &&
+                                                          directive
+                                                              .trim()
+                                                              .isNotEmpty &&
+                                                          context.mounted) {
+                                                        await state
+                                                            .regenerateLastResponse(
+                                                              directive:
+                                                                  directive,
+                                                            );
+                                                      }
+                                                    }
+                                                  : null,
                                               onContinue: isLatestAssistant
                                                   ? () {
                                                       HapticFeedback.lightImpact();
@@ -1040,10 +1080,10 @@ class _ChatScreenState extends State<ChatScreen> {
                                                   : null,
                                               onEdit: isLatestAssistant
                                                   ? () => showEditMessageDialog(
-                                                        context,
-                                                        state,
-                                                        msg,
-                                                      )
+                                                      context,
+                                                      state,
+                                                      msg,
+                                                    )
                                                   : null,
                                               onBranch: isLatestAssistant
                                                   ? () async {
@@ -1310,9 +1350,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
             IconButton(
               icon: Icon(
-                _avgMode
-                    ? Icons.forum_outlined
-                    : Icons.auto_stories_outlined,
+                _avgMode ? Icons.forum_outlined : Icons.auto_stories_outlined,
               ),
               tooltip: _avgMode ? '切换 IM 聊天流' : '切换 AVG 剧场态',
               onPressed: () {
@@ -1490,10 +1528,8 @@ class _ChatScreenState extends State<ChatScreen> {
               leading: const Icon(Icons.bookmark_added_outlined),
               title: const Text('多选对话沉淀「事件羁绊」'),
               subtitle: const Text('勾选精彩对话一键记入长期记忆 / 世界书'),
-              onTap: () => Navigator.pop<VoidCallback>(
-                ctx,
-                () => _startBondSelection(),
-              ),
+              onTap: () =>
+                  Navigator.pop<VoidCallback>(ctx, () => _startBondSelection()),
             ),
             ListTile(
               leading: const Icon(Icons.data_object_rounded),

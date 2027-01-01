@@ -23,7 +23,9 @@ class ConnectionProfilesScreen extends StatelessWidget {
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         return Container(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.8),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * 0.8,
+          ),
           decoration: BoxDecoration(
             color: theme.bgSurface,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -65,7 +67,10 @@ class ConnectionProfilesScreen extends StatelessWidget {
                       ),
                       IconButton(
                         onPressed: () => Navigator.of(ctx).pop(),
-                        icon: Icon(Icons.close_rounded, color: theme.textSecondary),
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: theme.textSecondary,
+                        ),
                       ),
                     ],
                   ),
@@ -80,7 +85,10 @@ class ConnectionProfilesScreen extends StatelessWidget {
                       final p = presets[idx];
                       return LunaGlassCard(
                         themePack: theme,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
                         onTap: () => Navigator.of(ctx).pop(p),
                         child: Row(
                           children: [
@@ -91,7 +99,11 @@ class ConnectionProfilesScreen extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(12),
                                 color: theme.accent.withValues(alpha: 0.16),
                               ),
-                              child: Icon(_providerIcon(p.provider), color: theme.accent, size: 20),
+                              child: Icon(
+                                _providerIcon(p.provider),
+                                color: theme.accent,
+                                size: 20,
+                              ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -127,12 +139,18 @@ class ConnectionProfilesScreen extends StatelessWidget {
                                     '${p.defaultModel} · ${p.baseUrl}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 11, color: theme.textSecondary),
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: theme.textSecondary,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                            Icon(Icons.add_circle_outline_rounded, color: theme.accent),
+                            Icon(
+                              Icons.add_circle_outline_rounded,
+                              color: theme.accent,
+                            ),
                           ],
                         ),
                       );
@@ -159,10 +177,14 @@ class ConnectionProfilesScreen extends StatelessWidget {
       imageGen: chosen.supportsImageGen
           ? ImageGenConfig(
               enabled: true,
-              provider: chosen.key == 'siliconflow' ? 'siliconflow' : 'openai-compatible',
+              provider: chosen.key == 'siliconflow'
+                  ? 'siliconflow'
+                  : 'openai-compatible',
               baseUrl: chosen.baseUrl,
               apiKey: '',
-              model: chosen.defaultImageModel ?? 'black-forest-labs/FLUX.1-schnell',
+              model:
+                  chosen.defaultImageModel ??
+                  'black-forest-labs/FLUX.1-schnell',
             )
           : null,
       createdAt: now,
@@ -180,14 +202,20 @@ class ConnectionProfilesScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _confirmDelete(BuildContext context, ConnectionProfile profile) async {
+  Future<void> _confirmDelete(
+    BuildContext context,
+    ConnectionProfile profile,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('删除连接方案'),
         content: Text('确定删除「${profile.name}」吗？该操作无法撤销。'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('取消')),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('取消'),
+          ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('删除', style: TextStyle(color: Color(0xFFEF4444))),
@@ -207,19 +235,30 @@ class ConnectionProfilesScreen extends StatelessWidget {
     final theme = state.activeTheme;
     final profiles = state.profiles;
     final activeId = state.activeProfile?.id;
+    final auxProfile = state.auxiliaryProfile;
+    final auxId = state.auxiliaryProfileId;
 
     return LunaAmbientScaffold(
       themePack: theme,
       appBar: AppBar(
         title: Text(
           '多 API 连接方案',
-          style: TextStyle(fontWeight: FontWeight.w800, color: theme.textPrimary),
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            color: theme.textPrimary,
+          ),
         ),
         actions: [
           TextButton.icon(
             onPressed: () => _openPresetPicker(context),
             icon: Icon(Icons.add_rounded, color: theme.accent),
-            label: Text('新建方案', style: TextStyle(color: theme.accent, fontWeight: FontWeight.w700)),
+            label: Text(
+              '新建方案',
+              style: TextStyle(
+                color: theme.accent,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ),
@@ -232,12 +271,82 @@ class ConnectionProfilesScreen extends StatelessWidget {
             borderColor: theme.accentSecondary.withValues(alpha: 0.35),
             child: Row(
               children: [
-                Icon(Icons.shield_outlined, color: theme.accentSecondary, size: 22),
+                Icon(
+                  Icons.shield_outlined,
+                  color: theme.accentSecondary,
+                  size: 22,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'BYOK 本地直连：API Key 仅保存在本机，直接请求目标大模型接口，不经过任何第三方中转。',
-                    style: TextStyle(fontSize: 12, color: theme.textSecondary, height: 1.4),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: theme.textSecondary,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          LunaGlassCard(
+            themePack: theme,
+            padding: const EdgeInsets.all(14),
+            borderColor: const Color(0xFF10B981).withValues(alpha: 0.38),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.bolt_rounded,
+                      color: Color(0xFF10B981),
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '轻量副模型（辅助任务省钱槽）',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: theme.textPrimary,
+                        ),
+                      ),
+                    ),
+                    if (auxProfile != null)
+                      TextButton(
+                        onPressed: () async {
+                          await state.setAuxiliaryProfile(null);
+                          if (context.mounted) {
+                            showLunaSnack(context, '已取消副模型绑定，恢复跟随主模型');
+                          }
+                        },
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                        child: Text(
+                          '恢复跟随主模型',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: theme.textSecondary,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  auxProfile != null
+                      ? '当前绑定：${auxProfile.name}（${auxProfile.model.isEmpty ? "未指定模型" : auxProfile.model}）${auxProfile.hasApiKey ? "" : " · 待填 Key，暂回退主模型"}'
+                      : '当前未单独绑定：剧情总结、事件羁绊、行动选项与软重置摘要默认跟随主模型。可在下方方案一键指定便宜小模型降本提速。',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: theme.textSecondary,
+                    height: 1.45,
                   ),
                 ),
               ],
@@ -268,16 +377,21 @@ class ConnectionProfilesScreen extends StatelessWidget {
           else
             ...profiles.map((p) {
               final isActive = p.id == activeId;
+              final isAux = p.id == auxId;
               final presetMatch = state.allProviderPresets
                   .where((pr) => pr.key == p.presetKey)
                   .firstOrNull;
               return LunaGlassCard(
                 themePack: theme,
                 margin: const EdgeInsets.only(bottom: 12),
-                borderColor: isActive ? theme.accent.withValues(alpha: 0.72) : null,
+                borderColor: isActive
+                    ? theme.accent.withValues(alpha: 0.72)
+                    : null,
                 onTap: () async {
                   await state.setActiveProfile(p.id);
-                  if (context.mounted) showLunaSnack(context, '已切换到「${p.name}」');
+                  if (context.mounted) {
+                    showLunaSnack(context, '已切换到「${p.name}」');
+                  }
                 },
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -289,12 +403,15 @@ class ConnectionProfilesScreen extends StatelessWidget {
                           height: 40,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(12),
-                            color: (isActive ? theme.accent : theme.textSecondary)
-                                .withValues(alpha: 0.16),
+                            color:
+                                (isActive ? theme.accent : theme.textSecondary)
+                                    .withValues(alpha: 0.16),
                           ),
                           child: Icon(
                             _providerIcon(p.provider),
-                            color: isActive ? theme.accent : theme.textSecondary,
+                            color: isActive
+                                ? theme.accent
+                                : theme.textSecondary,
                             size: 20,
                           ),
                         ),
@@ -320,9 +437,17 @@ class ConnectionProfilesScreen extends StatelessWidget {
                                   if (isActive) ...[
                                     const SizedBox(width: 8),
                                     LunaBadge(
-                                      label: '当前启用',
+                                      label: '主模型',
                                       color: theme.accent,
                                       icon: Icons.check_circle_rounded,
+                                    ),
+                                  ],
+                                  if (isAux) ...[
+                                    const SizedBox(width: 6),
+                                    const LunaBadge(
+                                      label: '副模型',
+                                      color: Color(0xFF10B981),
+                                      icon: Icons.bolt_rounded,
                                     ),
                                   ],
                                 ],
@@ -332,7 +457,10 @@ class ConnectionProfilesScreen extends StatelessWidget {
                                 p.model.isEmpty ? '未指定模型' : p.model,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 12, color: theme.textSecondary),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: theme.textSecondary,
+                                ),
                               ),
                             ],
                           ),
@@ -350,13 +478,21 @@ class ConnectionProfilesScreen extends StatelessWidget {
                               ),
                             );
                           },
-                          icon: Icon(Icons.edit_rounded, color: theme.accent, size: 20),
+                          icon: Icon(
+                            Icons.edit_rounded,
+                            color: theme.accent,
+                            size: 20,
+                          ),
                         ),
                         if (profiles.length > 1)
                           IconButton(
                             tooltip: '删除',
                             onPressed: () => _confirmDelete(context, p),
-                            icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFEF4444), size: 20),
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: Color(0xFFEF4444),
+                              size: 20,
+                            ),
                           ),
                       ],
                     ),
@@ -371,8 +507,12 @@ class ConnectionProfilesScreen extends StatelessWidget {
                         ),
                         LunaBadge(
                           label: p.hasApiKey ? 'Key 已配置' : '待填写 Key',
-                          color: p.hasApiKey ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
-                          icon: p.hasApiKey ? Icons.vpn_key_rounded : Icons.warning_amber_rounded,
+                          color: p.hasApiKey
+                              ? const Color(0xFF10B981)
+                              : const Color(0xFFF59E0B),
+                          icon: p.hasApiKey
+                              ? Icons.vpn_key_rounded
+                              : Icons.warning_amber_rounded,
                         ),
                         if (p.imageGen?.enabled == true)
                           LunaBadge(
@@ -380,6 +520,53 @@ class ConnectionProfilesScreen extends StatelessWidget {
                             color: const Color(0xFFEC4899),
                             icon: Icons.brush_rounded,
                           ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton.icon(
+                          onPressed: () async {
+                            await state.setAuxiliaryProfile(
+                              isAux ? null : p.id,
+                            );
+                            if (context.mounted) {
+                              showLunaSnack(
+                                context,
+                                isAux
+                                    ? '已取消「${p.name}」的副模型绑定'
+                                    : '已将「${p.name}」设为轻量副模型（用于摘要与建议）',
+                              );
+                            }
+                          },
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                          ),
+                          icon: Icon(
+                            isAux ? Icons.bolt_rounded : Icons.bolt_outlined,
+                            size: 16,
+                            color: isAux
+                                ? const Color(0xFF10B981)
+                                : theme.textSecondary,
+                          ),
+                          label: Text(
+                            isAux ? '取消副模型' : '设为副模型',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isAux
+                                  ? const Color(0xFF10B981)
+                                  : theme.textSecondary,
+                              fontWeight: isAux
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -398,8 +585,15 @@ class ConnectionProfilesScreen extends StatelessWidget {
             runSpacing: 8,
             children: state.allProviderPresets.map((preset) {
               return ActionChip(
-                avatar: Icon(_providerIcon(preset.provider), size: 15, color: theme.accent),
-                label: Text(preset.name, style: TextStyle(fontSize: 12, color: theme.textPrimary)),
+                avatar: Icon(
+                  _providerIcon(preset.provider),
+                  size: 15,
+                  color: theme.accent,
+                ),
+                label: Text(
+                  preset.name,
+                  style: TextStyle(fontSize: 12, color: theme.textPrimary),
+                ),
                 backgroundColor: theme.bgSurface.withValues(alpha: 0.8),
                 side: BorderSide(color: theme.accent.withValues(alpha: 0.25)),
                 onPressed: () {
@@ -414,9 +608,13 @@ class ConnectionProfilesScreen extends StatelessWidget {
                     imageGen: preset.supportsImageGen
                         ? ImageGenConfig(
                             enabled: true,
-                            provider: preset.key == 'siliconflow' ? 'siliconflow' : 'openai-compatible',
+                            provider: preset.key == 'siliconflow'
+                                ? 'siliconflow'
+                                : 'openai-compatible',
                             baseUrl: preset.baseUrl,
-                            model: preset.defaultImageModel ?? 'black-forest-labs/FLUX.1-schnell',
+                            model:
+                                preset.defaultImageModel ??
+                                'black-forest-labs/FLUX.1-schnell',
                           )
                         : null,
                     createdAt: now,
@@ -453,10 +651,12 @@ class _ConnectionProfileEditorScreen extends StatefulWidget {
   });
 
   @override
-  State<_ConnectionProfileEditorScreen> createState() => _ConnectionProfileEditorScreenState();
+  State<_ConnectionProfileEditorScreen> createState() =>
+      _ConnectionProfileEditorScreenState();
 }
 
-class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditorScreen> {
+class _ConnectionProfileEditorScreenState
+    extends State<_ConnectionProfileEditorScreen> {
   late final TextEditingController _nameCtrl;
   late final TextEditingController _baseUrlCtrl;
   late final TextEditingController _apiKeyCtrl;
@@ -531,7 +731,9 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
   Future<void> _fetchModels() async {
     setState(() => _fetchingModels = true);
     try {
-      final models = await context.read<AppState>().fetchModelsForProfile(_buildDraft());
+      final models = await context.read<AppState>().fetchModelsForProfile(
+        _buildDraft(),
+      );
       if (!mounted) return;
       setState(() => _fetchedModels = models);
       if (models.isEmpty) {
@@ -541,7 +743,11 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
       }
     } catch (e) {
       if (mounted) {
-        showLunaSnack(context, e.toString().replaceFirst('Exception: ', ''), isError: true);
+        showLunaSnack(
+          context,
+          e.toString().replaceFirst('Exception: ', ''),
+          isError: true,
+        );
       }
     } finally {
       if (mounted) setState(() => _fetchingModels = false);
@@ -560,13 +766,19 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
           builder: (ctx, setModalState) {
             final filtered = query.isEmpty
                 ? models
-                : models.where((m) => m.toLowerCase().contains(query.toLowerCase())).toList();
+                : models
+                      .where(
+                        (m) => m.toLowerCase().contains(query.toLowerCase()),
+                      )
+                      .toList();
             return Container(
               height: MediaQuery.of(ctx).size.height * 0.72,
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               decoration: BoxDecoration(
                 color: theme.bgSurface,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
+                ),
               ),
               child: SafeArea(
                 top: false,
@@ -583,7 +795,11 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
                     const SizedBox(height: 12),
                     Text(
                       '选择模型（共 ${models.length} 个）',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: theme.textPrimary),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: theme.textPrimary,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     TextField(
@@ -591,7 +807,11 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
                       decoration: lunaInputDecoration(
                         theme,
                         hintText: '搜索模型名称...',
-                        prefixIcon: Icon(Icons.search_rounded, color: theme.textSecondary, size: 18),
+                        prefixIcon: Icon(
+                          Icons.search_rounded,
+                          color: theme.textSecondary,
+                          size: 18,
+                        ),
                         dense: true,
                       ),
                       onChanged: (v) => setModalState(() => query = v.trim()),
@@ -608,12 +828,22 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
                             title: Text(
                               m,
                               style: TextStyle(
-                                color: active ? theme.accent : theme.textPrimary,
-                                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                                color: active
+                                    ? theme.accent
+                                    : theme.textPrimary,
+                                fontWeight: active
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
                                 fontSize: 13,
                               ),
                             ),
-                            trailing: active ? Icon(Icons.check_rounded, color: theme.accent, size: 18) : null,
+                            trailing: active
+                                ? Icon(
+                                    Icons.check_rounded,
+                                    color: theme.accent,
+                                    size: 18,
+                                  )
+                                : null,
                             onTap: () => Navigator.of(ctx).pop(m),
                           );
                         },
@@ -639,7 +869,9 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
       _testResult = null;
     });
     try {
-      final res = await context.read<AppState>().testProfileConnection(_buildDraft());
+      final res = await context.read<AppState>().testProfileConnection(
+        _buildDraft(),
+      );
       if (!mounted) return;
       setState(() {
         _testResult = res;
@@ -678,12 +910,21 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
       appBar: AppBar(
         title: Text(
           widget.isNew ? '新建连接方案' : '编辑连接方案',
-          style: TextStyle(fontWeight: FontWeight.w800, color: theme.textPrimary),
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            color: theme.textPrimary,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => _save(),
-            child: Text('保存', style: TextStyle(color: theme.accent, fontWeight: FontWeight.w700)),
+            child: Text(
+              '保存',
+              style: TextStyle(
+                color: theme.accent,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ),
@@ -700,10 +941,21 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
                 TextField(
                   controller: _nameCtrl,
                   style: TextStyle(color: theme.textPrimary, fontSize: 14),
-                  decoration: lunaInputDecoration(theme, labelText: '方案名称', hintText: '例如：DeepSeek 生产环境'),
+                  decoration: lunaInputDecoration(
+                    theme,
+                    labelText: '方案名称',
+                    hintText: '例如：DeepSeek 生产环境',
+                  ),
                 ),
                 const SizedBox(height: 12),
-                Text('协议类型', style: TextStyle(fontSize: 12, color: theme.textSecondary, fontWeight: FontWeight.w600)),
+                Text(
+                  '协议类型',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: theme.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -717,7 +969,9 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
                       labelStyle: TextStyle(
                         fontSize: 12,
                         color: selected ? theme.accent : theme.textPrimary,
-                        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
                       ),
                     );
                   }).toList(),
@@ -742,9 +996,12 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
                     labelText: 'API Key',
                     hintText: widget.presetHint?.apiKeyPlaceholder ?? 'sk-...',
                     suffixIcon: IconButton(
-                      onPressed: () => setState(() => _obscureKey = !_obscureKey),
+                      onPressed: () =>
+                          setState(() => _obscureKey = !_obscureKey),
                       icon: Icon(
-                        _obscureKey ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                        _obscureKey
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
                         color: theme.textSecondary,
                         size: 18,
                       ),
@@ -757,7 +1014,10 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
                     Expanded(
                       child: TextField(
                         controller: _modelCtrl,
-                        style: TextStyle(color: theme.textPrimary, fontSize: 13),
+                        style: TextStyle(
+                          color: theme.textPrimary,
+                          fontSize: 13,
+                        ),
                         decoration: lunaInputDecoration(
                           theme,
                           labelText: '模型 ID (Model)',
@@ -772,17 +1032,31 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
                         backgroundColor: theme.accent.withValues(alpha: 0.2),
                         foregroundColor: theme.accent,
                         elevation: 0,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 13,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
                       icon: _fetchingModels
                           ? SizedBox(
                               width: 14,
                               height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: theme.accent),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: theme.accent,
+                              ),
                             )
                           : const Icon(Icons.cloud_download_outlined, size: 16),
-                      label: const Text('拉取模型', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      label: const Text(
+                        '拉取模型',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -793,7 +1067,13 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
                     runSpacing: 6,
                     children: suggested.map((m) {
                       return ActionChip(
-                        label: Text(m, style: TextStyle(fontSize: 11, color: theme.textPrimary)),
+                        label: Text(
+                          m,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: theme.textPrimary,
+                          ),
+                        ),
                         onPressed: () => setState(() => _modelCtrl.text = m),
                       );
                     }).toList(),
@@ -807,15 +1087,22 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
                         onPressed: _testing ? null : _testConnection,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: theme.accentSecondary,
-                          side: BorderSide(color: theme.accentSecondary.withValues(alpha: 0.5)),
+                          side: BorderSide(
+                            color: theme.accentSecondary.withValues(alpha: 0.5),
+                          ),
                           padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
                         icon: _testing
                             ? SizedBox(
                                 width: 15,
                                 height: 15,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: theme.accentSecondary),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: theme.accentSecondary,
+                                ),
                               )
                             : const Icon(Icons.network_check_rounded, size: 18),
                         label: Text(_testing ? '正在测速...' : '测试连接'),
@@ -827,9 +1114,16 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
                         onPressed: () => _showModelPickerSheet(_fetchedModels),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: theme.accent,
-                          side: BorderSide(color: theme.accent.withValues(alpha: 0.5)),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          side: BorderSide(
+                            color: theme.accent.withValues(alpha: 0.5),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                         ),
                         icon: const Icon(Icons.list_alt_rounded, size: 18),
                         label: Text('列表 (${_fetchedModels.length})'),
@@ -843,26 +1137,39 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: (_testResult!.ok ? const Color(0xFF10B981) : const Color(0xFFEF4444))
-                          .withValues(alpha: 0.14),
+                      color:
+                          (_testResult!.ok
+                                  ? const Color(0xFF10B981)
+                                  : const Color(0xFFEF4444))
+                              .withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: (_testResult!.ok ? const Color(0xFF10B981) : const Color(0xFFEF4444))
-                            .withValues(alpha: 0.4),
+                        color:
+                            (_testResult!.ok
+                                    ? const Color(0xFF10B981)
+                                    : const Color(0xFFEF4444))
+                                .withValues(alpha: 0.4),
                       ),
                     ),
                     child: Row(
                       children: [
                         Icon(
-                          _testResult!.ok ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+                          _testResult!.ok
+                              ? Icons.check_circle_rounded
+                              : Icons.error_outline_rounded,
                           size: 18,
-                          color: _testResult!.ok ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                          color: _testResult!.ok
+                              ? const Color(0xFF10B981)
+                              : const Color(0xFFEF4444),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             '${_testResult!.message} (${_testResult!.latencyMs} ms)',
-                            style: TextStyle(fontSize: 12, color: theme.textPrimary),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: theme.textPrimary,
+                            ),
                           ),
                         ),
                       ],
@@ -888,7 +1195,11 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
                   contentPadding: EdgeInsets.zero,
                   title: Text(
                     '启用 BYOK 立绘生图',
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: theme.textPrimary),
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: theme.textPrimary,
+                    ),
                   ),
                   subtitle: Text(
                     '关闭时仍可使用本地相册与内置立绘模板',
@@ -910,10 +1221,13 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
                           setState(() {
                             _imgProvider = 'siliconflow';
                             if (_imgBaseUrlCtrl.text.trim().isEmpty) {
-                              _imgBaseUrlCtrl.text = 'https://api.siliconflow.cn/v1';
+                              _imgBaseUrlCtrl.text =
+                                  'https://api.siliconflow.cn/v1';
                             }
-                            if (_imgModelCtrl.text.trim().isEmpty || _imgModelCtrl.text == 'dall-e-3') {
-                              _imgModelCtrl.text = 'black-forest-labs/FLUX.1-schnell';
+                            if (_imgModelCtrl.text.trim().isEmpty ||
+                                _imgModelCtrl.text == 'dall-e-3') {
+                              _imgModelCtrl.text =
+                                  'black-forest-labs/FLUX.1-schnell';
                             }
                           });
                         },
@@ -952,9 +1266,12 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
                       labelText: '生图 API Key（留空自动复用上方对话 Key）',
                       hintText: 'sk-...',
                       suffixIcon: IconButton(
-                        onPressed: () => setState(() => _obscureImgKey = !_obscureImgKey),
+                        onPressed: () =>
+                            setState(() => _obscureImgKey = !_obscureImgKey),
                         icon: Icon(
-                          _obscureImgKey ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                          _obscureImgKey
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
                           color: theme.textSecondary,
                           size: 18,
                         ),
@@ -975,28 +1292,41 @@ class _ConnectionProfileEditorScreenState extends State<_ConnectionProfileEditor
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
-                    children: const [
-                      'black-forest-labs/FLUX.1-schnell',
-                      'Kwai-Kolors/Kolors',
-                      'gpt-image-1',
-                      'dall-e-3',
-                    ].map((m) {
-                      return ActionChip(
-                        label: Text(m.split('/').last, style: TextStyle(fontSize: 11, color: theme.textPrimary)),
-                        onPressed: () => setState(() => _imgModelCtrl.text = m),
-                      );
-                    }).toList(),
+                    children:
+                        const [
+                          'black-forest-labs/FLUX.1-schnell',
+                          'Kwai-Kolors/Kolors',
+                          'gpt-image-1',
+                          'dall-e-3',
+                        ].map((m) {
+                          return ActionChip(
+                            label: Text(
+                              m.split('/').last,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: theme.textPrimary,
+                              ),
+                            ),
+                            onPressed: () =>
+                                setState(() => _imgModelCtrl.text = m),
+                          );
+                        }).toList(),
                   ),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
-                    children: ['768x1024', '720x1280', '1024x1024', '1024x1536'].map((s) {
-                      return ChoiceChip(
-                        label: Text(s, style: const TextStyle(fontSize: 11)),
-                        selected: _imgSize == s,
-                        onSelected: (_) => setState(() => _imgSize = s),
-                      );
-                    }).toList(),
+                    children: ['768x1024', '720x1280', '1024x1024', '1024x1536']
+                        .map((s) {
+                          return ChoiceChip(
+                            label: Text(
+                              s,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            selected: _imgSize == s,
+                            onSelected: (_) => setState(() => _imgSize = s),
+                          );
+                        })
+                        .toList(),
                   ),
                 ],
               ],
