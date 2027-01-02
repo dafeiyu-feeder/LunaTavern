@@ -1,0 +1,2098 @@
+{
+  "app": "猫箱 (Parallel Odyssey)",
+  "package": "com.parallel.odyssey",
+  "version": "2.39.0 (2390050)",
+  "apk_sha256": "f2b96b15df48d5e26a57de7f868c80dbf98bd58421c25a3ef87e34a2c1f82805",
+  "summary": {
+    "first_party_activities": 87,
+    "activities_without_direct_xml": 25,
+    "activities_resolved_100pct": 87,
+    "smartrouter_parallel_routes": 96,
+    "ivy_lynx_callers": 41,
+    "login_gated_entries": 32,
+    "story_api_rpc_methods": 802,
+    "protocol_enums": 576,
+    "friend_circle_rpcs": 15
+  },
+  "lynx_config": {
+    "lynx_init_data_keys": [
+      "ai_friend_cycle",
+      "momentsDetail",
+      "userInfo",
+      "skinDynamicItemEditData",
+      "commerceData"
+    ],
+    "enable_lynx_white_list": false,
+    "lynx_white_list": [
+      "lf0-geckocdn.bytedance.net",
+      "lf-sourcecdn-tos.bytegecko.com"
+    ]
+  },
+  "smartrouter_routes": [
+    "parallel://account_country_picker",
+    "parallel://album/consumer_album",
+    "parallel://album/image_pick",
+    "parallel://auto_creator_url",
+    "parallel://bot-delete-rounds",
+    "parallel://bot_chat/replay",
+    "parallel://bot_gameplay",
+    "parallel://bot_gameplay_new",
+    "parallel://bot_image_generate_detail",
+    "parallel://bot_memory",
+    "parallel://bot_partner",
+    "parallel://bot_partner_change",
+    "parallel://bot_partner_debug",
+    "parallel://bot_related_story_list",
+    "parallel://bot_setting",
+    "parallel://browse_history",
+    "parallel://character_setting",
+    "parallel://charge_order_dialog",
+    "parallel://chat_perform/dialogue_video_sharing",
+    "parallel://chat_perform/opening_remark_video_sharing",
+    "parallel://chat_perform/share",
+    "parallel://co_shoot_generate",
+    "parallel://coin_charge_dialog",
+    "parallel://commerce/member_card_manager",
+    "parallel://commerce/member_page",
+    "parallel://commerce/member_page?entrance=\\",
+    "parallel://commerce/play_tool_history_page",
+    "parallel://creation_editor",
+    "parallel://creation_simple_template_list",
+    "parallel://debugpanel/mainpage",
+    "parallel://dialog",
+    "parallel://discover",
+    "parallel://drama/inner_flow",
+    "parallel://drama/single_page",
+    "parallel://draw_reward_video",
+    "parallel://edit",
+    "parallel://game_bot/replay",
+    "parallel://gameplay",
+    "parallel://gameplay/entry",
+    "parallel://gameplay_new",
+    "parallel://home",
+    "parallel://inner_flow_transfer",
+    "parallel://interactive_msg",
+    "parallel://live_photo_creation",
+    "parallel://local_mx_chat",
+    "parallel://login",
+    "parallel://memory_skin_generate",
+    "parallel://multi_role_selection",
+    "parallel://mx_chat",
+    "parallel://open_story_guide",
+    "parallel://perform/chat",
+    "parallel://plot_and_open_story_guide",
+    "parallel://probit",
+    "parallel://profile/my",
+    "parallel://profile/mydraft",
+    "parallel://profile/other",
+    "parallel://recent_chat_list/inner_flow",
+    "parallel://scan",
+    "parallel://search",
+    "parallel://search_explore/inner_flow",
+    "parallel://search_result/inner_flow",
+    "parallel://select_mixin_voice",
+    "parallel://setting",
+    "parallel://settings/account_manage",
+    "parallel://story_album_creation",
+    "parallel://template_card_debug",
+    "parallel://transparent_activity",
+    "parallel://ugc_bot_more_settings",
+    "parallel://ugc_collaborate_photo",
+    "parallel://ugc_create_entry",
+    "parallel://ugc_creation_agent",
+    "parallel://ugc_creation_panel",
+    "parallel://ugc_creation_panel_deprecated",
+    "parallel://ugc_dialog_choose",
+    "parallel://ugc_drama_image_prompt_bottom_sheet",
+    "parallel://ugc_entry_upgrade",
+    "parallel://ugc_example",
+    "parallel://ugc_guide",
+    "parallel://ugc_import_role_list",
+    "parallel://ugc_main",
+    "parallel://ugc_music_selector",
+    "parallel://ugc_parallel_media_select",
+    "parallel://ugc_picture_viewer",
+    "parallel://ugc_playground",
+    "parallel://ugc_plot_option",
+    "parallel://ugc_plot_story_easy_dialog",
+    "parallel://ugc_role_preview",
+    "parallel://ugc_story_config",
+    "parallel://ugc_style_list_panel",
+    "parallel://ugc_template_list",
+    "parallel://ugc_video_prompt_bottom_sheet",
+    "parallel://update",
+    "parallel://user/settings/creator",
+    "parallel://voice_edit",
+    "parallel://voice_language",
+    "parallel://web"
+  ],
+  "login_gated_entries": [
+    "ACCOUNT_BAN",
+    "AD_LIVE",
+    "AGE_LIMIT",
+    "BLOCK",
+    "BUY_GOODS_USE_COIN",
+    "BUY_VIP",
+    "COIN_CHARGE",
+    "CONVERSATION_HISTORY",
+    "CREATION_AI_AGENT",
+    "CREATION_BOT",
+    "CREATION_STORY",
+    "CREATION_TEMPLATE",
+    "DANMAKU",
+    "FOLLOW",
+    "GAME",
+    "HISTORY",
+    "LIKE",
+    "LIKE_COMMENT",
+    "LLM_MODEL_SELECT",
+    "LONGPRESS_COMMENT",
+    "MINE",
+    "MOMENTS",
+    "NEW_USER_BENIFITS",
+    "PARTNER",
+    "PAYMENT",
+    "POST_COMMENT",
+    "PUBLISH",
+    "QUEUING",
+    "RISK",
+    "SEARCH_RESULT",
+    "SETTINGS",
+    "WEB"
+  ],
+  "ivy_lynx_callers": [
+    "smali_classes22/com/story/ai/biz/creation/page/template/SimpleCreationTemplateFragment.smali",
+    "smali_classes22/com/story/ai/biz/creation/page/video/VideoCreationFragment.smali",
+    "smali_classes22/com/story/ai/biz/drama/content/interactive/DramaRelayTailWidget.smali",
+    "smali_classes22/com/story/ai/biz/game_common/chatpagewidget/dialoguesnapshot/DialogueSnapshotPageWidget.smali",
+    "smali_classes22/com/story/ai/biz/game_common/chatpagewidget/storyinfobar/ability/DefaultStoryInfoBarDependAbility.smali",
+    "smali_classes22/com/story/ai/biz/game_common/service/guide/ChatCommonGuideTrigger.smali",
+    "smali_classes24/com/story/ai/biz/game_common/widget/content_input/widget/entrance/GiftPanelItemWidget.smali",
+    "smali_classes24/com/story/ai/biz/game_common/widget/content_input/widget/entrance/RadioPlayPanelItemWidget.smali",
+    "smali_classes24/com/story/ai/biz/game_common/widget/dialog/w.smali",
+    "smali_classes24/com/story/ai/biz/home/dialog/CreatorSkinGuideTask.smali",
+    "smali_classes24/com/story/ai/biz/home/dialog/LaunchActivityDialogTask.smali",
+    "smali_classes24/com/story/ai/biz/login/ui/LoginActivity.smali",
+    "smali_classes24/com/story/ai/biz/recent/recent/moments/viewmodel/MomentsEntranceViewModel.smali",
+    "smali_classes24/com/story/ai/biz/recent/ui/interactive/InteractiveMsgActivity.smali",
+    "smali_classes24/com/story/ai/biz/search/ui/discover/page/SearchDiscoveryPageResolver$1.smali",
+    "smali_classes24/com/story/ai/biz/search/ui/discover/page/SearchDiscoveryPageResolver.smali",
+    "smali_classes24/com/story/ai/biz/search/ui/discover/page/q.smali",
+    "smali_classes24/com/story/ai/biz/setting/AccountFragment$b.smali",
+    "smali_classes24/com/story/ai/biz/setting/AccountFragment$d.smali",
+    "smali_classes24/com/story/ai/biz/setting/AccountFragment.smali",
+    "smali_classes24/com/story/ai/biz/setting/t.smali",
+    "smali_classes24/com/story/ai/biz/story_panel/internal/storyheart/widget/StoryHeartWidget.smali",
+    "smali_classes24/com/story/ai/biz/story_panel/internal/storypanel/common/skin/viewmodel/CreatorSkinViewModel.smali",
+    "smali_classes24/com/story/ai/biz/story_panel/internal/storypanel/detail/extend/moments/viewmodel/BotMomentsViewModel.smali",
+    "smali_classes24/com/story/ai/biz/story_panel/internal/storypanel/detail/extend/plotstory/PlotStoryWidget$openMorePage$1.smali",
+    "smali_classes24/com/story/ai/biz/template_card/container/PLCardContainer.smali",
+    "smali_classes24/com/story/ai/commercial/assets/memorysnapshot/panel/MemorySnapshotDialogFragmentV2.smali",
+    "smali_classes24/com/story/ai/commercial/member/membercenter/router/MemberLynxRouter.smali",
+    "smali_classes24/com/story/ai/commercial/payment/coin/lynx/CoinLynxPanelFragment.smali",
+    "smali_classes25/com/story/ai/biz/ugc/album/ui/adapter/PickPhotoAlbumAdapter$showBigPreviewV2$1.smali",
+    "smali_classes25/com/story/ai/biz/ugc/collaboratephoto/CollaboratePhotoRouter.smali",
+    "smali_classes25/com/story/ai/biz/ugc/skin/openmedia/SkinGalleryOpenMediaPlugin.smali",
+    "smali_classes25/com/story/ai/biz/web/xbridge/impl/h.smali",
+    "smali_classes25/com/story/ai/cert/core/UserCertManager.smali",
+    "smali_classes25/com/story/ai/cert/guide/NewSkinGuideTrigger.smali",
+    "smali_classes26/com/story/ai/commonbiz/newinput/contentinput/widget/entrance/GiftPanelItemWidget.smali",
+    "smali_classes26/com/story/ai/commonbiz/newinput/contentinput/widget/entrance/MxInputPanelItemWidget.smali",
+    "smali_classes26/com/story/ai/commonbiz/newinput/contentinput/widget/entrance/RadioPlayPanelItemWidget.smali",
+    "smali_classes26/com/story/ai/web/impl/WebOpenImpl.smali",
+    "smali_classes26/com/story/ai/withdraw/CreatorWithdrawServiceImpl.smali",
+    "smali_classes26/com/story/ai/withdraw/caijing/CJSDKDependencyImpl.smali"
+  ],
+  "friend_circle_rpcs": [
+    "getFriendCircleBasicInfo",
+    "getFriendCircleCandidates",
+    "getFriendCircleCharacterNoticeNum",
+    "getFriendCircleCharacterSettings",
+    "getFriendCircleInteractCharacters",
+    "getFriendCircleInvitedCharacters",
+    "getFriendCirclePost",
+    "getFriendCirclePosts",
+    "getFriendCircleStatus",
+    "inviteFriendCircleCharacter",
+    "likeFriendCirclePost",
+    "postFriendCircleComment",
+    "renewFriendCircleCharacters",
+    "sendFriendCirclePost",
+    "updateFriendCircleCharacterSettings"
+  ],
+  "activities": [
+    {
+      "activity": "com.story.ai.ad.drawvideo.activity.DrawRewardVideoActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes21/com/story/ai/ad/drawvideo/activity/DrawRewardVideoActivity.smali",
+      "super": "com.story.ai.base.components.widget.BaseWidgetActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "AdDrawRewardVideoPageLayoutBinding",
+        "AdDrawBottomBtnContainerBinding",
+        "AdDrawRewardVideoPageLayoutBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseDialogFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://draw_reward_video"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.commercial.assets.memorysnapshot.generate.MemoryGenImgActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/commercial/assets/memorysnapshot/generate/MemoryGenImgActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "AssetsManagerMemoryGenImgActivityBinding",
+        "AssetsManagerMemoryGenImgActivityBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://memory_skin_generate"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.botpartner.debug.DebugBotPartnerActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes21/com/story/ai/biz/botpartner/debug/DebugBotPartnerActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "BotPartnerLayoutDebugActivityBinding",
+        "BotPartnerLayoutDebugActivityBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://bot_partner_debug"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.botpartner.ui.BotPartnerChangeActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes21/com/story/ai/biz/botpartner/ui/BotPartnerChangeActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "BotPartnerActivityBotChangeBinding",
+        "BotPartnerActivityBotChangeBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://bot_partner_change"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.botpartner.ui.BotPartnerActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes21/com/story/ai/biz/botpartner/ui/BotPartnerActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "BotPartnerActivityBinding",
+        "BotPartnerActivityBinding"
+      ],
+      "fragments": [
+        "com.story.ai.biz.botpartner.ui.SinglePageBotPartnerContainerFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://bot_partner"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.botchat.delete.ui.DeleteChatActivity",
+      "exported": "false",
+      "theme": "@style/BotChatDeleteTheme",
+      "smali": "smali_classes21/com/story/ai/biz/botchat/delete/ui/DeleteChatActivity.smali",
+      "super": "com.story.ai.base.components.widget.BaseWidgetActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "BotchatActivityDeleteBinding",
+        "BotchatActivityDeleteBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://bot-delete-rounds"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.botchat.replay.ReplayActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes21/com/story/ai/biz/botchat/replay/ReplayActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "BotActivityReplyBinding",
+        "BotActivityReplyBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://bot_chat/replay"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.botchat.detail.BotGameActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes21/com/story/ai/biz/botchat/detail/BotGameActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [
+        "com.story.ai.base.components.viewpager.BaseSlidePageFragment",
+        "com.story.ai.biz.botchat.detail.BotGameFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://bot_gameplay"
+      ],
+      "render_type": "Fragment Host (inherited layout)"
+    },
+    {
+      "activity": "com.story.ai.biz.botchat.setting.CharacterSettingActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes21/com/story/ai/biz/botchat/setting/CharacterSettingActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "ActivityCharacterSettingBinding",
+        "ActivityCharacterSettingBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://character_setting"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.botchat.setting.NewBotSettingActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes21/com/story/ai/biz/botchat/setting/NewBotSettingActivity.smali",
+      "super": "com.story.ai.base.components.widget.BaseWidgetActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "BotchatActivityNewBotSettingBinding",
+        "BotchatActivityNewBotSettingBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://bot_setting"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.botchat.detail.BotGameNewActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes21/com/story/ai/biz/botchat/detail/BotGameNewActivity.smali",
+      "super": "com.story.ai.biz.game_common.activity.BaseSwipeOtherProfileActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [
+        "com.story.ai.base.components.viewpager.BaseSlidePageFragment",
+        "com.story.ai.base.components.viewpager.BaseSlidePageFragment<\",\n            \"*>",
+        "com.story.ai.biz.botchat.detail.BotGameNewFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://bot_gameplay_new"
+      ],
+      "render_type": "Fragment Host (inherited layout)"
+    },
+    {
+      "activity": "com.story.ai.biz.chatperform.activity.PerformChatActivity",
+      "exported": "false",
+      "theme": "",
+      "smali": "smali_classes21/com/story/ai/biz/chatperform/activity/PerformChatActivity.smali",
+      "super": "com.story.ai.biz.game_common.activity.BaseSwipeOtherProfileActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [
+        "com.story.ai.base.components.viewpager.BaseSlidePageFragment",
+        "com.story.ai.base.components.viewpager.BaseSlidePageFragment<\",\n            \"*>",
+        "com.story.ai.biz.chatperform.activity.PerformChatContainerFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://perform/chat"
+      ],
+      "render_type": "Fragment Host (inherited layout)"
+    },
+    {
+      "activity": "com.story.ai.biz.chatshare.ShareChatActivity",
+      "exported": "false",
+      "theme": "",
+      "smali": "smali_classes21/com/story/ai/biz/chatshare/ShareChatActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "ChatPerformLayoutShareActivityBinding",
+        "ChatPerformLayoutShareActivityBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseTraceFragment",
+        "com.story.ai.biz.chatshare.ShareChatFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://chat_perform/share"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.chatshare.DialogueVideoSharingActivity",
+      "exported": "false",
+      "theme": "@style/ImmersiveTransparentTheme",
+      "smali": "smali_classes21/com/story/ai/biz/chatshare/DialogueVideoSharingActivity.smali",
+      "super": "com.story.ai.base.components.widget.BaseWidgetActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "ChatShareActivityDialogueVideoSharingBinding",
+        "ChatShareActivityDialogueVideoSharingBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://chat_perform/dialogue_video_sharing"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.chatshare.OpeningRemarkVideoSharingActivity",
+      "exported": "false",
+      "theme": "@style/ImmersiveTransparentTheme",
+      "smali": "smali_classes21/com/story/ai/biz/chatshare/OpeningRemarkVideoSharingActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "ChatShareActivityOpeningRemarkVideoSharingBinding",
+        "ChatShareActivityOpeningRemarkVideoSharingBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://chat_perform/opening_remark_video_sharing"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.deeplink.DeeplinkActivity",
+      "exported": "true",
+      "theme": "@style/DeepLinkTheme",
+      "smali": "smali_classes22/com/story/ai/biz/deeplink/DeeplinkActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "ViewBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.drama.detail.DramaActivity",
+      "exported": "false",
+      "theme": "",
+      "smali": "smali_classes22/com/story/ai/biz/drama/detail/DramaActivity.smali",
+      "super": "com.story.ai.biz.game_common.activity.BaseSwipeOtherProfileActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [
+        "com.story.ai.base.components.viewpager.BaseSlidePageFragment",
+        "com.story.ai.base.components.viewpager.BaseSlidePageFragment<\",\n            \"*>",
+        "com.story.ai.biz.drama.detail.DramaFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://drama/single_page"
+      ],
+      "render_type": "Fragment Host (inherited layout)"
+    },
+    {
+      "activity": "com.story.ai.biz.drama.innerflow.DramaInnerFlowActivity",
+      "exported": "false",
+      "theme": "",
+      "smali": "smali_classes22/com/story/ai/biz/drama/innerflow/DramaInnerFlowActivity.smali",
+      "super": "com.story.ai.biz.game_common.innerflow_base_biz.base.BaseInnerFlowActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [
+        "com.story.ai.base.components.widget.BaseWidgetFragment",
+        "com.story.ai.base.components.widget.BaseWidgetFragment<\",\n            \"*>"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://drama/inner_flow"
+      ],
+      "render_type": "Fragment Host (inherited layout)"
+    },
+    {
+      "activity": "com.story.ai.biz.game_bot.home.StoryGameActivity",
+      "exported": "false",
+      "theme": "",
+      "smali": "smali_classes22/com/story/ai/biz/game_bot/home/StoryGameActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [
+        "com.story.ai.base.components.viewpager.BaseSlidePageFragment",
+        "com.story.ai.biz.game_bot.home.StoryGameFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://gameplay"
+      ],
+      "render_type": "Fragment Host (inherited layout)"
+    },
+    {
+      "activity": "com.story.ai.biz.game_bot.replay.ReplayActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes22/com/story/ai/biz/game_bot/replay/ReplayActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "GameActivityReplyBinding",
+        "GameActivityReplyBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://game_bot/replay"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.game_bot.home.StoryGameNewActivity",
+      "exported": "false",
+      "theme": "",
+      "smali": "smali_classes22/com/story/ai/biz/game_bot/home/StoryGameNewActivity.smali",
+      "super": "com.story.ai.biz.game_common.activity.BaseSwipeOtherProfileActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [
+        "com.story.ai.base.components.viewpager.BaseSlidePageFragment",
+        "com.story.ai.base.components.viewpager.BaseSlidePageFragment<\",\n            \"*>",
+        "com.story.ai.biz.game_bot.home.StoryGameNewFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://gameplay_new"
+      ],
+      "render_type": "Fragment Host (inherited layout)"
+    },
+    {
+      "activity": "com.story.ai.biz.history.ui.HistoryActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/history/ui/HistoryActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "ActivityHistoryBinding",
+        "ActivityHistoryBinding"
+      ],
+      "fragments": [
+        "com.story.ai.biz.history.ui.HistoryFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://browse_history"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.home.ui.HomeActivity",
+      "exported": "true",
+      "theme": "@style/HomeTheme",
+      "smali": "smali_classes24/com/story/ai/biz/home/ui/HomeActivity.smali",
+      "super": "com.story.ai.base.components.widget.BaseWidgetActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "HomeActivityViewBinding",
+        "HomeActivityViewBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseTraceFragment",
+        "com.story.ai.base.components.viewpager.BaseSlidePageFragment",
+        "com.story.ai.biz.home.ability.HomeFeedFragmentBizAbility"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://creation_editor",
+        "parallel://home"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.login.ui.LoginActivity",
+      "exported": "",
+      "theme": "@style/LoginTheme",
+      "smali": "smali_classes24/com/story/ai/biz/login/ui/LoginActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "ActivityLoginBinding",
+        "ActivityLoginBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": true,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://home",
+        "parallel://login",
+        "parallel://transparent_activity"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.login.ui.countrypicker.AccountCountryPickerActivity",
+      "exported": "",
+      "theme": "@style/LoginTheme",
+      "smali": "smali_classes24/com/story/ai/biz/login/ui/countrypicker/AccountCountryPickerActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "LoginActivityAccountCountryPickerBinding",
+        "LoginActivityAccountCountryPickerBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://account_country_picker"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.commercial.member.membercenter.view.MemberCenterActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/commercial/member/membercenter/view/MemberCenterActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "MemberCenterLayoutBinding",
+        "MemberCenterLayoutBinding"
+      ],
+      "fragments": [
+        "com.story.ai.commercial.member.membercenter.view.MemberCenterBaseFragment",
+        "com.story.ai.commercial.member.membercenter.view.MemberDuringFragment",
+        "com.story.ai.commercial.member.membercenter.view.MemberExpireFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": true,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://commerce/member_card_manager",
+        "parallel://commerce/member_page"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.commercial.member.membercenter.view.MemberCardManagerActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/commercial/member/membercenter/view/MemberCardManagerActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "MemberVipCardManagerPageLayoutBinding",
+        "MemberVipCardManagerPageLayoutBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": true,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://commerce/member_card_manager"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.mxchat.MxChatActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/mxchat/MxChatActivity.smali",
+      "super": "com.story.ai.base.components.widget.BaseWidgetActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "MxchatActivityMainBinding",
+        "MxchatActivityMainBinding",
+        "MxchatLayoutCustomToolbarBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseTraceFragment",
+        "com.story.ai.commonbiz.chatmx.ui.ChatMxRootFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://local_mx_chat"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.commercial.payment.coin.CoinOrderWrapperActivity",
+      "exported": "",
+      "theme": "@style/SplashTransparentTheme",
+      "smali": "smali_classes24/com/story/ai/commercial/payment/coin/CoinOrderWrapperActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "PaymentCoinOrderDialogWrapperBinding",
+        "PaymentCoinOrderDialogWrapperBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseBottomDialogFragment",
+        "com.story.ai.commercial.payment.ui.CoinChargeDialogFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://charge_order_dialog"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.commercial.payment.coin.CoinChargeWrapperActivity",
+      "exported": "",
+      "theme": "@style/SplashTransparentTheme",
+      "smali": "smali_classes24/com/story/ai/commercial/payment/coin/CoinChargeWrapperActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "PaymentCoinOrderDialogWrapperBinding",
+        "PaymentCoinOrderDialogWrapperBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseBottomDialogFragment",
+        "com.story.ai.commercial.payment.ui.CoinChargeDialogFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://coin_charge_dialog"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.playmode.history.PlayModeHistoryActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/playmode/history/PlayModeHistoryActivity.smali",
+      "super": "com.story.ai.biz.playmode.widget.BasePortraitBgActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "GameCommonPlayModeHistoryBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://commerce/play_tool_history_page"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.probit.ProbitActivity",
+      "exported": "false",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/probit/ProbitActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "ActivityProbitBinding",
+        "ActivityProbitBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://probit"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.profile.ui.OtherUserProfileActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/profile/ui/OtherUserProfileActivity.smali",
+      "super": "com.story.ai.biz.profile.ui.BaseUserProfileActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseTraceFragment",
+        "com.story.ai.biz.profile.ui.OtherUserProfileFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://profile/other"
+      ],
+      "render_type": "Fragment Host (inherited layout)"
+    },
+    {
+      "activity": "com.story.ai.biz.profile.ui.MyUserProfileActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/profile/ui/MyUserProfileActivity.smali",
+      "super": "com.story.ai.biz.profile.ui.BaseUserProfileActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseTraceFragment",
+        "com.story.ai.biz.profile.ui.MyUserProfileFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://profile/my"
+      ],
+      "render_type": "Fragment Host (inherited layout)"
+    },
+    {
+      "activity": "com.story.ai.biz.profile.ui.MyDraftWorkActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/profile/ui/MyDraftWorkActivity.smali",
+      "super": "com.story.ai.biz.profile.ui.BaseUserProfileActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseTraceFragment",
+        "com.story.ai.biz.profile.ui.MyDraftWorksFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://profile/mydraft"
+      ],
+      "render_type": "Fragment Host (inherited layout)"
+    },
+    {
+      "activity": "com.story.ai.biz.edit.ui.EditProfileActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes22/com/story/ai/biz/edit/ui/EditProfileActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UserProfileEditActivityBinding",
+        "UserProfileEditActivityBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://edit"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.profile.ui.CollectionEditActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/profile/ui/CollectionEditActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UserProfileCollectionEditActivityBinding",
+        "UserProfileCollectionEditActivityBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://story_album_creation"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.recent.ui.interactive.InteractiveMsgActivity",
+      "exported": "true",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/recent/ui/interactive/InteractiveMsgActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "ActivityInteractiveMsgBinding",
+        "ActivityInteractiveMsgBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": true,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://gameplay/entry",
+        "parallel://interactive_msg"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.recent.viewmodel.innerFlow.RecentChatListInnerFlowActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/recent/viewmodel/innerFlow/RecentChatListInnerFlowActivity.smali",
+      "super": "com.story.ai.biz.game_common.innerflow_base_biz.base.BaseInnerFlowActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [
+        "com.story.ai.base.components.widget.BaseWidgetFragment",
+        "com.story.ai.base.components.widget.BaseWidgetFragment<\",\n            \"*>"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://recent_chat_list/inner_flow"
+      ],
+      "render_type": "Fragment Host (inherited layout)"
+    },
+    {
+      "activity": "com.story.ai.biz.related_story.BotRelatedStoryListActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/related_story/BotRelatedStoryListActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "BotRelatedStoryListLayoutBinding",
+        "BotRelatedStoryBanCreatorBinding",
+        "BotRelatedStoryListHeaderBinding",
+        "BotRelatedStoryListLayoutBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://bot_related_story_list",
+        "parallel://creation_editor",
+        "parallel://gameplay/entry"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.search.ui.discover.SearchDiscoverActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/search/ui/discover/SearchDiscoverActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "SearchDiscoverActivityBinding",
+        "SearchDiscoverActivityBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseTraceFragment",
+        "com.story.ai.biz.search.ui.discover.SearchTopicFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://discover"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.search.ui.SearchMainActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/search/ui/SearchMainActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "SearchMainActivityBinding",
+        "SearchMainActivityBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseTraceFragment",
+        "com.story.ai.biz.search.contract.SearchMainState$FragmentState",
+        "com.story.ai.biz.search.ui.IndependentSearchMainFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://search"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.search.innerflow.explore.ExploreInnerFlowActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/search/innerflow/explore/ExploreInnerFlowActivity.smali",
+      "super": "com.story.ai.biz.search.innerflow.SearchBaseInnerFlowActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [
+        "com.story.ai.base.components.widget.BaseWidgetFragment",
+        "com.story.ai.base.components.widget.BaseWidgetFragment<\",\n            \"*>"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://search_explore/inner_flow"
+      ],
+      "render_type": "Fragment Host (inherited layout)"
+    },
+    {
+      "activity": "com.story.ai.biz.search.innerflow.result.SearchResultInnerFlowActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/search/innerflow/result/SearchResultInnerFlowActivity.smali",
+      "super": "com.story.ai.biz.search.innerflow.SearchBaseInnerFlowActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://search_result/inner_flow"
+      ],
+      "render_type": "Subclassed / Redirect / Transparent"
+    },
+    {
+      "activity": "com.story.ai.biz.setting.SettingActivity",
+      "exported": "false",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/setting/SettingActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "ActivitySettingBinding",
+        "ActivitySettingBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://home",
+        "parallel://setting"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.setting.AccountManagerActivity",
+      "exported": "false",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/setting/AccountManagerActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "SettingActivityAccountManagerBinding",
+        "SettingActivityAccountManagerBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseTraceFragment",
+        "com.story.ai.biz.setting.AccountFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://settings/account_manage"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.setting.CreatorSettingsActivity",
+      "exported": "false",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/setting/CreatorSettingsActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "SettingActivitySettingCreatorBinding",
+        "SettingActivitySettingCreatorBinding"
+      ],
+      "fragments": [
+        "com.story.ai.biz.setting.CreatorSettingsFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://user/settings/creator"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.template_card.debug.PLCardDebugActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/template_card/debug/PLCardDebugActivity.smali",
+      "super": "com.story.ai.base.components.widget.BaseWidgetActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "ParallelCardDebugActivityLayoutBinding",
+        "ParallelCardDebugActivityLayoutBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://template_card_debug"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.ui.view.mix.SelectMixinVoiceActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/ui/view/mix/SelectMixinVoiceActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcActivitySelectMixinVoiceBinding",
+        "UgcActivitySelectMixinVoiceBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseTraceFragment",
+        "com.story.ai.biz.ugc.ui.view.mix.SelectMixinVoiceFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://select_mixin_voice"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.ui.view.UGCMainActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/ui/view/UGCMainActivity.smali",
+      "super": "com.story.ai.biz.ugc.ui.view.UGCPublishBaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcMainActivityBinding",
+        "UgcMainActivityBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.uicomponents.navigation.AddableFragmentNavigator"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "//ugc_main",
+        "parallel://creation_editor",
+        "parallel://home",
+        "parallel://ugc_main"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.creation.ui.UGCCreationActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes22/com/story/ai/biz/creation/ui/UGCCreationActivity.smali",
+      "super": "com.story.ai.biz.ugccommon.activity.UGCBaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcCreationActivityBinding",
+        "UgcCreationActivityBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.uicomponents.navigation.AddableFragmentNavigator"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "//ugc_entry_upgrade",
+        "parallel://ugc_entry_upgrade"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.skin.SkinPromptActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/skin/SkinPromptActivity.smali",
+      "super": "com.story.ai.biz.creation.ui.UGCCreationActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [],
+      "render_type": "Subclassed / Redirect / Transparent"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.genimage.openmedia.UGCParallelMediaSelectActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/genimage/openmedia/UGCParallelMediaSelectActivity.smali",
+      "super": "com.story.ai.biz.ugccommon.activity.UGCBaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcParallelMediaSelectActivityBinding",
+        "UgcParallelMediaSelectActivityBinding"
+      ],
+      "fragments": [
+        "com.story.ai.biz.ugc.genimage.fragment.GenImageRootFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.ui.view.UGCCreateEntryActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/ui/view/UGCCreateEntryActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcEntryActivityBinding",
+        "UgcEntryActivityBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://creation_editor",
+        "parallel://ugc_create_entry"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.plotoption.activity.MusicSelectorActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/plotoption/activity/MusicSelectorActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcActivityMusicSelectorBinding",
+        "UgcActivityMusicSelectorBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseTraceFragment",
+        "com.story.ai.biz.ugc.ui.view.bgm.SelectTaggedBGMMusicFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://ugc_music_selector"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.page.picture_viewer.PictureViewerActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/page/picture_viewer/PictureViewerActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcPictureViewerFragmentBinding",
+        "UgcPictureViewerFragmentBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.components.activity.BaseActivity<\",\n        \"Lcom.story.ai.biz.ugc.databinding.UgcPictureViewerFragmentBinding",
+        "com.story.ai.biz.ugc.databinding.UgcPictureViewerFragmentBinding"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://ugc_picture_viewer"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.ui.view.UGCEditEntryActivity",
+      "exported": "",
+      "theme": "@style/UGCEntryTransTheme",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/ui/view/UGCEditEntryActivity.smali",
+      "super": "com.story.ai.biz.ugc.ui.UGCBizBaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcEditEntryActivityBinding",
+        "UgcEditEntryActivityBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "//creation_editor",
+        "parallel://auto_creator_url",
+        "parallel://creation_editor",
+        "parallel://home",
+        "parallel://ugc_entry_upgrade",
+        "parallel://ugc_main",
+        "parallel://ugc_playground"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.page.auto_creator.AutoCreatorActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/page/auto_creator/AutoCreatorActivity.smali",
+      "super": "com.story.ai.biz.ugc.ui.UGCBizBaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcAutoCreatorDoneBinding",
+        "UgcAutoCreatorFragmentBinding",
+        "UgcAutoCreatorFragmentBinding"
+      ],
+      "fragments": [
+        "com.story.ai.biz.ugc.databinding.UgcAutoCreatorFragmentBinding",
+        "com.story.ai.biz.ugc.ui.UGCBizBaseActivity<\",\n        \"Lcom.story.ai.biz.ugc.databinding.UgcAutoCreatorFragmentBinding"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "//auto_creator_url",
+        "parallel://auto_creator_url",
+        "parallel://creation_editor"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.page.storyconfig.StoryConfigInfoActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/page/storyconfig/StoryConfigInfoActivity.smali",
+      "super": "com.story.ai.biz.ugc.ui.UGCBizBaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcActivityStoryConfigInfoBinding",
+        "UgcActivityStoryConfigInfoBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://ugc_story_config"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.page.playground.UGCPlaygroundActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/page/playground/UGCPlaygroundActivity.smali",
+      "super": "com.story.ai.biz.ugc.ui.view.UGCPublishBaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcPlaygroundActivityBinding",
+        "UgcPlaygroundActivityBinding"
+      ],
+      "fragments": [
+        "com.story.ai.biz.homeservice.tab.ISearchTabFragmentService"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://ugc_playground"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.ui.view.RolePreviewActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/ui/view/RolePreviewActivity.smali",
+      "super": "com.story.ai.biz.ugccommon.activity.UGCBaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcCharacterAiGenTipsBinding",
+        "UgcImageEditViewBinding",
+        "UgcItemStoryRoleBinding",
+        "UgcRolePreviewBinding",
+        "UgcCommonTextEditViewBinding",
+        "UgcRolePreviewBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "//ugc_role_preview",
+        "parallel://ugc_role_preview"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.page.edit.UGCVoiceEditActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/page/edit/UGCVoiceEditActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcVoiceEditActivityBinding",
+        "UgcVoiceEditActivityBinding"
+      ],
+      "fragments": [
+        "com.story.ai.biz.ugc.ui.view.VoicePublicDialogFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://voice_edit"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.page.language.UGCPickLanguageActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/page/language/UGCPickLanguageActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcVoiceLanguagePickBinding",
+        "UgcVoiceLanguagePickBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://voice_language"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.ui.view.ImportRoleListActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/ui/view/ImportRoleListActivity.smali",
+      "super": "com.story.ai.biz.ugccommon.activity.UGCBaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcImportRoleListActivityBinding",
+        "UgcImportRoleListActivityBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "//ugc_import_role_list",
+        "parallel://ugc_import_role_list"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.ui.card.common.BotMoreSettingsActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/ui/card/common/BotMoreSettingsActivity.smali",
+      "super": "com.story.ai.biz.ugc.ui.UGCBizBaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcEditMoreSettingsLayoutBinding",
+        "UgcEditMoreSettingsLayoutBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://ugc_bot_more_settings"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.dialoguechoose.DialogueChooseActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/dialoguechoose/DialogueChooseActivity.smali",
+      "super": "com.story.ai.base.components.widget.BaseWidgetActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "LayoutChooseDialogBinding",
+        "LayoutWidgetBackgroundBinding",
+        "LayoutChooseDialogBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://ugc_dialog_choose"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc.collaboratephoto.generate.CollaboratePhotoGenImgActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc/collaboratephoto/generate/CollaboratePhotoGenImgActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "CollaboratePhotoGenImgActivityBinding",
+        "CollaboratePhotoGenImgActivityBinding"
+      ],
+      "fragments": [
+        "com.story.ai.base.components.fragment.BaseTraceFragment",
+        "com.story.ai.biz.ugc.collaboratephoto.generate.CollaboratePhotoGenImageFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://co_shoot_generate"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugc_agent.UGCAgentActivity",
+      "exported": "false",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugc_agent/UGCAgentActivity.smali",
+      "super": "com.story.ai.biz.ugccommon.activity.UGCBaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcAgentMainActivityLayoutBinding",
+        "UgcAgentMainActivityLayoutBinding"
+      ],
+      "fragments": [
+        "com.story.ai.biz.ugc_agent.container.UGCAgentContainerFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "//ugc_creation_agent",
+        "parallel://ugc_creation_agent"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.update.MainlandUpdateDialogActivity",
+      "exported": "",
+      "theme": "@style/UpdateTransTheme",
+      "smali": "smali_classes25/com/story/ai/biz/update/MainlandUpdateDialogActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UpdateDialogActivityBinding",
+        "UpdateDialogActivityBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://update"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.web.WebActivity",
+      "exported": "false",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/web/WebActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "ActivityWebBinding",
+        "ActivityWebBinding"
+      ],
+      "fragments": [
+        "com.story.ai.biz.web.WebFragment"
+      ],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": true,
+      "uses_webview": true,
+      "smartrouter_targets": [
+        "//web"
+      ],
+      "render_type": "Native XML + WebView"
+    },
+    {
+      "activity": "com.story.ai.biz.game_common.memory.BotMemoryActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes22/com/story/ai/biz/game_common/memory/BotMemoryActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "GameCommonMemoryDetailLayoutBinding",
+        "GameCommonMemoryDetailLayoutBinding",
+        "GameCommonMemoryLoadingViewBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://bot_memory"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.game_common.pagetransfer.GamePlayEntryActivity",
+      "exported": "",
+      "theme": "@style/GamePlayEntryTransTheme",
+      "smali": "smali_classes22/com/story/ai/biz/game_common/pagetransfer/GamePlayEntryActivity.smali",
+      "super": "com.story.ai.biz.game_common.pagetransfer.BaseEntryActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "EmptyActivityViewBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://gameplay/entry"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.game_common.pagetransfer.MxChatEntryActivity",
+      "exported": "",
+      "theme": "@style/GamePlayEntryTransTheme",
+      "smali": "smali_classes22/com/story/ai/biz/game_common/pagetransfer/MxChatEntryActivity.smali",
+      "super": "com.story.ai.biz.game_common.pagetransfer.BaseEntryActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://local_mx_chat",
+        "parallel://mx_chat"
+      ],
+      "render_type": "Subclassed / Redirect / Transparent"
+    },
+    {
+      "activity": "com.story.ai.biz.game_common.pagetransfer.InnerFlowTransferActivity",
+      "exported": "",
+      "theme": "@style/GamePlayEntryTransTheme",
+      "smali": "smali_classes22/com/story/ai/biz/game_common/pagetransfer/InnerFlowTransferActivity.smali",
+      "super": "com.story.ai.biz.game_common.pagetransfer.BaseEntryActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://inner_flow_transfer"
+      ],
+      "render_type": "Subclassed / Redirect / Transparent"
+    },
+    {
+      "activity": "com.story.ai.biz.game_common.widget.image_gen.detail.view.ImageGenerateDetailActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/game_common/widget/image_gen/detail/view/ImageGenerateDetailActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "GameCommonActivityImageGenerateDetailBinding",
+        "GameCommonActivityImageGenerateDetailBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://bot_image_generate_detail"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.parallel.odyssey.douyinapi.DouYinEntryActivity",
+      "exported": "true",
+      "theme": "@style/TransparentTheme",
+      "smali": null,
+      "super": null,
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [],
+      "render_type": "unknown"
+    },
+    {
+      "activity": "com.story.ai.biz.components.activity.TransparentActivity",
+      "exported": "",
+      "theme": "@style/TransparentTheme",
+      "smali": "smali_classes21/com/story/ai/biz/components/activity/TransparentActivity.smali",
+      "super": "com.story.ai.base.components.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "ActivityTransparentBinding",
+        "ActivityTransparentBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://transparent_activity"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.components.picture_viewer.preview.PreviewPhotoHostActivity",
+      "exported": "",
+      "theme": "@style/ImmersiveTransparentTheme",
+      "smali": "smali_classes21/com/story/ai/biz/components/picture_viewer/preview/PreviewPhotoHostActivity.smali",
+      "super": "androidx.appcompat.app.AppCompatActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [],
+      "render_type": "Subclassed / Redirect / Transparent"
+    },
+    {
+      "activity": "com.story.ai.biz.components.videopreview.VideoPreviewActivity",
+      "exported": "",
+      "theme": "",
+      "smali": null,
+      "super": null,
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [],
+      "render_type": "unknown"
+    },
+    {
+      "activity": "com.story.ai.biz.ugccommon.entrance_v2.UGCCreateEntranceV2Activity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugccommon/entrance_v2/UGCCreateEntranceV2Activity.smali",
+      "super": "com.story.ai.biz.ugccommon.activity.UGCBaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcCommonCreateEntranceActivityBinding",
+        "UgcCommonCreateEntranceActivityBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "//ugc_creation_panel",
+        "parallel://ugc_creation_panel"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.ugccommon.entrance_v2.detail.TemplateListDetailActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes25/com/story/ai/biz/ugccommon/entrance_v2/detail/TemplateListDetailActivity.smali",
+      "super": "com.story.ai.biz.ugccommon.activity.UGCBaseActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [
+        "UgcCommonTemplateListDetailActivityBinding",
+        "UgcCommonTemplateListDetailActivityBinding"
+      ],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [
+        "parallel://ugc_template_list"
+      ],
+      "render_type": "Native XML"
+    },
+    {
+      "activity": "com.story.ai.biz.privacy.newplan.MainProcessPrivacyAgreeActivity",
+      "exported": "true",
+      "theme": "@style/PrivacySplashTheme",
+      "smali": "smali_classes24/com/story/ai/biz/privacy/newplan/MainProcessPrivacyAgreeActivity.smali",
+      "super": "androidx.appcompat.app.AppCompatActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [],
+      "render_type": "Subclassed / Redirect / Transparent"
+    },
+    {
+      "activity": "com.story.ai.biz.privacy.newplan.MainProcessPolicyPreviewActivity",
+      "exported": "",
+      "theme": "",
+      "smali": "smali_classes24/com/story/ai/biz/privacy/newplan/MainProcessPolicyPreviewActivity.smali",
+      "super": "com.story.ai.biz.privacy.base.BaseWebPolicyActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [],
+      "render_type": "Subclassed / Redirect / Transparent"
+    },
+    {
+      "activity": "com.story.ai.biz.privacy.newplan.SubProcessPrivacyTransferActivity",
+      "exported": "",
+      "theme": "@style/PrivacySplashTheme",
+      "smali": "smali_classes24/com/story/ai/biz/privacy/newplan/SubProcessPrivacyTransferActivity.smali",
+      "super": "androidx.appcompat.app.AppCompatActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [],
+      "render_type": "Subclassed / Redirect / Transparent"
+    },
+    {
+      "activity": "com.parallel.odyssey.wxapi.WXPayEntryActivity",
+      "exported": "true",
+      "theme": "@android:style/Theme.Translucent",
+      "smali": null,
+      "super": null,
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [],
+      "render_type": "unknown"
+    },
+    {
+      "activity": "com.parallel.odyssey.wxapi.WXEntryActivity",
+      "exported": "true",
+      "theme": "",
+      "smali": null,
+      "super": null,
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": false,
+      "uses_webview": false,
+      "smartrouter_targets": [],
+      "render_type": "unknown"
+    },
+    {
+      "activity": "com.story.ai.saas.CatboxLiveContainerActivity",
+      "exported": "",
+      "theme": "@style/SaasSdkLiveContainerTheme",
+      "smali": "smali_classes26/com/story/ai/saas/CatboxLiveContainerActivity.smali",
+      "super": "androidx.fragment.app.FragmentActivity",
+      "routes": [],
+      "layouts": [],
+      "bindings": [],
+      "fragments": [],
+      "uses_compose": false,
+      "uses_lynx_or_ivy": true,
+      "uses_webview": false,
+      "smartrouter_targets": [],
+      "render_type": "Lynx / Ivy Container"
+    }
+  ]
+}

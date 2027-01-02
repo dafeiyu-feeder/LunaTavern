@@ -1,0 +1,1610 @@
+{
+  "schema_version": "1.0.0",
+  "generated_by": "Product Builder (ai-developer-8nh4yx)",
+  "evidence_tiers": {
+    "CODE": "Verified directly in decompiled Smali/Java, AndroidManifest, RouteTable/SubRouter, RN screen registry, H5 offline JS, or protocol RPC/Enum/ErrorCode.",
+    "RESOURCE": "Verified in XML layouts, strings.xml, or local JSON configs without complete client-side runtime control flow.",
+    "UNVERIFIED": "Remote Gecko Lynx / lab.xingyeai.com templates, live A/B flags, real payments, runtime animations, or JADX error bodies not verifiable statically."
+  },
+  "apps": {
+    "maoxiang": {
+      "name": "猫箱 (Parallel Odyssey)",
+      "version": "2.39.0",
+      "package": "com.parallel.odyssey",
+      "apk_sha256": "f2b96b15df48d5e26a57de7f868c80dbf98bd58421c25a3ef87e34a2c1f82805",
+      "metrics": {
+        "first_party_activities": 87,
+        "activities_resolved": 87,
+        "previously_unlinked_resolved": 25,
+        "smartrouter_routes": 96,
+        "ivy_lynx_callers": 41,
+        "login_gated_entries": 32,
+        "story_api_rpcs": 802,
+        "protocol_enums": 576,
+        "error_codes": 482
+      }
+    },
+    "xingye": {
+      "name": "星野 (Xingye)",
+      "version": "2.65.213",
+      "package": "com.xingye.app",
+      "metrics": {
+        "first_party_activities": 168,
+        "app_sub_routers": 62,
+        "rn_bundles": 6,
+        "rn_screens_unique": 18,
+        "h5_routes": 208,
+        "chat_lab_extensions": 7,
+        "jadx_reported_errors": 594
+      }
+    }
+  },
+  "modules": [
+    {
+      "module_id": "M01",
+      "name": "启动与登录",
+      "maoxiang": {
+        "entries": [
+          "Launcher",
+          "DeeplinkActivity (parallel://, myparallelstory.com/share/, parallel.onelink.me)",
+          "32 OpenLoginFrom gates"
+        ],
+        "routes": [
+          "parallel://home",
+          "parallel://login",
+          "parallel://account_country_picker",
+          "parallel://probit",
+          "parallel://update"
+        ],
+        "triggers": [
+          "Cold start privacy check",
+          "AgeCheckNextAction (NORMAL/IDENTITY/NOT_ADULT_MODE/EMERGENCY_CONTACT)",
+          "LoginStatusApi.isLogin() == false"
+        ],
+        "states": [
+          "Splash loading (100dp anim)",
+          "Privacy dialog",
+          "One-key login",
+          "Phone input + country picker",
+          "SMS 6-box code + countdown (#8A929C -> black)",
+          "Gender selection dialog",
+          "Interests selection dialog",
+          "Notification permission guide",
+          "Prohibit/Ban intercept"
+        ],
+        "error_branches": [
+          "BannedCountryAccess",
+          "BannedCountryAccessWithFeedback",
+          "AntiAddictionBan",
+          "AntiAddictionPreWarning",
+          "UserBanned",
+          "multi_device_login_limit",
+          "phone_input_schema_empty fallback"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "LoginActivity.smali",
+          "ProbitActivity.smali",
+          "RouteTable$Login$OpenLoginFrom.smali",
+          "RouteTable$Account$ProhibitCode.smali",
+          "MainProcessPrivacyAgreeActivity.smali",
+          "MainlandUpdateDialogActivity.smali"
+        ]
+      },
+      "xingye": {
+        "entries": [
+          "LaunchActivity",
+          "MainSplashActivity",
+          "PushMfrMessageActivity",
+          "RouterTransferActivity (xingye://*, m.xingyeai.com)"
+        ],
+        "routes": [
+          "LaunchActivity -> MainSplashActivity -> main_fragment",
+          "login_telephone_fragment",
+          "BannedActivity",
+          "H5 /login_verify_code",
+          "H5 /identity_verify",
+          "H5 /guardian_verify",
+          "H5 /ban_appeal",
+          "H5 /risk_control",
+          "RN feed/INTERESTS"
+        ],
+        "triggers": [
+          "First install privacy check",
+          "Region/version check",
+          "Anonymous vs logged-in check",
+          "onboarding/config.json (max 3 gender, max 5 type)"
+        ],
+        "states": [
+          "Splash",
+          "Privacy prompt",
+          "Phone SMS login",
+          "SMS countdown",
+          "Password login",
+          "Invite code input",
+          "Onboarding gender/age",
+          "Onboarding interest tags",
+          "Onboarding style group",
+          "All-age/minor switch",
+          "Banned screen"
+        ],
+        "error_branches": [
+          "Region unavailable",
+          "Account banned (USER_BANNED_TEXT_DESC)",
+          "Change phone same/occupied/code-invalid",
+          "Force update required",
+          "Risk control verification"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "LaunchActivity.java",
+          "MainSplashActivity.java",
+          "BannedActivity.java",
+          "login_telephone_fragment.xml",
+          "main_onboarding_fragment_v2.xml",
+          "assets/onboarding/config.json"
+        ]
+      }
+    },
+    {
+      "module_id": "M02",
+      "name": "首页与发现",
+      "maoxiang": {
+        "entries": [
+          "HomeActivity main tab",
+          "Top search icon",
+          "Activity entrance floating widget"
+        ],
+        "routes": [
+          "parallel://home",
+          "parallel://search",
+          "parallel://discover",
+          "parallel://search_explore/inner_flow",
+          "parallel://search_result/inner_flow"
+        ],
+        "triggers": [
+          "GetFeedListRequest (first-install/interests/session seq)",
+          "Swipe up/down",
+          "Long-press feedback",
+          "Search submit"
+        ],
+        "states": [
+          "Feed card active (12 StoryBizTypes)",
+          "Feed light preview",
+          "Long-press negative feedback overlay",
+          "Activity entrance expanded/collapsed/closed",
+          "Search history/discover",
+          "Search results by tab (All/Bot+Story/Bot/Plot/Story)",
+          "Inner-flow continuous swipe"
+        ],
+        "error_branches": [
+          "SearchDiscoveryPageResolver lynx_schema_missing/invalid fallback",
+          "Empty result state",
+          "Network retry",
+          "ActivityTeenModeIntercept"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "HomeActivity.smali",
+          "SearchMainActivity.smali",
+          "SearchDiscoverActivity.smali",
+          "SearchDiscoveryPageResolver.smali",
+          "StoryBizType.smali",
+          "StoryRankType.smali"
+        ]
+      },
+      "xingye": {
+        "entries": [
+          "Bottom tab Main/Discover (120fps Lottie)",
+          "Sidebar button",
+          "Search icon"
+        ],
+        "routes": [
+          "feed_fragment_v2",
+          "InnerFeedActivity",
+          "InnerFeedV2Activity",
+          "HighlightFeedActivity (/npc_video)",
+          "npc_search_square_fragment",
+          "npc_search_result_fragment",
+          "RN explore/EXPLORE_MAIN",
+          "RN feed/HOT_RANK",
+          "H5 /star_rank",
+          "H5 /feed-suggest/* (8)"
+        ],
+        "triggers": [
+          "Swipe feed",
+          "Switch waterfall square",
+          "Search input/suggest/submit"
+        ],
+        "states": [
+          "Immersive feed",
+          "Waterfall NPC/post square",
+          "Right-swipe gesture guide",
+          "Dislike feedback",
+          "Search square history",
+          "Search live suggest",
+          "Search tabbed results",
+          "Hot rank board"
+        ],
+        "error_branches": [
+          "Feed empty placeholder",
+          "Search result network error with retry (preserving top tabs)",
+          "Video feedback modal (/npc_video/feed_back_modal)"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "feed_fragment_v2.xml",
+          "feed_water_fall_npc_item.xml",
+          "npc_search_square_fragment.xml",
+          "npc_search_result_fragment.xml",
+          "HighlightFeedRouter.java"
+        ]
+      }
+    },
+    {
+      "module_id": "M03",
+      "name": "角色",
+      "maoxiang": {
+        "entries": [
+          "Chat top bar / story info bar",
+          "Feed card swipe-left/tap",
+          "Partner entrance"
+        ],
+        "routes": [
+          "parallel://bot_setting",
+          "parallel://character_setting",
+          "parallel://bot_related_story_list",
+          "parallel://bot_partner",
+          "parallel://bot_partner_change"
+        ],
+        "triggers": [
+          "Tap character header",
+          "Open special setting",
+          "Partner creation/switch"
+        ],
+        "states": [
+          "Character detail panel (with ExtendFunctionsWidget)",
+          "Special setting empty/editable/disabled",
+          "Related story list",
+          "Partner pre-select",
+          "Partner creating/created/failed",
+          "Partner switched system row"
+        ],
+        "error_branches": [
+          "bot_related_story_ban_creator (creator banned vs empty)",
+          "bot_partner_widget_review_not_passed",
+          "UserStoryInfoDeleted",
+          "UserStoryInfoPermError"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "NewBotSettingActivity.smali",
+          "CharacterSettingActivity.smali",
+          "BotRelatedStoryListActivity.smali",
+          "BotPartnerActivity.smali",
+          "PartnerStatus.smali",
+          "ExtendFunctionsWidget.smali"
+        ]
+      },
+      "xingye": {
+        "entries": [
+          "Feed card tap",
+          "Chat header tap",
+          "Search result tap",
+          "xingye://npc/detail?npc_id="
+        ],
+        "routes": [
+          "NpcDetailPageActivity (/detail)",
+          "NpcFollowActivity",
+          "NpcFollowedByUserActivity",
+          "UserSubscribeListActivity",
+          "LevelDetailActivity",
+          "NpcPersonalityAppSubRouter"
+        ],
+        "triggers": [
+          "Open NPC profile",
+          "Switch personality version",
+          "Follow/subscribe",
+          "Level task claim"
+        ],
+        "states": [
+          "NPC full profile (portrait/blur/stats)",
+          "Personality multi-version view",
+          "Avatar edit/reset bg hint",
+          "Teenager mode restricted group",
+          "Level task available/claimed/empty"
+        ],
+        "error_branches": [
+          "Setting version mismatch with existing slot",
+          "Teenager mode hidden blocks",
+          "Follow/subscribe API failure"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "NpcDetailPageActivity.java (2458L)",
+          "NpcDetailAppSubRouter.java",
+          "npc_detail_page_activity.xml",
+          "level_detail_item_task.xml"
+        ]
+      }
+    },
+    {
+      "module_id": "M04",
+      "name": "聊天",
+      "maoxiang": {
+        "entries": [
+          "Feed card direct chat",
+          "Recent chat list",
+          "Character/Story detail",
+          "MxChat phone-style chat"
+        ],
+        "routes": [
+          "parallel://bot_gameplay",
+          "parallel://bot_gameplay_new",
+          "parallel://gameplay",
+          "parallel://gameplay_new",
+          "parallel://mx_chat",
+          "parallel://local_mx_chat",
+          "parallel://bot-delete-rounds",
+          "parallel://bot_chat/replay",
+          "parallel://game_bot/replay"
+        ],
+        "triggers": [
+          "Send text/image/voice",
+          "Long-press message",
+          "Model switch",
+          "Backtrack/delete/rewrite/regenerate"
+        ],
+        "states": [
+          "IM mode",
+          "AVG mode",
+          "Light MxChat mode (#EBEBEB/#F5F5F5)",
+          "Streaming + DeepThink collapsible",
+          "Continue/Retry lazy area",
+          "Input edit/voice/ASR wave/conversation/options/unavailable/unusable (7+ modes)",
+          "Inspiration LOADING/FINISHED/FAILED/RETRY",
+          "Multi-select delete",
+          "Model select dialog (Normal + VIP)"
+        ],
+        "error_branches": [
+          "SendTransportException",
+          "ChatLimitReason (10 reasons incl. RemainMsgZero/AdTime)",
+          "SendLimitStatus (Reach90Percent/ModelSlow/Reached)",
+          "ResourceLimitStatus (LLM/TTS/ASR)",
+          "Ad lock countdown",
+          "Sensitive input policy rejection",
+          "BackTrackError",
+          "InputNotLatestPlay"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "BotGameNewActivity.smali",
+          "MxChatActivity.smali:L1249-1290",
+          "DeleteChatActivity.smali",
+          "SendTransportException.smali",
+          "EngineInstanceState.smali",
+          "ChatLimitReason.smali",
+          "SendLimitStatus.smali",
+          "InspirationStatus.smali"
+        ]
+      },
+      "xingye": {
+        "entries": [
+          "Contact list",
+          "Feed direct chat",
+          "NPC detail chat CTA"
+        ],
+        "routes": [
+          "ChatActivity",
+          "FullChatSettingsActivity (xingye://chat/settings/full)",
+          "ChatBackGroundSettingActivity",
+          "ChatBackgroundSettingPreviewActivity",
+          "ChatMultiSelectActivity",
+          "ChatModelSwitchGuideActivity",
+          "ChatRoamingAppSubRouter",
+          "H5 /safe_rewriter"
+        ],
+        "triggers": [
+          "Send message",
+          "Continue generation",
+          "Rephrase/rewrite",
+          "Backtrack (keep AI msg) vs Withdraw (remove from user msg)",
+          "Model switch"
+        ],
+        "states": [
+          "Single chat with bg + optional alert overlay (ig3:5840-5863)",
+          "Bottom bar (invisible func panel vs gone recommend/emoji)",
+          "First-message loading row (chat_ai_message_loading_item_v2)",
+          "In-bubble continue spinner (adapter.f:1181-1189)",
+          "Thinking collapsible view",
+          "Rephrase pager + network retry",
+          "Model switch v2 cards",
+          "Chat full settings",
+          "Contact list skeleton/empty/retry/sync-guide/syncing"
+        ],
+        "error_branches": [
+          "60s reply timeout (chat_reply_loading_time_ms)",
+          "Backtrack quota limits (3d/30d/500 msgs)",
+          "Rephrase offline retry",
+          "Sensitive content safe rewriter",
+          "Contact sync error"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "ChatActivity.java",
+          "SingleChatBottomView.java:L1733-1752",
+          "chat_page_with_bg_v2.xml",
+          "chat_ai_message_loading_item_v2.xml",
+          "chat_rephrase_dialog_fragment.xml",
+          "product-config.json"
+        ]
+      }
+    },
+    {
+      "module_id": "M05",
+      "name": "剧情",
+      "maoxiang": {
+        "entries": [
+          "Story card",
+          "PlotChapterEntryWidget",
+          "LightStoryEntryWidget",
+          "Drama feed"
+        ],
+        "routes": [
+          "parallel://gameplay_new",
+          "parallel://perform/chat",
+          "parallel://drama/single_page",
+          "parallel://drama/inner_flow"
+        ],
+        "triggers": [
+          "Chapter goal check",
+          "Branch/option selection",
+          "Story version upgrade",
+          "Drama episode/vote"
+        ],
+        "states": [
+          "StoryInstanceStatus (Init/Active/CanComplete/Completed/Failed/Reset/Refunded)",
+          "Chapter LOCKED/ACTIVE/CAN_COMPLETE/COMPLETED",
+          "Challenge Success/Failed/OffTopicFailed",
+          "Ending card + Explore other endings",
+          "MainBotUpgradeDialog version upgrade",
+          "PerformChat selectable narration/NPC/opening/target/ending",
+          "Drama video player + episode sheet + text/video branch + end relay"
+        ],
+        "error_branches": [
+          "InteractiveDramaBranchOffline",
+          "InteractiveDramaEpisodeUnfinished",
+          "VoteActivityClosed",
+          "VoteSlotsFull",
+          "VoteAlreadyCast",
+          "GamePlayRightsInsufficientOldVersion"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "StoryGameNewActivity.smali",
+          "PerformChatActivity.smali",
+          "DramaActivity.smali",
+          "DramaRelayTailWidget.smali",
+          "MainBotUpgradeDialog.smali",
+          "StoryInstanceStatus.smali",
+          "ChatChallengeStatus.smali",
+          "PlayEndingType.smali"
+        ]
+      },
+      "xingye": {
+        "entries": [
+          "Story tab on NPC",
+          "Chat lab ai_novel",
+          "Chat slots button",
+          "Playlet feed"
+        ],
+        "routes": [
+          "ChatStoryActivity",
+          "ChatStoryDetailActivity",
+          "StoryAchievedListActivity",
+          "ChatNovelDetailActivity",
+          "ChatSlotListActivity",
+          "ChatSlotCreateActivity",
+          "ChatSlotDetailActivity",
+          "H5 /playlet-studio/:playletId?",
+          "H5 /playlet_space",
+          "RN ugc/PROGRESS_EDITOR",
+          "Lab lab.xingyeai.com/weaver/novel/v1/mobile.html"
+        ],
+        "triggers": [
+          "Open story detail",
+          "Enter story chat",
+          "Read novel",
+          "Create/switch parallel slot"
+        ],
+        "states": [
+          "Story detail stats/tabs",
+          "Story chat mode",
+          "Achievement list",
+          "Novel immersive reader (no input bar)",
+          "Parallel slot list (with PAG)",
+          "Slot detail + apply",
+          "Playlet editor published/branch-deleted"
+        ],
+        "error_branches": [
+          "Script not loaded yet",
+          "Script validation failed",
+          "Branch node irreversible delete confirm",
+          "Remote lab novel page unverified"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "ChatStoryActivity.java",
+          "ChatNovelDetailActivity.java",
+          "ChatSlotListActivity.java",
+          "ChatSlotDetailActivity.java",
+          "index-Djn-7USP.js"
+        ]
+      }
+    },
+    {
+      "module_id": "M06",
+      "name": "记忆",
+      "maoxiang": {
+        "entries": [
+          "Chat top bar / Character detail memory entry",
+          "Memory card push/panel"
+        ],
+        "routes": [
+          "parallel://bot_memory",
+          "parallel://memory_skin_generate",
+          "MemorySnapshotDialogFragmentV2 (Ivy/Lynx)"
+        ],
+        "triggers": [
+          "Open BotMemoryActivity",
+          "Edit/save/delete memory",
+          "Ad unlock (AdScene.WatchMemory)",
+          "Memory card generation"
+        ],
+        "states": [
+          "BotMemoryStatus (Loading/Normal/NoAsset/NotRights)",
+          "Edit <-> Done toggle (L3129/3140 & L3171/3182)",
+          "Full-page empty (L3403/3416)",
+          "Events-only empty with profile kept + edit alpha 0.5 (L4020-4081)",
+          "MemoryCardStatus (19 states: WaitVLM/Storyboard/Image/Video/SafeCheck/Push/Receive/Received/Locked/Expired/GenFailed/FailWaitRefund)"
+        ],
+        "error_branches": [
+          "BotMemoryReviewNotPass",
+          "invalid_name_input",
+          "MemorySessionIsDeleted",
+          "MemoryCardStatus.VideoSafeRejected",
+          "FailWaitRefund"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "BotMemoryActivity.smali:L3129-4081",
+          "BotMemoryStatus.smali",
+          "MemoryCardStatus.smali",
+          "MemorySnapshotDialogFragmentV2.smali",
+          "MemoryGenImgActivity.smali"
+        ]
+      },
+      "xingye": {
+        "entries": [
+          "Chat bottom bar memory icon",
+          "Chat settings memory",
+          "User notebook"
+        ],
+        "routes": [
+          "ChatMemoryDetailActivity",
+          "npc_memories_fragment",
+          "ChatAppSubRouterHandler (/memory)",
+          "UserNoteBookCenterActivity",
+          "UserNoteBookCreateActivity",
+          "H5 /chat-memory-generate",
+          "H5 /tx-agent/hybrid-memory/*"
+        ],
+        "triggers": [
+          "Open memory list",
+          "Trigger auto-memory generation",
+          "Lock profile field vs pin event",
+          "Create memory book"
+        ],
+        "states": [
+          "Auto-memory NotStarted/Generating/Success/NoNewContent/Failed",
+          "Memory reading feed",
+          "Profile field locked vs editable",
+          "Pinned event priority",
+          "Memory list empty/loading/retry"
+        ],
+        "error_branches": [
+          "Query failure preserves existing memories and offers retry (never misclassified as gen failure)"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "ChatMemoryDetailActivity.java",
+          "chat_memory_feed_fragment.xml",
+          "npc_memories_fragment.xml",
+          "UserNoteBookCenterActivity.java"
+        ]
+      }
+    },
+    {
+      "module_id": "M07",
+      "name": "朋友圈",
+      "maoxiang": {
+        "architecture_note": "Native entry + red dot + guide dialog + login gate + 3-way status router + 15 RPCs + 59 models/enums + 6 JSB events + 81 strings are [CODE]; main feed/welcome/loading/character pages render via remote Gecko Lynx (FriendCirclePages + IvyPluginService, NOT bundled in APK assets -> pixel layout is [UNVERIFIED]).",
+        "entries": [
+          "Recent tab top entrance (MomentsEntranceWidget / home_moments_layout.xml)",
+          "Character story panel entrance (BotMomentsWidget)"
+        ],
+        "routes": [
+          "parallel://login?open_login_from=moments (if logged out)",
+          "FriendCirclePages.welcomePageUrl (Disabled)",
+          "FriendCirclePages.loadingPageUrl (Initializing)",
+          "FriendCirclePages.friendCirclePageUrl (Enabled)",
+          "FriendCirclePages.characterFriendCirclePageUrl (single bot, story_id)",
+          "WebActivity (if URL contains webview) or IvyPluginService (Lynx)"
+        ],
+        "triggers": [
+          "LoginStatusApi.isLogin()",
+          "StoryApiService.getFriendCircleStatus()",
+          "Badge key 'moment' via MomentsEntranceBadgeBridge (ve6/a)",
+          "JSB events: FriendCircleCharacterInit/Done, FriendCircleDone, FriendCircleNotice, FriendCirclePostDone"
+        ],
+        "states": [
+          {
+            "id": "MX-M07-01",
+            "name": "首次进入（引导与未开通欢迎）",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "MomentsGuideDialog + FriendCircleStatus.Disabled -> welcomePageUrl + invite candidates"
+          },
+          {
+            "id": "MX-M07-02",
+            "name": "加载中（初始化载入与历史翻页）",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "FriendCircleStatus.Initializing -> loadingPageUrl + background notify + history_loading"
+          },
+          {
+            "id": "MX-M07-03",
+            "name": "空列表（无角色/无动态）",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "parallel_moments_invite_info / parallel_moments_no_chatted_characters"
+          },
+          {
+            "id": "MX-M07-04",
+            "name": "角色发布动态",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "canSendPost=true, FriendCircleTopicType(ChatReview/ShareLife), ContentType(Text/ImageAndText), JSB FriendCirclePostDone"
+          },
+          {
+            "id": "MX-M07-05",
+            "name": "用户发布与查看动态",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "sendFriendCirclePost (visibleType Public/PartlyVisible/Private + mentionedUserIds), ReviewWaiting/Pass/UnPass, FriendCirclePost rendering"
+          },
+          {
+            "id": "MX-M07-06",
+            "name": "用户点赞",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "likeFriendCirclePost(postId, like), userLike + likedUsers"
+          },
+          {
+            "id": "MX-M07-07",
+            "name": "用户评论（含回复他人）",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "postFriendCircleComment(postId, content, repliedCommentId), ReviewScene.FriendCircleComment"
+          },
+          {
+            "id": "MX-M07-08",
+            "name": "角色回复评论与角色间互评",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "canReplyUser + canInteract (修罗场), UnreadFriendCircleNoticeInfo, getFriendCircleCharacterNoticeNum"
+          },
+          {
+            "id": "MX-M07-09",
+            "name": "查看大图",
+            "exists": true,
+            "evidence_tier": "RESOURCE",
+            "note": "FriendCircleImage(url/uri/w/h); native PreviewPhotoHostActivity exists, Lynx lightbox gesture UNVERIFIED"
+          },
+          {
+            "id": "MX-M07-10",
+            "name": "跳转私聊/角色主页联动",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "BotMomentsViewModel -> characterFriendCirclePageUrl(story_id); char ban toast on frozen/banned bot"
+          },
+          {
+            "id": "MX-M07-11",
+            "name": "操作菜单与角色管理",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "get/updateFriendCircleCharacterSettings (3 switches) verified; standalone deletePost/reportPost RPC NOT present in 15 FriendCircle RPCs -> UNVERIFIED"
+          },
+          {
+            "id": "MX-M07-12",
+            "name": "加载失败与网络异常",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "MomentsEntranceViewModel$doClickEntrance$1$1 toast, BotMomentsViewModel xv5/n toast, null pagesUrl guard"
+          },
+          {
+            "id": "MX-M07-13",
+            "name": "角色解锁、有效期、冻结与猫粮续期（扩展态）",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "FriendCircleCharacterValidityInfo, Frozen (no day deduction), renewFriendCircleCharacters -> goodsId, CouponUseScene.AIFriendCircle"
+          }
+        ],
+        "error_branches": [
+          "FriendCirclePostLimitExceeded",
+          "FriendCirclePostBusyNoFreeInvite",
+          "FriendCirclePostReviewNotPass",
+          "parallel_moments_empty_content_error",
+          "parallel_moments_max_length_error",
+          "parallel_moments_comment_fail_toast",
+          "parallel_moments_char_ban_toast",
+          "parallel_moments_safetycheck_char_ban_toast",
+          "FriendCircleCharacterStatus.Frozen"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "MomentsEntranceViewModel.smali:L579-735",
+          "BotMomentsViewModel.smali:L699-770",
+          "MomentsGuideDialog.smali",
+          "FriendCircleConfig.smali",
+          "FriendCirclePages.smali",
+          "assets/parallel_lynx_config.json",
+          "StoryApiService (15 FriendCircle RPCs)",
+          "ErrorCode.smali"
+        ]
+      },
+      "xingye": {
+        "architecture_note": "Three distinct tracks MUST be separated: Track A 专属朋友圈 (exclusive_social_moment H5 offline bundle in APK — FULL [CODE] evidence), Track B 社区公开动态 (npc_post_* Native XML), Track C 时刻 (user_moment H5 + NativeMomentActivity).",
+        "entries": [
+          "Chat lab extension #5 (exclusive_social_moment, NEW badge)",
+          "Contact list header badge (SocialMomentBadgeLogic: none/dot/count_avatar)",
+          "Feed suggest card (/feed-suggest/social_moment)",
+          "NPC profile/square community posts (npc_post_*)",
+          "Chat lab #4 user_moment"
+        ],
+        "routes": [
+          "H5 /exclusive_social_moment/feed",
+          "H5 /exclusive_social_moment/subscribed_feed",
+          "H5 /exclusive_social_moment/detail?post_id=",
+          "H5 /exclusive_social_moment/publish",
+          "H5 /exclusive_social_moment/txworld-share-publish",
+          "H5 /social_moment/feed|detail",
+          "Native PostRouterImpl (/detail)",
+          "H5 /user_moment",
+          "Native NativeMomentActivity"
+        ],
+        "triggers": [
+          "Unlock posting rights (/weaver/api/v1/ugc/unlock_private_social_moment)",
+          "Invite NPC to post (/weaver/api/v1/ugc/trigger_private_social_moment)",
+          "Publish user post",
+          "Like/Comment/Reply with 10-diamond post quota"
+        ],
+        "states": [
+          {
+            "id": "XY-M07-01",
+            "name": "首次进入/入驻引导与发帖权益开通",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "Select chatted/created/linked NPC + unlock_private_social_moment (周卡/天数权益)"
+          },
+          {
+            "id": "XY-M07-02",
+            "name": "加载中/实时同步与新动态刷新条",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "正在加载中... / 有新动态，点击刷新 / 动态同步暂时中断"
+          },
+          {
+            "id": "XY-M07-03",
+            "name": "空列表（无动态/无互动/无可选智能体）",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "还没有新互动，去发一条朋友圈吧 / 这个NPC暂时没有可展示的朋友圈素材"
+          },
+          {
+            "id": "XY-M07-04",
+            "name": "角色发布动态（自动+主动邀请触发）",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "trigger_private_social_moment -> 正在准备一条新动态… -> 生成成功/失败重试/状态未确认"
+          },
+          {
+            "id": "XY-M07-05",
+            "name": "用户发布与查看动态",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "get_exclusive_social_moment_publish_config + publish_exclusive_social_moment + get_private/subscribed_social_moment_feed"
+          },
+          {
+            "id": "XY-M07-06",
+            "name": "用户点赞（动态/评论）",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "like_comment / unlike_comment + 点赞失败 toast"
+          },
+          {
+            "id": "XY-M07-07",
+            "name": "用户评论与楼中楼回复",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "load_comments/load_replies/publish_comment/publish_reply + 敏感词/原评论已删"
+          },
+          {
+            "id": "XY-M07-08",
+            "name": "角色回复评论（含10钻共享配额）",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "本帖剩余N次免费回复超出10钻/条 + 消息页赞/评/回 + 额度用尽/钻石不足/部分未回复"
+          },
+          {
+            "id": "XY-M07-09",
+            "name": "查看大图",
+            "exists": true,
+            "evidence_tier": "RESOURCE",
+            "note": "H5/Native image viewer"
+          },
+          {
+            "id": "XY-M07-10",
+            "name": "跳转私聊与分享到星野市",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "JSB jump ChatActivity + shortlink + /exclusive_social_moment/txworld-share-publish"
+          },
+          {
+            "id": "XY-M07-11",
+            "name": "操作菜单（删除动态/删除评论/举报）",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "delete_private_social_moment + delete_comment + /report"
+          },
+          {
+            "id": "XY-M07-12",
+            "name": "加载失败与已读同步异常",
+            "exists": true,
+            "evidence_tier": "CODE",
+            "note": "消息暂时没加载出来 / 已读状态未同步，刷新后重试"
+          }
+        ],
+        "error_branches": [
+          "动态同步暂时中断，稍后自动重试",
+          "这条动态生成失败，可从邀请发动态入口重试",
+          "暂时无法确认生成进度，可下拉刷新查看",
+          "本帖共享免费回复次数已用完且钻石不足",
+          "部分居民暂时未能回复",
+          "内容包含敏感信息，请修改后重试",
+          "点赞失败",
+          "短链生成失败",
+          "抱歉，删除失败",
+          "已读状态未同步，刷新后重试"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "SocialMomentBadgeLogic.java",
+          "xingye_h5_next/assets/index-BPTlUhHm.js",
+          "index-BD8IYk49.js",
+          "index-BDGtBQoB.js",
+          "index-Dl3OIsOu.js",
+          "index-DII4R2zt.js",
+          "index-DeJGeITu.js",
+          "index-DbkSiSrG.js",
+          "index-Dp4V0GQa.js",
+          "txWorldSharePublish-CZOujuq1.js"
+        ]
+      }
+    },
+    {
+      "module_id": "M08",
+      "name": "创作",
+      "maoxiang": {
+        "entries": [
+          "Create tab",
+          "Profile publish entry (no-works / with-works)",
+          "Draft box",
+          "Template square"
+        ],
+        "routes": [
+          "parallel://ugc_create_entry",
+          "parallel://ugc_main",
+          "parallel://creation_editor",
+          "parallel://auto_creator_url",
+          "parallel://ugc_creation_agent",
+          "parallel://ugc_story_config",
+          "parallel://ugc_import_role_list",
+          "parallel://ugc_role_preview",
+          "parallel://voice_edit",
+          "parallel://select_mixin_voice",
+          "parallel://ugc_music_selector"
+        ],
+        "triggers": [
+          "storyCreationCheck (limits & ban)",
+          "Manual/AI creation",
+          "Voice/BGM/Skin edit",
+          "Submit review"
+        ],
+        "states": [
+          "StoryStatus (22 states: Draft/OutlineGen/AIGen/Board/Packed/ToVerify/Passed/Released/Failed/Unqualified)",
+          "SkinStatus (12 states)",
+          "UgcVoiceStatus (6 states)",
+          "Storyboard stub (empty/generating/other)",
+          "AutoCreator (doing/done/loading)",
+          "UGCAgent dedicated chat"
+        ],
+        "error_branches": [
+          "StoryCreationCheckType (DraftNumLimit/ImageGenerateLimit/UserBanCreate)",
+          "BaseReviewResultCode (UnPass/SelfWatch/NotRecommend)",
+          "DraftDoubaoBotCantPublish",
+          "VideoUploadQualificationRequired",
+          "UgcVoiceMachineFail"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "UGCCreationActivity.smali",
+          "AutoCreatorActivity.smali",
+          "UGCAgentActivity.smali",
+          "StoryStatus.smali",
+          "SkinStatus.smali",
+          "StoryCreationCheckType.smali",
+          "VideoCreationFragment.smali"
+        ]
+      },
+      "xingye": {
+        "entries": [
+          "Bottom Create tab",
+          "Creator center",
+          "Draft box"
+        ],
+        "routes": [
+          "32 com.weaver.app.business.ugc Activities",
+          "RN ugc/MATERIALS",
+          "RN ugc/MATERIALS_UNEDITABLE",
+          "RN ugc/UG_GEN_VIDEO_PAGE",
+          "RN ugc/UG_VIDEO_PREVIEW_PAGE",
+          "RN ugc/UG_VIDEO_LIBRARY",
+          "RN ugc/DYNAMICBG_GEN_VIDEO_PAGE",
+          "RN ugc/VIDEO_CARD_GEN_VIDEO_PAGE",
+          "H5 /emoji/* (7)",
+          "H5 /npc_video_create"
+        ],
+        "triggers": [
+          "Create NPC/figure/voice/LoRA/video/moment",
+          "Mic permission for voice clone",
+          "Submit moderation"
+        ],
+        "states": [
+          "Creation center sheet",
+          "Figure config -> confirm (watermark/invalid/regen)",
+          "Voice recording consent/recording/LoRA training loading",
+          "Draft box with VIP limit note",
+          "RN video generation (EVideoStatus) decoupled from moderation (EUGVideoModerationStatus)",
+          "Materials editable vs read-only (module 1036)"
+        ],
+        "error_branches": [
+          "Auto-cutout failed",
+          "Portrait/cover upload failed",
+          "Video generation pass but moderation rejected",
+          "Voice consent not granted",
+          "Draft quota exceeded"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "ugc_creation_center_fragment_v2.xml",
+          "ugc_figure_confirm_fragment_v4.xml",
+          "ugc_recording_dialog_fragment.xml",
+          "ugc_lora_create_loading_fragment.xml",
+          "RouterUgcHandlerApp.java",
+          "02-xingye-ui-spec.md RN table"
+        ]
+      }
+    },
+    {
+      "module_id": "M09",
+      "name": "陪伴",
+      "maoxiang": {
+        "entries": [
+          "Character panel CompanionSpace/StoryHeart",
+          "Chat input VoiceCall/Cmd/Gift",
+          "In-app push incoming call banner"
+        ],
+        "routes": [
+          "CompanionSpaceEntryWidget (remote)",
+          "StoryHeartWidget (Ivy/Lynx)",
+          "PlayModeHistoryActivity (parallel://commerce/play_tool_history_page)",
+          "fragment_bot_real_time_call",
+          "innerpush_audio_call_view_in_app_push_layout",
+          "GiftPanelItemWidget (Ivy/Lynx)"
+        ],
+        "triggers": [
+          "ActiveMessageType (18 triggers)",
+          "ChatCmdPlayType (PeekTa/ExtraTheater)",
+          "AudioCallType (Normal/AudioPush)",
+          "Touch interaction (sendCompanionSpaceInteraction)"
+        ],
+        "states": [
+          "Incoming call banner (accept/reject)",
+          "Real-time call connecting/speaking/interrupt/loading/hangup",
+          "ChatCmdRecordStatus (WaitUserInput/GenDoing/GenDoingHide/Success/Failed/SecurityFail/Unqualified)",
+          "StoryHeart first-show/panel",
+          "Gift AVAILABLE/NOT_AVAILABLE/USING"
+        ],
+        "error_branches": [
+          "AudioCallStatus (DurationLimit/QuotaLimit/TimeLimit)",
+          "AudioQuotaLimit",
+          "GenericCallError",
+          "HeartVoiceSecurityFailed",
+          "TTSLimitReached/ASRLimitReached"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "CompanionSpaceEntryWidget.smali",
+          "StoryHeartWidget.smali",
+          "GiftPanelItemWidget.smali",
+          "ChatCmdPlayType.smali",
+          "ChatCmdRecordStatus.smali",
+          "AudioCallStatus.smali",
+          "ActiveMessageType.smali"
+        ]
+      },
+      "xingye": {
+        "entries": [
+          "Chat lab extensions (mobile/secrect_space/dress_up/handbook)",
+          "Chat voice call icon",
+          "FM radio entry"
+        ],
+        "routes": [
+          "Lab lab.xingyeai.com/npc_phone/detail",
+          "H5 /instruction (秘密空间)",
+          "H5 /dressup/outfit & /dressup/breakdown",
+          "Lab lab.xingyeai.com/handbook",
+          "VoicePhoneCallActivity",
+          "FMFeedActivity (/feed)",
+          "FMPlayerActivity (/playing)"
+        ],
+        "triggers": [
+          "Open chat lab item",
+          "Start voice call",
+          "Switch call to text input (T9:1822-1857)"
+        ],
+        "states": [
+          "Voice call pre-connect / main / mini-float / text-input toggle / accept-hangup loading",
+          "Secret space instructions",
+          "Dressup outfit & breakdown",
+          "NPC phone & handbook (entry CODE, remote body UNVERIFIED)",
+          "FM player"
+        ],
+        "error_branches": [
+          "Voice call mode restriction on text switch",
+          "Permission denied",
+          "Remote lab page load failure"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "VoicePhoneCallActivity.java:L1822-1857",
+          "product-config.json (chat_lab_extensions)",
+          "NpcFMAppSubRouter.java",
+          "NpcFMFeedRouter.java"
+        ]
+      }
+    },
+    {
+      "module_id": "M10",
+      "name": "社交",
+      "maoxiang": {
+        "entries": [
+          "Recent/Message tab",
+          "Profile follow/fans",
+          "Story comment section"
+        ],
+        "routes": [
+          "fragment_recent",
+          "fragment_recent_chat",
+          "parallel://recent_chat_list/inner_flow",
+          "parallel://interactive_msg"
+        ],
+        "triggers": [
+          "BadgeOverview (10 badge counters)",
+          "Post/pin/report comment",
+          "Block/unblock user"
+        ],
+        "states": [
+          "Recent list loading/empty/populated",
+          "Interactive message list (follower/comment/like/review/gen notice)",
+          "Comment open/closed",
+          "Blocked state"
+        ],
+        "error_branches": [
+          "BlockedOppositeUser",
+          "BlockedByOppositeUser",
+          "BlockCanNotBeRepliedComment",
+          "CanNotCommentForStoryIsDraft",
+          "CommentContentReviewUnPass",
+          "CommentIsDeleted"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "InteractiveMsgActivity.smali",
+          "BadgeOverview.smali",
+          "BlockUserLogicWidget.smali",
+          "StoryCommentStatus.smali"
+        ]
+      },
+      "xingye": {
+        "entries": [
+          "Message tab",
+          "Group chat entry",
+          "Notification bell"
+        ],
+        "routes": [
+          "ChatGroupActivity (/group)",
+          "ChatGroupDetailActivity",
+          "ChatGroupNpcListActivity",
+          "7 com.weaver.app.business.notice Activities",
+          "RN notice/TRADE_NOTICE",
+          "RN notice/SUBSCRIBE_NOTICE",
+          "H5 /social_link_submit"
+        ],
+        "triggers": [
+          "Open group chat",
+          "Open notice inbox by category"
+        ],
+        "states": [
+          "Group chat with dedicated bg (no single-chat alert)",
+          "Notice tabs (comment/follow/trade/subscribe)",
+          "RN subscribe notice dark theme (#1C1D20) status/error"
+        ],
+        "error_branches": [
+          "RN EResultStatus error/retry",
+          "Group member limit/removed"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "ChatGroupActivity.java",
+          "GroupChatAppSubRouterHandler.java",
+          "chat_group_page_v2.xml",
+          "NoticeAppSubRouterHandler.java"
+        ]
+      }
+    },
+    {
+      "module_id": "M11",
+      "name": "衍生内容",
+      "maoxiang": {
+        "entries": [
+          "Chat input extension panel (Novel/RadioPlay/DialogueSnapshot/LivePhoto)",
+          "Message selection share"
+        ],
+        "routes": [
+          "DialogueSnapshotPageWidget (Ivy/Lynx)",
+          "parallel://co_shoot_generate",
+          "parallel://ugc_dialog_choose",
+          "parallel://chat_perform/share",
+          "parallel://chat_perform/dialogue_video_sharing",
+          "parallel://chat_perform/opening_remark_video_sharing"
+        ],
+        "triggers": [
+          "Async planGenerate/queryPlan (planId)",
+          "Select dialogue rounds to export",
+          "Backtrack conflict check"
+        ],
+        "states": [
+          "NovelStatus & NovelChapterStatus",
+          "HandbookStatus & HandbookChapterStatus",
+          "RadioPlayShowStatus (CantShow/Locked/Loading/Finished/Conflict)",
+          "DialogueSnapshot floating multi-task card",
+          "Co-shoot photo select -> generate",
+          "Long image & dialogue video export"
+        ],
+        "error_branches": [
+          "Backtracked/ConflictDelete on chat backtrack",
+          "RadioPlayDubbingInvalidCode (Narration/User/Both)",
+          "NotAbleToGenerateNovel",
+          "ChatNovelDownGrade",
+          "VideoShareDialogueReviewNotPass",
+          "VideoShareRenderLimitReached",
+          "LivePhotoAudioExceed"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "DialogueSnapshotPageWidget.smali",
+          "CollaboratePhotoGenImgActivity.smali",
+          "DialogueVideoSharingActivity.smali",
+          "NovelChapterStatus.smali",
+          "HandbookChapterStatus.smali",
+          "RadioPlayShowStatus.smali"
+        ]
+      },
+      "xingye": {
+        "entries": [
+          "Chat multi-select export",
+          "Profile/goods/live entries"
+        ],
+        "routes": [
+          "ArticleRouterImpl",
+          "H5 /long_article/* (6)",
+          "H5 /goods/* (4)",
+          "H5 /departure_together",
+          "H5 /live/* (4)",
+          "H5 /livestudio/* (2)",
+          "H5 /share/* (11)"
+        ],
+        "triggers": [
+          "Select chat messages -> generate long article",
+          "Exchange physical notebook goods",
+          "Share chat/memory/video card"
+        ],
+        "states": [
+          "Long article generating/preview/publish/list/detail",
+          "Goods exchange list/detail",
+          "Live studio gen/moments",
+          "Share card templates"
+        ],
+        "error_branches": [
+          "Generation/review failure",
+          "Out of stock / exchange ineligible"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "ArticleRouterImpl.java",
+          "02-xingye-ui-spec.md H5 routes"
+        ]
+      }
+    },
+    {
+      "module_id": "M12",
+      "name": "商业化",
+      "maoxiang": {
+        "entries": [
+          "Profile VIP bar",
+          "Model/Chat/Moments/Derived paywalls",
+          "Reward video ad entry"
+        ],
+        "routes": [
+          "parallel://commerce/member_page",
+          "parallel://commerce/member_card_manager",
+          "parallel://coin_charge_dialog",
+          "parallel://charge_order_dialog",
+          "parallel://draw_reward_video"
+        ],
+        "triggers": [
+          "rightsQuotaCheck",
+          "VipStatus check",
+          "AdScene (18 scenes) reward completion"
+        ],
+        "states": [
+          "VipStatus (NotJoin/Pending/Activated/Expired)",
+          "Commodity picker + agreement + pay confirm anim",
+          "Subscription card manager",
+          "Coin Lynx panel",
+          "Reward video ad loading/playing/rewarded"
+        ],
+        "error_branches": [
+          "AdRewardDelay",
+          "AdRewardFailed",
+          "AdRewardFallbackReachLimit",
+          "AdTaskFinishLimit",
+          "Real payment/refund UNVERIFIED"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "MemberCenterActivity.smali",
+          "MemberLynxRouter.smali",
+          "CoinLynxPanelFragment.smali",
+          "DrawRewardVideoActivity.smali",
+          "VipStatus.smali",
+          "AdScene.smali"
+        ]
+      },
+      "xingye": {
+        "entries": [
+          "Profile VIP card",
+          "Paywalls (model/backtrack/moments/gacha)",
+          "Daily checkin entry"
+        ],
+        "routes": [
+          "8 com.weaver.app.business.vip Activities",
+          "vip_detail_fragment_v3",
+          "H5 /user/vip_benefit",
+          "H5 /daily-checkin*",
+          "H5 /voyage_pass/* (9)",
+          "H5 /magic/npc-send-images/purchase-confirm",
+          "WatchAdRouter",
+          "LevelAdRouter"
+        ],
+        "triggers": [
+          "Open VIP/Wallet",
+          "Daily checkin + double ad popup",
+          "Voyage pass author benefit config"
+        ],
+        "states": [
+          "VIP non-member vs member header (both initially gone)",
+          "Daily checkin skeleton/normal/disabled/video-progress/error/double-popup",
+          "Wallet & transaction record",
+          "Voyage pass creator management"
+        ],
+        "error_branches": [
+          "Product loading block",
+          "Insufficient diamonds",
+          "Ad incomplete no double reward",
+          "Real payment UNVERIFIED"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "vip_detail_fragment_v3.xml",
+          "MemberDetailAppSubRouter.java",
+          "WalletAppSubRouter.java",
+          "VoyageDetailRouter.java",
+          "02-xingye-ui-spec.md /daily-checkin"
+        ]
+      }
+    },
+    {
+      "module_id": "M13",
+      "name": "个人中心",
+      "maoxiang": {
+        "entries": [
+          "Bottom Me tab",
+          "Tap any creator avatar / swipe left"
+        ],
+        "routes": [
+          "parallel://profile/my",
+          "parallel://profile/other",
+          "parallel://profile/mydraft",
+          "parallel://edit",
+          "parallel://browse_history",
+          "parallel://setting",
+          "parallel://settings/account_manage",
+          "parallel://user/settings/creator"
+        ],
+        "triggers": [
+          "Switch self/guest profile",
+          "Edit nickname/username live validation",
+          "Collection edit",
+          "Account phone bind/change"
+        ],
+        "states": [
+          "My profile (no-works vs with-works CTA)",
+          "Other user profile",
+          "Draft box + migration notify",
+          "Edit profile (validating/available/error)",
+          "Collection edit",
+          "History list",
+          "Settings center/privacy/about/account/creator",
+          "TeenMode Enable/Disable/Enforced"
+        ],
+        "error_branches": [
+          "UserNameDuplicate",
+          "UserNameFormatError",
+          "UserNameNotPass",
+          "UserAvatarNotPass",
+          "UserInfoInReview",
+          "changeBindPhone errorCode"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "MyUserProfileActivity.smali",
+          "OtherUserProfileActivity.smali",
+          "EditProfileActivity.smali",
+          "CollectionEditActivity.smali",
+          "HistoryActivity.smali",
+          "SettingActivity.smali",
+          "AccountFragment.smali"
+        ]
+      },
+      "xingye": {
+        "entries": [
+          "Bottom Me tab",
+          "Tap any user avatar"
+        ],
+        "routes": [
+          "UserMyPersonalActivity",
+          "UserPersonalActivity",
+          "UserProfileModifyActivity",
+          "UserBlocklistActivity",
+          "SettingActivity",
+          "TeenagerOpenActivity",
+          "TeenagerCloseActivity",
+          "PersonaVerificationActivity",
+          "H5 /user/backpack",
+          "H5 /report",
+          "H5 /appeal",
+          "H5 /app/delete/new"
+        ],
+        "triggers": [
+          "Open profile/backpack/settings",
+          "Toggle teenager password",
+          "Submit report/appeal"
+        ],
+        "states": [
+          "Profile 6-layer background candidates + collapsible header",
+          "Backpack preview card + locked/unlocked items + empty/loading",
+          "Settings dynamic adapter (debug hidden)",
+          "Teenager password open/confirm/close/recover",
+          "Report & Appeal reason check + image evidence + submitting/success/fail"
+        ],
+        "error_branches": [
+          "Report/appeal submission error",
+          "Account deletion restrictions",
+          "Teenager password mismatch"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "user_profile_fragment.xml",
+          "SettingRouter.java",
+          "TeenClosureRouter.java",
+          "setting_teenager_open_password_fragment.xml",
+          "02-xingye-ui-spec.md /user/backpack & /report & /appeal"
+        ]
+      }
+    },
+    {
+      "module_id": "M14",
+      "name": "全局组件",
+      "maoxiang": {
+        "entries": [
+          "Global SmartRouter / GuideTrigger / In-app Push"
+        ],
+        "routes": [
+          "parallel://web (WebActivity)",
+          "parallel://update (MainlandUpdateDialogActivity)",
+          "parallel://transparent_activity",
+          "parallel://inner_flow_transfer",
+          "CatboxLiveContainerActivity",
+          "parallel://template_card_debug"
+        ],
+        "triggers": [
+          "Web/Lynx open",
+          "Guide queue scheduling (ChatCommonGuideTrigger)",
+          "App update check"
+        ],
+        "states": [
+          "WebView container",
+          "Update dialog",
+          "Transparent transfer",
+          "Guide queue active vs pending",
+          "In-app push banner"
+        ],
+        "error_branches": [
+          "Non-BaseActivity context guard",
+          "Empty URL guard",
+          "Web link risk (URLHasRisk)"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "WebActivity.smali",
+          "ChatCommonGuideTrigger.smali",
+          "InnerFlowTransferActivity.smali",
+          "CatboxLiveContainerActivity.smali"
+        ]
+      },
+      "xingye": {
+        "entries": [
+          "Global RouterTransferActivity / MegaReactActivity / WebActivity"
+        ],
+        "routes": [
+          "RouterTransferActivity (xingye://base/exit)",
+          "WebActivity (xingye://web?url=)",
+          "TencentVerifyActivity",
+          "MegaReactActivity",
+          "H5 /static/* (22)",
+          "H5 /theme/preview"
+        ],
+        "triggers": [
+          "Deep link transfer",
+          "RN bundle launch",
+          "Captcha risk challenge"
+        ],
+        "states": [
+          "RN host container",
+          "WebView container",
+          "Captcha modal",
+          "Static policy pages"
+        ],
+        "error_branches": [
+          "Captcha failed/cancelled",
+          "Invalid route fallback"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "RouterTransferActivity.java",
+          "MegaReactActivity.java",
+          "WebActivity.java",
+          "TencentVerifyActivity.java"
+        ]
+      }
+    },
+    {
+      "module_id": "M15",
+      "name": "独有功能",
+      "maoxiang": {
+        "entries": [
+          "Draft box migration",
+          "ChatPerform feed/share",
+          "RadioPlay panel",
+          "Drama tab/feed"
+        ],
+        "routes": [
+          "retryDoubaoMigration",
+          "parallel://perform/chat",
+          "RadioPlayPanelItemWidget",
+          "parallel://drama/single_page",
+          "parallel://drama/inner_flow"
+        ],
+        "triggers": [
+          "Doubao bot import",
+          "Takeover roleplay on shared dialogue plot",
+          "Generate radio drama with dual dubbing",
+          "Interactive drama branch/vote"
+        ],
+        "states": [
+          "Doubao migrated draft (publish-locked)",
+          "DialoguePlot playback -> Takeover new playId",
+          "RadioPlay chapter/dubbing validation",
+          "Interactive drama episodes + branch + vote relay"
+        ],
+        "error_branches": [
+          "DraftDoubaoBotCantPublish",
+          "RadioPlayDubbingInvalidCode",
+          "InteractiveDramaBranchOffline",
+          "VoteSlotsFull"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "PerformChatActivity.smali",
+          "DramaActivity.smali",
+          "RadioPlayPanelItemWidget.smali",
+          "StoryApiService$retryDoubaoMigration"
+        ]
+      },
+      "xingye": {
+        "entries": [
+          "Star card gacha/market",
+          "TxWorld city & resident group",
+          "Xclaw agent space",
+          "Parallel chat slots"
+        ],
+        "routes": [
+          "13 com.weaver.app.business.card Activities + MarketRouterImpl + H5 /extract_card",
+          "TxWorldGroupChatActivity + TxWorldResidentDetailActivity + H5 /txworld/*",
+          "H5 /claw* (9) + /tx-agent/* (15)",
+          "ChatSlotListActivity + ChatSlotDetailActivity"
+        ],
+        "triggers": [
+          "Card draw/flip/trade/apply-to-chat",
+          "Enter TxWorld group chat & realtime moments",
+          "Create/configure Xclaw heartbeat & proactive msg",
+          "Create/apply parallel chat slot"
+        ],
+        "states": [
+          "Card open skip/static/anim/flip/result (store.open.chat.b:445-471)",
+          "Card detail 3-variant action bars",
+          "TxWorld resident group chat + realtime moments",
+          "Xclaw create/loading/guide/heartbeat/proactive-msg/hybrid-memory",
+          "Parallel slots list/create/detail"
+        ],
+        "error_branches": [
+          "Card draw/trade failure",
+          "Xclaw online availability UNVERIFIED for all accounts",
+          "Slot load/version mismatch"
+        ],
+        "evidence_tier": "CODE",
+        "code_refs": [
+          "CardDetailActivity.java",
+          "card_open_fragment.xml",
+          "TxWorldGroupChatActivity.java",
+          "TxWorldRouter.java",
+          "useTxWorldMomentsRealtime-D4Ze-yoH.js",
+          "ChatSlotListActivity.java"
+        ]
+      }
+    }
+  ]
+}

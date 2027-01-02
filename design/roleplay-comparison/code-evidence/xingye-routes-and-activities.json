@@ -1,0 +1,3482 @@
+{
+  "app": "星野 (Xingye)",
+  "package": "com.xingye.app",
+  "version": "2.65.213",
+  "summary": {
+    "first_party_activities": 168,
+    "app_sub_routers": 62,
+    "rn_bundles": 6,
+    "rn_screens_unique": 18,
+    "h5_routes": 208,
+    "chat_lab_extensions": 7,
+    "jadx_reported_errors": 594
+  },
+  "chat_lab_extensions": [
+    {
+      "beta_string": "",
+      "event_type_name": "mobile",
+      "id": 1,
+      "image_name": "chat_npc_phone",
+      "image_url": "https://filecdn-other.xingyeai.com/xingye_operation/image/715666509_1768465328558_chaticon3x.png",
+      "name": "TA 的手机",
+      "url": "https://lab.xingyeai.com/npc_phone/detail?transparent=true"
+    },
+    {
+      "beta_string": "",
+      "event_type_name": "secrect_space",
+      "id": 2,
+      "image_name": "chat_secret",
+      "image_url": "https://filecdn-other.xingyeai.com/xingye_operation/image/1903543033_1771384119981_secret_space.png",
+      "name": "秘密空间",
+      "url": "https://m.xingyeai.com/instruction?transparent=true"
+    },
+    {
+      "beta_string": "",
+      "event_type_name": "dress_up",
+      "id": 3,
+      "image_url": "https://filecdn-other.xingyeai.com/xingye_operation/image/930199481_1774438517074_dress.png",
+      "name": "穿搭",
+      "url": "https://m.xingyeai.com/dressup/outfit?transparent=true&source=chat"
+    },
+    {
+      "id": 4,
+      "image_url": "https://filecdn-other.xingyeai.com/xingye_operation/image/1119915646_1773402176433_svgviewer-png-output2.png",
+      "name": "时刻",
+      "url": "https://m.xingyeai.com/user_moment?transparent=true"
+    },
+    {
+      "event_type_name": "exclusive_social_moment",
+      "id": 5,
+      "image_url": "https://filecdn-other.xingyeai.com/xingye_operation/image/857351250_1774438517072_pyq.png",
+      "name": "朋友圈",
+      "unread_biz": "social_moment",
+      "upgrade_badge": "NEW",
+      "upgrade_badge_version": 7,
+      "url": "https://m.xingyeai.com/exclusive_social_moment/feed?transparent=true"
+    },
+    {
+      "id": 8,
+      "image_name": "handbook",
+      "image_url": "https://filecdn-other.xingyeai.com/xingye_operation/image/600391623_1779960337939_icon_64x64.png",
+      "name": "星光手账",
+      "url": "https://lab.xingyeai.com/handbook?transparent=true"
+    },
+    {
+      "id": 9,
+      "image_name": "ai_novel",
+      "image_url": "https://filecdn-other.xingyeai.com/xingye_operation/image/211169145_1780053017657_.png",
+      "name": "亿梦异闻",
+      "url": "https://lab.xingyeai.com/weaver/novel/v1/mobile.html?transparent=true"
+    }
+  ],
+  "chat_function_order": [
+    "reset",
+    "1",
+    "mobile",
+    "2",
+    "secrect_space",
+    "5",
+    "exclusive_social_moment",
+    "3",
+    "10",
+    "dress_up",
+    "4",
+    "7",
+    "8",
+    "9",
+    "call",
+    "pic",
+    "chat_slots",
+    "share",
+    "report"
+  ],
+  "rn_bundles": [
+    {
+      "id": "1162404",
+      "bundle_name": "rn_main_xingye_android_v2",
+      "app_id": 600,
+      "bundle_version": 83,
+      "bundle_md5": "657721694013ab6d2d211a538fc9ac89",
+      "bundle_url": "https://filecdn-other.xingyeai.com/xingye-rn/rn_android_1727270529335.zip",
+      "deprecated": false,
+      "created_at": "1727270534928",
+      "updated_at": "1727270534928",
+      "min_client_version_code": "0",
+      "device_platform": ""
+    },
+    {
+      "id": "1173112",
+      "bundle_name": "rn_main_xingye_android_ugc",
+      "app_id": 600,
+      "bundle_version": 110,
+      "bundle_md5": "a6c3ab7def569843c4dd5cd4bbd74dcf",
+      "bundle_url": "https://filecdn-other.xingyeai.com/xingye-rn/rn_android_1782301353717.zip",
+      "deprecated": false,
+      "created_at": "1782301485994",
+      "updated_at": "1782301485994",
+      "min_client_version_code": "2520000",
+      "device_platform": ""
+    },
+    {
+      "id": "1171655",
+      "bundle_name": "rn_main_xingye_android_notice",
+      "app_id": 600,
+      "bundle_version": 32,
+      "bundle_md5": "bdeb265297e8f5c0c1a65dea39b568f3",
+      "bundle_url": "https://filecdn-other.xingyeai.com/xingye-rn/rn_android_1779246153979.zip",
+      "deprecated": false,
+      "created_at": "1779246453617",
+      "updated_at": "1779246453617",
+      "min_client_version_code": "2520000",
+      "device_platform": ""
+    },
+    {
+      "id": "1171676",
+      "bundle_name": "rn_main_xingye_android_feed",
+      "app_id": 600,
+      "bundle_version": 8,
+      "bundle_md5": "03e79b93e91d25b1b8d11e0ab33eee4c",
+      "bundle_url": "https://filecdn-other.xingyeai.com/xingye-rn/rn_android_1779246141697.zip",
+      "deprecated": false,
+      "created_at": "1779246482626",
+      "updated_at": "1779246482626",
+      "min_client_version_code": "2520000",
+      "device_platform": ""
+    },
+    {
+      "id": "1174359",
+      "bundle_name": "rn_main_xingye_android_explore",
+      "app_id": 600,
+      "bundle_version": 65,
+      "bundle_md5": "c8d08a29253ff61a94e7db0893f0e510",
+      "bundle_url": "https://filecdn-other.xingyeai.com/xingye-rn/rn_android_1785922539568.zip",
+      "deprecated": false,
+      "created_at": "1785922637903",
+      "updated_at": "1789983383751",
+      "min_client_version_code": "2540000",
+      "device_platform": ""
+    },
+    {
+      "id": "1176898",
+      "bundle_name": "xingye_h5_next",
+      "app_id": 600,
+      "bundle_version": 786,
+      "bundle_md5": "7e54bedba15d35c2de14c935d13877a1",
+      "bundle_url": "https://filecdn-other.xingyeai.com/xingye-h5-next/xingye_h5_next_1797224336965.zip",
+      "deprecated": false,
+      "created_at": "1797241185294",
+      "updated_at": "1797241185294",
+      "min_client_version_code": "0",
+      "device_platform": ""
+    }
+  ],
+  "rn_screens": [
+    {
+      "screen": "explore/EXPLORE_MAIN",
+      "modules": "[562, 779]",
+      "signals": "见子模块"
+    },
+    {
+      "screen": "feed/INTERESTS",
+      "modules": "[562, 779]",
+      "signals": "selected、showToast、showsVerticalScrollIndicator、showsHorizontalScrollIndicator"
+    },
+    {
+      "screen": "feed/HOT_RANK",
+      "modules": "[562, 787]",
+      "signals": "statusbar_height"
+    },
+    {
+      "screen": "notice/TRADE_NOTICE",
+      "modules": "[562, 579]",
+      "signals": "EResultStatus、showsVerticalScrollIndicator、status"
+    },
+    {
+      "screen": "notice/SUBSCRIBE_NOTICE",
+      "modules": "[562, 744]",
+      "signals": "Error、error、showToast、status_msg、status、EResultStatus"
+    },
+    {
+      "screen": "ugc/PROGRESS_EDITOR",
+      "modules": "[562, 1194]",
+      "signals": "showToast、status、status_msg、fail、status_message、error、challenge_setting_status、statusbar_height、setLoading"
+    },
+    {
+      "screen": "ugc/MATERIALS",
+      "modules": "[562, 1036]",
+      "signals": "UgcPageStatusContext、visible、status、EResultStatus、ugc_create_center_draft_box_empty、error_here、isSelected、selected、setSelected"
+    },
+    {
+      "screen": "ugc/MATERIALS_UNEDITABLE",
+      "modules": "[562, 1036]",
+      "signals": "UgcPageStatusContext、visible、status、EResultStatus、ugc_create_center_draft_box_empty、error_here、isSelected、selected、setSelected"
+    },
+    {
+      "screen": "ugc/PREVIEW_IMAGE_PAGE",
+      "modules": "[562, 1191]",
+      "signals": "loading、success、error、imageLoading、loadingText、UgcPageStatusContext、visible、subscribe_status、statusbar_height"
+    },
+    {
+      "screen": "ugc/UG_VIDEO_PROMPT_PAGE",
+      "modules": "[562, 1212]",
+      "signals": "selectedText、selected、error、status_code、status_msg、showToast、ugc_upload_image_failed、fail、statusbar_height"
+    },
+    {
+      "screen": "ugc/UG_VIDEO_LIBRARY",
+      "modules": "[562, 1218]",
+      "signals": "statusWrapper、statusText、status_code、status_msg、showToast、fail、generation_status、status、EVideoStatus"
+    },
+    {
+      "screen": "ugc/UG_GEN_VIDEO_PAGE",
+      "modules": "[562, 1223]",
+      "signals": "generation_status、status、EVideoStatus、moderation_status、EUGVideoModerationStatus、status_code、showToast、status_message、fail"
+    },
+    {
+      "screen": "ugc/UG_VIDEO_PREVIEW_PAGE",
+      "modules": "[562, 1232]",
+      "signals": "generation_status、status、EVideoStatus、moderation_status、EUGVideoModerationStatus、showToast、ai_video_h5_success_toast、ai_video_h5_fail_toast、status_message"
+    },
+    {
+      "screen": "ugc/MOMENT_GEN_VIDEO_PAGE",
+      "modules": "[562, 1199]",
+      "signals": "errorContainer、status_code、showToast、status_msg、status、Error、moderation_status、VisibleNone、error_here"
+    },
+    {
+      "screen": "ugc/DYNAMICBG_GEN_VIDEO_PAGE",
+      "modules": "[562, 1233]",
+      "signals": "generateFailTitle、npc_dynamic_creat_8_failed、generateFailSubTitle、npc_dynamic_creat_8_failed_1、reviewFailTitle、reviewFailSubTitle、npc_dynamic_creat_16_failed、emptyTip"
+    },
+    {
+      "screen": "ugc/VIDEO_CARD_GEN_VIDEO_PAGE",
+      "modules": "[562, 796]",
+      "signals": "generateFailTitle、generateFailSubTitle、npc_gacha_create_4_failed_2、reviewFailTitle、reviewFailSubTitle、emptyTip、status_code、status_msg、status"
+    },
+    {
+      "screen": "ugc/DYNAMICBG_VIDEO_DETAIL_PAGE",
+      "modules": "[562, 1234]",
+      "signals": "generateFailTitle、npc_dynamic_creat_8_failed、generateFailSubTitle、npc_dynamic_creat_8_failed_1、emptyTip"
+    },
+    {
+      "screen": "ugc/VIDEO_CARD_ATTACHMENT_GEN_VIDEO_PAGE",
+      "modules": "[562, 834]",
+      "signals": "generateFailTitle、generateFailSubTitle、npc_gacha_create_4_failed_2、reviewFailTitle、reviewFailSubTitle、emptyTip、status_code、status_msg"
+    }
+  ],
+  "h5_routes": [
+    {
+      "route": "/appeal",
+      "chunk": "index-CUP7OXvg.js",
+      "signals": "get_appeal_status、_checked_xa2bb_47、checked、frontend_appeal_page_submitted_successfully、status_msg、showProcess"
+    },
+    {
+      "route": "/ban_appeal",
+      "chunk": "index-DdvauLNv.js",
+      "signals": "_checked_rzmia_74、checked、frontend_banappeal_page_submitted_successfully、status_msg、showProcess、success_btn、success_toast"
+    },
+    {
+      "route": "/report",
+      "chunk": "index-CWJflxNN.js",
+      "signals": "_status_1plqu_11、_checked_1plqu_62、status、checked、_checked_46hft_36、success、Error"
+    },
+    {
+      "route": "/safe_rewriter",
+      "chunk": "index-DPTMsxud.js",
+      "signals": "visible、_statusWrapper_9y5o3_99、_emptyIcon_9y5o3_106、_statusText1_9y5o3_114、_statusText2_9y5o3_119、statusWrapper、emptyIcon"
+    },
+    {
+      "route": "/identity_verify",
+      "chunk": "index-RIAx0lBV.js",
+      "signals": "disabled、_disabled_1mvsu_77、status、real_name_auth_status、status_msg、loading"
+    },
+    {
+      "route": "/guardian_verify",
+      "chunk": "index-epkyjFEW.js",
+      "signals": "SmsCodeLocked、_disabled_1ui50_245、disabled、status_msg、fail_reason、checked、onLoginFail"
+    },
+    {
+      "route": "/login_verify_code",
+      "chunk": "index-6D9ptGzR.js",
+      "signals": "_npcCardSelected_etqia_142、_successBlock_etqia_194、_errorBlock_etqia_224、_errorIcon_etqia_237、_errorText_etqia_250、npcCardSelected、successBlock"
+    },
+    {
+      "route": "/bind_card",
+      "chunk": "index-DwQONpzC.js",
+      "signals": "_disabled_xt0w6_26、disabled、status、status_msg、Error、checked"
+    },
+    {
+      "route": "/app/delete",
+      "chunk": "index-CFmJBEtv.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/app/delete/new",
+      "chunk": "index-mrwiy_UI.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/risk_control",
+      "chunk": "index-FsQ1M6OS.js",
+      "signals": "_loadingIcon_9k213_31、_disabled_9k213_87、loadingIcon、disabled、statusbar_height、status_msg、status_code"
+    },
+    {
+      "route": "/activity/select-npc-entrance",
+      "chunk": "index-DYkj4NGX.js",
+      "signals": "Error、success、failed、error_code、h5_entrance_retry_click、loading、retry"
+    },
+    {
+      "route": "/activity/dimensional_weave",
+      "chunk": "index-unY9jXwA.js",
+      "signals": "empty_error、useStatusBarHeight、actionBlocked、dimensional_weave_action_blocked、mediaError、dimensional_weave_media_error、Error"
+    },
+    {
+      "route": "/video_gacha_campaign",
+      "chunk": "index-BdLj6PZU.js",
+      "signals": "loading、showcase、Error、LotteryError、status_code、status_msg、pageshow"
+    },
+    {
+      "route": "/xingye-h5-next/video_gacha_campaign",
+      "chunk": "index-BdLj6PZU.js",
+      "signals": "loading、showcase、Error、LotteryError、status_code、status_msg、pageshow"
+    },
+    {
+      "route": "/departure_together",
+      "chunk": "RouteEntry-BhtSX7a4.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/claim_prize",
+      "chunk": "index-CTPA1x8d.js",
+      "signals": "empty_error、NetworkError、network_error、_empty_nx55t_1、empty、loading、error"
+    },
+    {
+      "route": "/new-user-gift-pack",
+      "chunk": "index-BVV3oiav.js",
+      "signals": "promotion_popup_pay_success、promotion_popup_pay_fail、Error、error_message、native_error、error_、loading"
+    },
+    {
+      "route": "/anniv3",
+      "chunk": "index-Cn7odEpG.js",
+      "signals": "usePageVisible、usePurchaseBlocked、_lowerContentNativeEmpty_1vope_214、_lowerLoading_1vope_230、_taskItemLocked_1vope_596、_clueCodeLocked_1vope_862、_loadingDot_1vope_1081"
+    },
+    {
+      "route": "/anniv3/instructions",
+      "chunk": "index-Btl3EqbH.js",
+      "signals": "visible"
+    },
+    {
+      "route": "/anniv3/report",
+      "chunk": "index-DI56kVkg.js",
+      "signals": "_loadingStar_fcbqj_1190、loadingStar、loading、onError、showLabels、savePending、disabled"
+    },
+    {
+      "route": "/invite",
+      "chunk": "index-6ak85d2o.js",
+      "signals": "visible、Error、error、failed、loading、showCelebration、showFloat"
+    },
+    {
+      "route": "/xclaw-invite",
+      "chunk": "index-Zc6xJQE5.js",
+      "signals": "Success、SystemError、_fillCodeBtnDisabled_1kf8h_245、fillCodeBtnDisabled、disabled、_inputDisabled_10nlm_74、_confirmBtnDisabled_10nlm_96"
+    },
+    {
+      "route": "/back_gift",
+      "chunk": "index-D9Bjjf4O.js",
+      "signals": "empty、_empty_13374_76、status_msg、onLoginSuccess、onLoginFail、showRight"
+    },
+    {
+      "route": "/back_gift_v2",
+      "chunk": "index-C30jHX0G.js",
+      "signals": "locked、empty、_empty_n572v_82、status_msg、onLoginSuccess、onLoginFail、error"
+    },
+    {
+      "route": "/welcome_back_letter",
+      "chunk": "index-DBQ8PmuE.js",
+      "signals": "error、showRight"
+    },
+    {
+      "route": "/ny_letter",
+      "chunk": "index-CoIFYh63.js",
+      "signals": "statusbar_height、error、showLeft、showMusic、showShare、visible、keyboardVisible"
+    },
+    {
+      "route": "/creator_season",
+      "chunk": "index-DLLZcMKN.js",
+      "signals": "empty、_empty_1mghw_38、status_msg、success、Error、btn_status、showRight"
+    },
+    {
+      "route": "/dragon_boat_festival",
+      "chunk": "index-Dm5-ygy9.js",
+      "signals": "Error、success、_zongziCardSelected_mv5tl_275、_zongziCardLocked_mv5tl_282、_actionPending_mv5tl_539、zongziCardSelected、zongziCardLocked"
+    },
+    {
+      "route": "/activity/national_day_festival",
+      "chunk": "index-3-IHHm5d.js",
+      "signals": "_diamondChipEmpty_j5p9a_83、_actionPending_j5p9a_177、diamondChipEmpty、actionPending、pendingAction、disabled、loading"
+    },
+    {
+      "route": "/activity/double11_new_user_commercialization",
+      "chunk": "index-BDqFL8e-.js",
+      "signals": "statusbar_height、showRuleEntry、loading、_grantStatus_1m07c_222、grantStatus、grant_status、disabled"
+    },
+    {
+      "route": "/qixi_topup",
+      "chunk": "index-CDSWFq74.js",
+      "signals": "usePurchaseBlocked、visible、Error、success、failed、empty、fail"
+    },
+    {
+      "route": "/qixi_2026",
+      "chunk": "index-BkVgumkD.js",
+      "signals": "_errorPage_1b6h3_1、errorPage、errorText"
+    },
+    {
+      "route": "/meow_summer_event",
+      "chunk": "index-DeJGeITu.js",
+      "signals": "empty、empty_ndg2e_1060、status_msg、call_native_fail_error、loading、selected_zongzi_id、selected_card_id"
+    },
+    {
+      "route": "/daily-checkin",
+      "chunk": "index-Cq9lTLGT.js",
+      "signals": "_loadingSheet_k4454_31、_loadingSlots_k4454_82、_errorContent_k4454_236、_errorIcon_k4454_247、_errorMsg_k4454_251、loadingSheet、loadingSlots"
+    },
+    {
+      "route": "/daily-checkin/full",
+      "chunk": "index-xo5Af77T.js",
+      "signals": "videoDisabled、disabled、visible、success、error、failed、showDoublePopup"
+    },
+    {
+      "route": "/daily-checkin/double-popup",
+      "chunk": "index-DEqsJ_XT.js",
+      "signals": "show、h5_daily_checkin_watch_video_fail、visible"
+    },
+    {
+      "route": "/interactive_video",
+      "chunk": "index-CnToUTty.js",
+      "signals": "useStatusBarHeight、Error、loading、error、retry、_loading_34ij0_119、_errorPanel_34ij0_193"
+    },
+    {
+      "route": "/interactive_video/detail",
+      "chunk": "index-CqNalzLi.js",
+      "signals": "statusbar_height、error、showLeft、showMusic、showShare、visible、successShotId"
+    },
+    {
+      "route": "/social_link_submit",
+      "chunk": "index-DfLRUDnw.js",
+      "signals": "disabled、_error_mpq5j_31、error、url_empty、Error、social_link_submit_target_resolve_error、npcStatus"
+    },
+    {
+      "route": "/social_link_submit/my",
+      "chunk": "index-A7gmF3af.js",
+      "signals": "pending、social_link_submit_empty_pending、social_link_submit_empty_approved、social_link_submit_empty_rejected、status、social_link_submit_tab_pending、selected"
+    },
+    {
+      "route": "/",
+      "chunk": "index-DmFJ7SXf.js",
+      "signals": "_selectedCard_nya8d_130、selectedCard、loading"
+    },
+    {
+      "route": "/download",
+      "chunk": "index-CeJLwwo_.js",
+      "signals": "visible"
+    },
+    {
+      "route": "/apk",
+      "chunk": "index-Bz0e9Rd_.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/apk/introduction",
+      "chunk": "Introduction-ujbfhmf_.js",
+      "signals": "loading"
+    },
+    {
+      "route": "/apk/permission",
+      "chunk": "Permission-C4bON6Fr.js",
+      "signals": "loading"
+    },
+    {
+      "route": "/about_stories",
+      "chunk": "index-DQuvlGVc.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/creator_guide",
+      "chunk": "index-C3ZDU7jV.js",
+      "signals": "selected、checked、uploading、_h5StatusBar_55e4j_14、h5StatusBar"
+    },
+    {
+      "route": "/claw/:nameAndNpcId",
+      "chunk": "index-CyvD7OIM.js",
+      "signals": "_pending_1h99e_168、_error_1h99e_172、_pendingDot_1h99e_208、_retryBtn_1h99e_227、pending、error、pendingDot"
+    },
+    {
+      "route": "/claw-guide",
+      "chunk": "index-F6HTJKsT.js",
+      "signals": "_statusIcon_vgpnx_86、statusIcon、error、failed、_modalMaskVisible_egb9z_28、_modalSheetVisible_egb9z_46、_modalRadioSelected_egb9z_227"
+    },
+    {
+      "route": "/claw-usage-guide",
+      "chunk": "index-CQQ3HdSV.js",
+      "signals": "loading"
+    },
+    {
+      "route": "/claw-settings/heartbeat",
+      "chunk": "index-CsCcJ-O1.js",
+      "signals": "loading、status_msg、claw_settings_load_failed、claw_settings_save_success、claw_settings_save_failed、visibleHeight、claw_heartbeat_loading"
+    },
+    {
+      "route": "/claw-settings/profile",
+      "chunk": "index-DzEkT5sQ.js",
+      "signals": "_loading_1wkeq_57、loading、visibleHeight、claw_settings_save_success、status_msg、claw_settings_save_failed、claw_heartbeat_loading"
+    },
+    {
+      "route": "/claw-settings/proactive-msg",
+      "chunk": "index-CL465Mvm.js",
+      "signals": "Error、empty、throwExceptionOnParseError、anErrorOccuredWhenGeneratingTheExpressionD、error、errore、_loadingText_1076d_20"
+    },
+    {
+      "route": "/claw-create",
+      "chunk": "index-B_UvThV4.js",
+      "signals": "openclaw_pending、loading、disabled"
+    },
+    {
+      "route": "/claw-create-loading",
+      "chunk": "index-BeF-AY9J.js",
+      "signals": "_pending_3w9n3_126、_pendingDot_3w9n3_158、pending、pendingDot、openclaw_pending、Error、claw_create_submit_error"
+    },
+    {
+      "route": "/claw-online-season",
+      "chunk": "index-CneqDdCY.js",
+      "signals": "_myStatusMeta_8ab4t_672、myStatusMeta、status、failed、onLoginSuccess、onLoginFail、status_msg"
+    },
+    {
+      "route": "/playlet-studio/:playletId?",
+      "chunk": "index-Djn-7USP.js",
+      "signals": "_useButtonSelected_1dgr0_273、useButtonSelected、selectedUrls、onerror、selected、disabled、Error"
+    },
+    {
+      "route": "/long_article",
+      "chunk": "index-Bz0e9Rd_.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/long_article/generate",
+      "chunk": "index-B3zYu6-K.js",
+      "signals": "generate_novel_fail_toast_view、_emptyText_1ehkq_16、_emptyBtn_1ehkq_24、_status_1ehkq_82、emptyText、emptyBtn、status"
+    },
+    {
+      "route": "/long_article/publish/:longArticleId",
+      "chunk": "index-BW2Ze6IP.js",
+      "signals": "long_article_show_tips_user、statusbar_height、publish_status、success、chat_content_detail_botton_post_success、fail、status_msg"
+    },
+    {
+      "route": "/long_article/list",
+      "chunk": "index-Ds-ssYQy.js",
+      "signals": "_emptyContainer_p0xwj_161、_emptyText_p0xwj_178、_emptyBtn_p0xwj_187、_loading_p0xwj_290、emptyContainer、emptyText、emptyBtn"
+    },
+    {
+      "route": "/long_article/detail/:detailId",
+      "chunk": "index-Cd2m6dZE.js",
+      "signals": "usePageVisible、onLoginSuccess、status_msg、visible、onOpenAppFail、pageVisible、moderation_status"
+    },
+    {
+      "route": "/long_article/list_all",
+      "chunk": "index-Ds-ssYQy.js",
+      "signals": "_emptyContainer_p0xwj_161、_emptyText_p0xwj_178、_emptyBtn_p0xwj_187、_loading_p0xwj_290、emptyContainer、emptyText、emptyBtn"
+    },
+    {
+      "route": "/playlet_space",
+      "chunk": "index-Cb14n5H6.js",
+      "signals": "loading、onError、list_unlocked、Error、Unlocked、unlocked、status_code"
+    },
+    {
+      "route": "/npc_video/feed_back_modal",
+      "chunk": "index-X9vfADZi.js",
+      "signals": "uniShowToast、_selected_gxxdx_47、selected、selectedReasons、disabled、loading、show_feedback_prompt"
+    },
+    {
+      "route": "/npc_video/same_create_modal",
+      "chunk": "index-CiLqTLtS.js",
+      "signals": "useStatusBarHeight、useUserAppearanceStatus、errorMessage、failure_reason、failed、error_message、Error"
+    },
+    {
+      "route": "/npc_video/same_create_modal/instruction",
+      "chunk": "index-Bz0e9Rd_.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/npc_video/same_create_modal/user_instruction",
+      "chunk": "index-Bz0e9Rd_.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/npc_video/same_create_modal/user_instruction/detail",
+      "chunk": "index-DBBSr5L1.js",
+      "signals": "loading、onError、_error_8hf2a_13、_retryBtn_8hf2a_22、error、retryBtn、historyLoading"
+    },
+    {
+      "route": "/npc_video/same_create_modal/instruction/history",
+      "chunk": "index-CNgut7mp.js",
+      "signals": "loading、loadingMore、success_counts、error、h5_instruction_message_fetch_history_failed、instruction_history_empty_view、status"
+    },
+    {
+      "route": "/npc_video/same_create_modal/user_instruction/history",
+      "chunk": "index-BcIbr2I3.js",
+      "signals": "_empty_wmbyf_16、empty、loading、loadingMore、success_counts、h5_instruction_user_instruction_history_loading、status"
+    },
+    {
+      "route": "/user_moment",
+      "chunk": "index-Do3yNZgZ.js",
+      "signals": "useStatusBarHeight、useUserAppearanceStatus、loading、_loading_d5f07_47、statusBarHeight、status、showError"
+    },
+    {
+      "route": "/chat-memory-generate",
+      "chunk": "index-ZJINIxQS.js",
+      "signals": "loading、onError、_optionCardDisabled_1fwk3_20、optionCardDisabled、Error、chat_memory_success_、chat_memory_fail_"
+    },
+    {
+      "route": "/npc_video_gallery",
+      "chunk": "index-BB7FDCvn.js",
+      "signals": "useStatusBarHeight、loading、_loading_n2j67_220、statusBarHeight、errorMessage、h5_npc_video_error_network、error"
+    },
+    {
+      "route": "/npc_video_create",
+      "chunk": "index-C43I1-MZ.js",
+      "signals": "useStatusBarHeight、useUserAppearanceStatus、selectedTemplate、selectedNpc、selectedTemplateId、loading、disabled"
+    },
+    {
+      "route": "/npc_video",
+      "chunk": "index-BXqP9XX6.js",
+      "signals": "empty_error、useStatusBarHeight、_creatorSafeBottomLocked_u3wh6_24、_creatorTopOverlayPending_u3wh6_142、creatorSafeBottomLocked、creatorTopOverlayPending、creatorMoreVisible"
+    },
+    {
+      "route": "/npc_video_feed",
+      "chunk": "index-BXqP9XX6.js",
+      "signals": "empty_error、useStatusBarHeight、_creatorSafeBottomLocked_u3wh6_24、_creatorTopOverlayPending_u3wh6_142、creatorSafeBottomLocked、creatorTopOverlayPending、creatorMoreVisible"
+    },
+    {
+      "route": "/livestudio/gen",
+      "chunk": "index-Fv5sNCVi.js",
+      "signals": "status、image__error、failed、loading、onError、disabled、pending"
+    },
+    {
+      "route": "/livestudio/moments",
+      "chunk": "index-fCRdMHyA.js",
+      "signals": "visible、disabled、onVisibleChanged、showSwitch、showProgress、onerror、loading"
+    },
+    {
+      "route": "/rank",
+      "chunk": "index-ti3KVTea.js",
+      "signals": "_visible_k4w8l_21、visible、defaultVisible、onVisibleChange"
+    },
+    {
+      "route": "/rank/supporters",
+      "chunk": "Supporters-DxgC90Un.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/tag/:tagID",
+      "chunk": "index-CbFeSeAT.js",
+      "signals": "empty、_emptyContainer_1iy5s_1、emptyContainer、statusbar_height、statusBarHeight、visible、_emptyCreateBtn_1l563_1"
+    },
+    {
+      "route": "/ugc_sign",
+      "chunk": "index-Bp7g8oWP.js",
+      "signals": "disabled、loading、visible、showClose、_disabled_1pz4v_100、_selected_1pz4v_100、_empty_1pz4v_113"
+    },
+    {
+      "route": "/discovery/ref_detail",
+      "chunk": "index-KXeoLZSM.js",
+      "signals": "empty_error、empty、selectedNpc、subscribedFeedbackVisible、onError、disabled、error"
+    },
+    {
+      "route": "/jsb_test",
+      "chunk": "index-BDv-slA0.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/feed-suggest",
+      "chunk": "index-Bz0e9Rd_.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/feed-suggest/npc_video",
+      "chunk": "index-DEdhnvK8.js",
+      "signals": "useStatusBarHeight、useUserAppearanceStatus、Error、failed、error_code、success、loading"
+    },
+    {
+      "route": "/feed-suggest/npc_phone",
+      "chunk": "index-Br8e1h8T.js",
+      "signals": "show_more、onError、status_code、Error、status_msg、btn_status、update_success"
+    },
+    {
+      "route": "/feed-suggest/playlet",
+      "chunk": "index-Gp_O838C.js",
+      "signals": "Error、status_code、status_msg、failed、onError、h5_feed_playlet_open_failed"
+    },
+    {
+      "route": "/feed-suggest/my_corner",
+      "chunk": "index-tuJ3jrPD.js",
+      "signals": "statusBarHeight、isLoading、status、loading、onError、failed、statusbar_height"
+    },
+    {
+      "route": "/feed-suggest/social_moment",
+      "chunk": "index-DXJ2YSJX.js",
+      "signals": "locked_content、_npcBackdropLoading_180z2_29、_previewLoading_180z2_56、_pendingMomentCard_180z2_550、npcBackdropLoading、previewLoading、pendingMomentCard"
+    },
+    {
+      "route": "/feed-suggest/activity_page",
+      "chunk": "index-vufff9v2.js",
+      "signals": "_loading_belew_1、_loadingSpinner_belew_26、loading、loadingSpinner、status"
+    },
+    {
+      "route": "/feed-suggest/feed_card",
+      "chunk": "index-Gp_-EQN7.js",
+      "signals": "_loadingSpinner_vq4kh_220、loadingSpinner、isLoading、loading、onError、Error、status_code"
+    },
+    {
+      "route": "/goods",
+      "chunk": "index-Bz0e9Rd_.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/goods/exchange",
+      "chunk": "index-BW993Ul8.js",
+      "signals": "disabled、status_msg、is_success、onLoginSuccess、visible"
+    },
+    {
+      "route": "/goods/list",
+      "chunk": "index-DT8ebaF1.js",
+      "signals": "status_msg"
+    },
+    {
+      "route": "/goods/detail/:goozyID",
+      "chunk": "index-BtidmTng.js",
+      "signals": "_disabled_1r793_167、disabled、status、status_msg、is_success、error、Error"
+    },
+    {
+      "route": "/live",
+      "chunk": "index-CncGph86.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/live/home",
+      "chunk": "index-lpiaaaIT.js",
+      "signals": "session_status、Error、listFailed、emptyLive、emptyLiveHint、loadingRooms、loading"
+    },
+    {
+      "route": "/live/play",
+      "chunk": "index-BfnOqB_B.js",
+      "signals": "Locked、Failed、status、Error、failure_reason、error_msg、status_msg"
+    },
+    {
+      "route": "/live/share",
+      "chunk": "index-Cl4RczIf.js",
+      "signals": "loading、onError、status、unlocked"
+    },
+    {
+      "route": "/magic/npc-send-images/purchase-confirm",
+      "chunk": "index-CMyxpSK_.js",
+      "signals": "statusCode、failed、success、fail、Error、showToast、_error_1g6fw_37"
+    },
+    {
+      "route": "/share",
+      "chunk": "index-Bz0e9Rd_.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/share/chat",
+      "chunk": "index-XFl-c3g-.js",
+      "signals": "_loading_1wtql_1、loading、_loading、focusedRef、query_npc_status、_error_74q4o_9、error"
+    },
+    {
+      "route": "/share/image",
+      "chunk": "index-ByvyC4px.js",
+      "signals": "visible"
+    },
+    {
+      "route": "/share/material",
+      "chunk": "index-nMxjeO-g.js",
+      "signals": "_emptyMaterial_qbumn_1、emptyMaterial、_loading_1bwp3_220、_disabled_1bwp3_226、loading、disabled、handleOpenWxAppFail"
+    },
+    {
+      "route": "/share/memory/:memoryID",
+      "chunk": "index-BLWV-3mA.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/share/chat_history/:memoryID",
+      "chunk": "index-Bcs2ywq8.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/share/template",
+      "chunk": "index-Bp5VmFjj.js",
+      "signals": "_loading_1kjoz_203、loading、_loading、handleOpenXingyeAppFail、wav_status、Loading、onerror"
+    },
+    {
+      "route": "/share/video",
+      "chunk": "index-CnqOH7n3.js",
+      "signals": "showWeiXinTag、onOpenWxLaunchModalFail、onOpenWxLaunchModalSuccess、visible、user_create_center_video_moment_scene_view_share_open_failed、renderErrorMsg"
+    },
+    {
+      "route": "/share/post",
+      "chunk": "index-D9BbHbdL.js",
+      "signals": "_loadingWrapper_b4ghw_49、_videoError_b4ghw_87、loadingWrapper、videoError、onError、visible、showRight"
+    },
+    {
+      "route": "/share/voyage_pass/npc",
+      "chunk": "index-Cf2flrkj.js",
+      "signals": "usePageVisible、onSuccess、loading、visible、error、status、fullscreenerror"
+    },
+    {
+      "route": "/share/fm",
+      "chunk": "index-CC2n1mGD.js",
+      "signals": "usePageVisible、_disabled_1ktj8_9、disabled、loading、error、empty、onOpenAppFail"
+    },
+    {
+      "route": "/uni_video_share",
+      "chunk": "index-CoWLhUBI.js",
+      "signals": "onOpenAppFail、showWeiXinTag、onOpenWxLaunchModalFail、onOpenWxLaunchModalSuccess、visible"
+    },
+    {
+      "route": "/social_moment/feed",
+      "chunk": "index-CeFqaJ_y.js",
+      "signals": "usePageVisible、empty_error、empty、_txWorldEmpty_1jecw_146、_txWorldEmptyArt_1jecw_156、_txWorldEmptyGlow_1jecw_174、_txWorldEmptyEyebrow_1jecw_186"
+    },
+    {
+      "route": "/social_moment/detail",
+      "chunk": "index-CcFTcBvf.js",
+      "signals": "empty_error、statusbar_height、social_moment_unread_summary_fail、status_msg、statusBarHeight、showComment、onLoginSuccess"
+    },
+    {
+      "route": "/my_moment",
+      "chunk": "index-D8YFn2fa.js",
+      "signals": "empty_error、_loading_kfjsz_8、_empty_kfjsz_9、loading、empty、showComment、status_msg"
+    },
+    {
+      "route": "/exclusive_social_moment",
+      "chunk": "index-Bz0e9Rd_.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/exclusive_social_moment/txworld-share-publish",
+      "chunk": "index-DDaKes2d.js",
+      "signals": "empty_error、onLoginFail、onPublishSuccess、visible"
+    },
+    {
+      "route": "/exclusive_social_moment/feed",
+      "chunk": "index-B_cWWFW6.js",
+      "signals": "empty_error、empty_placeholder、locked_content、usePageVisible、_error_1h70t_1、error、Error"
+    },
+    {
+      "route": "/exclusive_social_moment/detail",
+      "chunk": "index-B3kLwuiL.js",
+      "signals": "empty_error、statusbar_height、onLoginSuccess、showRight"
+    },
+    {
+      "route": "/exclusive_social_moment/publish",
+      "chunk": "index-CYGOZFHb.js",
+      "signals": "empty_placeholder、_loadingWrapper_1t5vt_181、_empty_1t5vt_195、_emptyIcon_1t5vt_203、_emptyTitle_1t5vt_210、_emptySubtitle_1t5vt_218、_confirmBtnDisabled_1t5vt_258"
+    },
+    {
+      "route": "/exclusive_social_moment/subscribed_feed",
+      "chunk": "index-BD8IYk49.js",
+      "signals": "empty_placeholder、usePageVisible、empty_error、Error、visible、visibleRef、loading"
+    },
+    {
+      "route": "/post",
+      "chunk": "index-Bx2UE1me.js",
+      "signals": "usePageVisible、empty_error、loading、onError、disabled、Agent_Comment_Section_Toast_Deletion_Successful、_errorPage_19m9m_40"
+    },
+    {
+      "route": "/post/publish",
+      "chunk": "index-DFPtjCsk.js",
+      "signals": "_status_1wnrg_16、_retry_1wnrg_26、status、retry、failed、onRetry、h5_npcvideo_operation_failed"
+    },
+    {
+      "route": "/emoji",
+      "chunk": "index-DHkQHryJ.js",
+      "signals": "failedIds、selected_emoji_ids、failures、status_code、status、fail_reason、h5_emoji_history_generate_fail"
+    },
+    {
+      "route": "/emoji/create",
+      "chunk": "index-C6ksrE11.js",
+      "signals": "_loading_iy201_61、_retry_iy201_68、loading、retry、h5_emoji_global_load_failed、h5_emoji_global_retry、checked"
+    },
+    {
+      "route": "/emoji/chat-manage",
+      "chunk": "index-CJNxIG0X.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/emoji/mine",
+      "chunk": "index-CJNxIG0X.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/emoji/history",
+      "chunk": "index-CjbBPsoR.js",
+      "signals": "_status_3dmc6_29、_taskStatus_3dmc6_63、_failed_3dmc6_68、status、taskStatus、failed、loading"
+    },
+    {
+      "route": "/emoji/select-npc",
+      "chunk": "index-CJNxIG0X.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/emoji/user-home",
+      "chunk": "index-xUbuiaXR.js",
+      "signals": "_status_1nwpc_115、status、onLoginSuccess、visible、loading、onError、selected"
+    },
+    {
+      "route": "/ai-generation-notice",
+      "chunk": "index-BOjMcrVM.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static",
+      "chunk": "index-Bz0e9Rd_.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static/personal_info_collection",
+      "chunk": "index-7bGmOvVf.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static/tripartite_sharing_list",
+      "chunk": "index-CHpf99IW.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static/ai_generation_notice",
+      "chunk": "index-BOjMcrVM.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static/service",
+      "chunk": "index-3cmJlJRY.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static/privacy_adr",
+      "chunk": "Android-DXUUv5M6.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static/privacy_ios",
+      "chunk": "Ios-DMC9j0j6.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static/privacy",
+      "chunk": "index-LLusv4Lv.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static/card_service",
+      "chunk": "index-bkorI2iy.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static/value_added_service",
+      "chunk": "index-BF8h8jW0.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static/appeal",
+      "chunk": "index-BBqN9YAr.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static/image",
+      "chunk": "index-HNLYum-3.js",
+      "signals": "show_create_btn"
+    },
+    {
+      "route": "/static/faq",
+      "chunk": "index-DYNOc03t.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static/story_guide",
+      "chunk": "index-CBjHzDyb.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static/creator_guide",
+      "chunk": "index-C3ZDU7jV.js",
+      "signals": "selected、checked、uploading、_h5StatusBar_55e4j_14、h5StatusBar"
+    },
+    {
+      "route": "/static/moment_guide",
+      "chunk": "index-xDIrGpmW.js",
+      "signals": "loading"
+    },
+    {
+      "route": "/static/social_moment_guide",
+      "chunk": "index-D3R-nqcE.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static/about",
+      "chunk": "index-BlUrrpcc.js",
+      "signals": "Error、disabled、TypeError、ReferenceError、success、error、failed"
+    },
+    {
+      "route": "/static/registration",
+      "chunk": "index-BS9srEI6.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static/vip_contract",
+      "chunk": "index-DzPrdFng.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/static/originality_statement/:npcID",
+      "chunk": "index-nx6XV9vf.js",
+      "signals": "_disabled_1cme5_53、_checked_1cme5_53、disabled、checked、loading、onSuccess、visible"
+    },
+    {
+      "route": "/static/minor_info_protection_rule",
+      "chunk": "index-DaySWn3D.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/term/community_covenant",
+      "chunk": "index-uJzUZX-A.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/feedback_help",
+      "chunk": "index-DR812sux.js",
+      "signals": "loading"
+    },
+    {
+      "route": "/feedback_help/question/:questionID",
+      "chunk": "Question-CWYS1EUW.js",
+      "signals": "loading"
+    },
+    {
+      "route": "/feedback_help/category/:categoryID",
+      "chunk": "Category-CtzUc16Y.js",
+      "signals": "loading"
+    },
+    {
+      "route": "/feedback",
+      "chunk": "index-DXcbLsn8.js",
+      "signals": "_checked_lc9fu_57、checked、status_msg、Error、showProcess"
+    },
+    {
+      "route": "/tx-agent/hybrid-memory/home",
+      "chunk": "TXAgentHybridMemoryHome-BOTQuAiP.js",
+      "signals": "loading、onError、selected、locked、status、memory_landing_locked、Locked"
+    },
+    {
+      "route": "/tx-agent/hybrid-memory/characters",
+      "chunk": "TXAgentHybridMemoryCharacters-D5RaDR30.js",
+      "signals": "_empty_1b4eq_374、_retry_1b4eq_414、empty、retry、status、memory_picker_loading、Loading"
+    },
+    {
+      "route": "/tx-agent/hybrid-memory",
+      "chunk": "TXAgentHybridMemory-BX5KYl6E.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/tx-agent/guide",
+      "chunk": "index-DL1h59Ql.js",
+      "signals": "visibleHeight、error、failed、onLoginSuccess"
+    },
+    {
+      "route": "/tx-agent/profile-preview",
+      "chunk": "index-BWtXcQQw.js",
+      "signals": "_loading_1gog5_71、loading、Loading"
+    },
+    {
+      "route": "/tx-agent/explore",
+      "chunk": "index-DHpcSxzF.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/tx-agent/history",
+      "chunk": "index-Bj3W4nad.js",
+      "signals": "_emptyState_11h05_238、_emptyIcon_11h05_247、_emptyText_11h05_262、_emptyCta_11h05_269、_loadingMore_11h05_287、emptyState、emptyIcon"
+    },
+    {
+      "route": "/tx-agent/messages",
+      "chunk": "index-CRedWAy7.js",
+      "signals": "usePageVisible、_emptySection_esf5m_16、emptySection、empty、error、failed、pageVisible"
+    },
+    {
+      "route": "/tx-agent/usage-guide",
+      "chunk": "index-COtKBqLt.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/tx-agent/island-preview",
+      "chunk": "index-NaN_BUw1.js",
+      "signals": "unlocked_at_ms"
+    },
+    {
+      "route": "/tx-agent/drama",
+      "chunk": "DramaOptionsPreview-Ck6-8b1f.js",
+      "signals": "usePageVisible、keepEmpty、disabled、getFieldError、getFieldsError、error、empty"
+    },
+    {
+      "route": "/tx-agent/drama/create",
+      "chunk": "DramaCreatePage-DwfNKyDQ.js",
+      "signals": "_errorTip_camee_652、errorTip、isInsufficientBalanceError、onError、error、success、status"
+    },
+    {
+      "route": "/tx-agent/search",
+      "chunk": "index-D3cYoyCp.js",
+      "signals": "_voiceWaveLoading_1y8e9_595、_emptyState_1y8e9_656、_emptyIcon_1y8e9_665、_emptyText_1y8e9_682、_loadingState_1y8e9_689、_loadingMore_1y8e9_696、voiceWaveLoading"
+    },
+    {
+      "route": "/tx-agent/feed",
+      "chunk": "index-DC77bGok.js",
+      "signals": "usePageVisible"
+    },
+    {
+      "route": "/tx-agent",
+      "chunk": "index-aXN6G5NP.js",
+      "signals": "usePageVisible、Error、error、generatedError、loading、isLocked、onerror"
+    },
+    {
+      "route": "/txworld/summary",
+      "chunk": "index-CRMaRs-E.js",
+      "signals": "failed、_failed_mrkrt_97、_empty_mrkrt_331、_retry_mrkrt_369、empty、retry、loading"
+    },
+    {
+      "route": "/txworld/introduction",
+      "chunk": "index-BzA5wOib.js",
+      "signals": "loading"
+    },
+    {
+      "route": "/record/card",
+      "chunk": "index-k6F7Kp99.js",
+      "signals": "empty_error、loading、error、onError、status_msg、empty"
+    },
+    {
+      "route": "/weekly_report",
+      "chunk": "index-DxUHc_Yq.js",
+      "signals": "status_msg、disabled、npc_show_chat_page_ucnt、loading、error、Error、onOpenAppFail"
+    },
+    {
+      "route": "/theme/preview",
+      "chunk": "index-B93g1-U3.js",
+      "signals": "white_loading、loading、status_msg、errorText、theme_preview_h5_page_error_title、theme_preview_h5_page_error_btn_text、visible"
+    },
+    {
+      "route": "/series/epilogue/:seriesId",
+      "chunk": "index-y-mEYv6X.js",
+      "signals": "loading、error、Error、onError、status_msg、errorText、series_epilogue_h5_error_content"
+    },
+    {
+      "route": "/level",
+      "chunk": "index-Bz0e9Rd_.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/level/doc/:docType",
+      "chunk": "index-DM37NfVT.js",
+      "signals": "status_msg、visible"
+    },
+    {
+      "route": "/spend_level/rule",
+      "chunk": "index-TK15_8Zp.js",
+      "signals": "selected、showBenefits"
+    },
+    {
+      "route": "/star_rank",
+      "chunk": "index-Cbe7Vqlf.js",
+      "signals": "_retryBtn_1qr3q_244、retryBtn、onLoginSuccess、series_epilogue_h5_error_btn_text、visible、showRight、h5_memory_loading"
+    },
+    {
+      "route": "/achievement",
+      "chunk": "index-Bz0e9Rd_.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/achievement/npc",
+      "chunk": "index-bmSC38MC.js",
+      "signals": "visible、h5_memory_loading、ranking_npc_pfp_unlocked"
+    },
+    {
+      "route": "/achievement/user",
+      "chunk": "index-i2KqvAVF.js",
+      "signals": "unlocked、retryBtn、series_epilogue_h5_error_btn_text、visible、h5_memory_loading、ranking_npc_pfp_unlocked、errorText"
+    },
+    {
+      "route": "/user",
+      "chunk": "index-Bz0e9Rd_.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/user/vip_benefit",
+      "chunk": "index-XGJ4cFx-.js",
+      "signals": "usePageVisible、_unclockedTitle_1vc6x_52、_disabled_1vc6x_480、unclockedTitle、disabled、btn_status、mbr_page_claim_successful_check_wallet"
+    },
+    {
+      "route": "/user/change_phone",
+      "chunk": "index-D29S7Brr.js",
+      "signals": "onerror、Error、errorcode、errorCode、errormsg、errorMessage、loading"
+    },
+    {
+      "route": "/user/find_phone",
+      "chunk": "index-XFlfDdXU.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/user/appeal_form",
+      "chunk": "index-CeE_h0Eu.js",
+      "signals": "_successIcon_14p8i_10、_successTitle_14p8i_15、_successDesc_14p8i_22、successIcon、successTitle、successDesc、appeal_form_submit_success"
+    },
+    {
+      "route": "/extract_card",
+      "chunk": "index-DhwSd_lH.js",
+      "signals": "card_status、loading、_loadingWrap_1won2_106、_emptySection_1won2_111、loadingWrap、emptySection、visible"
+    },
+    {
+      "route": "/dressup",
+      "chunk": "index-Bz0e9Rd_.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/dressup/outfit",
+      "chunk": "index-WqKqoqFG.js",
+      "signals": "empty_error、uniShowToast、usePageVisible、useStatusBarHeight、TypeError、error、Error"
+    },
+    {
+      "route": "/dressup/breakdown",
+      "chunk": "index-C-r_Bv06.js",
+      "signals": "usePageVisible、visible、Success、_itemCardSelected_1n6s2_31、itemCardSelected、selected、status"
+    },
+    {
+      "route": "/user/backpack",
+      "chunk": "index-DH4-ceSd.js",
+      "signals": "useStatusBarHeight、subscribe_status、block_status、status_code、Error、status_msg、activity_status"
+    },
+    {
+      "route": "/voyage_pass",
+      "chunk": "index-Bz0e9Rd_.js",
+      "signals": "待核"
+    },
+    {
+      "route": "/voyage_pass/author_manage",
+      "chunk": "index-DsktOrsk.js",
+      "signals": "usePageVisible、visible、planInfoLoading、authorManageInfoLoading、matchLaunchConditionNpcListLoading、launchPlanNpcListLoading、loading"
+    },
+    {
+      "route": "/voyage_pass/author_appeal",
+      "chunk": "index-Cq6PrwXx.js",
+      "signals": "status_msg、npc_subscription_manage_page_error_revoke_detail_page_top_title、npc_subscription_manage_page_error_revoke_detail_page_title、npc_subscription_manage_page_error_"
+    },
+    {
+      "route": "/voyage_pass/benefit_setting",
+      "chunk": "index-D4CQZJWY.js",
+      "signals": "usePageVisible、_disabled_1bj0s_16、disabled、pageVisible、loading、visible、showRight"
+    },
+    {
+      "route": "/voyage_pass/benefit_setting/edit",
+      "chunk": "index-CxRRtLRM.js",
+      "signals": "loading、onSuccess、npc_subscription_manage_default_setting_item_page_exit_popup_error_toast_save_success、status_code、npc_subscription_manage_default_setting_item_page_exit"
+    },
+    {
+      "route": "/voyage_pass/npc_manage",
+      "chunk": "index-C5yz5TXN.js",
+      "signals": "usePageVisible、statusbar_height、pageVisible、loading"
+    },
+    {
+      "route": "/voyage_pass/benefit_desc",
+      "chunk": "index-BNcZ9Z7A.js",
+      "signals": "visible"
+    },
+    {
+      "route": "/voyage_pass/plan",
+      "chunk": "index-ftCCBTur.js",
+      "signals": "leave_retention_has_shown、error、is_success、npc_subscription_manage_page_tab_unconfirmed_card_unopened_success_toast、visible、loading"
+    },
+    {
+      "route": "/voyage_pass/rank",
+      "chunk": "index-Cv8Q8f2B.js",
+      "signals": "_retryBtn_2fh2r_270、retryBtn、voyage_pass_status、onLoginSuccess、series_epilogue_h5_error_btn_text、visible、showRight"
+    }
+  ],
+  "native_sub_routers": [
+    {
+      "router": "com/weaver/app/business/ad/impl_xingye/router/WatchAdRouter.java",
+      "paths": [],
+      "targets": [
+        "BaseActivity",
+        "FragmentActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/card/impl/AuthCardCreateAppSubRouter.java",
+      "paths": [
+        "card/create"
+      ],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/card/impl/AuthCardDetailAppSubRouter.java",
+      "paths": [
+        "card/detail/self"
+      ],
+      "targets": [
+        "FragmentActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/card/impl/CardDetailAppSubRouter.java",
+      "paths": [
+        "card/detail"
+      ],
+      "targets": [
+        "FragmentActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/card/impl/CardDrawAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/card/impl/CardStoreAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/chat/impl/BrowserAppSubRouter.java",
+      "paths": [],
+      "targets": [
+        "ChatBackGroundSettingActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/chat/impl/ChatAppSubRouterHandler.java",
+      "paths": [
+        "/group",
+        "/memory",
+        "/share",
+        "/story",
+        "/topic",
+        "/voice"
+      ],
+      "targets": [
+        "BaseActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/chat/impl/ChatRoamingAppSubRouter.java",
+      "paths": [],
+      "targets": [
+        "FragmentActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/chat/impl/ChattedPopupAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/chat/impl/GroupChatAppSubRouterHandler.java",
+      "paths": [],
+      "targets": [
+        "BaseActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/chat/impl/router/ChatModelV2EntryRouter.java",
+      "paths": [
+        "/entry"
+      ],
+      "targets": [
+        "FragmentActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/chat/impl/router/LevelAdRouter.java",
+      "paths": [],
+      "targets": [
+        "BaseActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/chat/impl/router/TxWorldRouter.java",
+      "paths": [
+        "/group_chat"
+      ],
+      "targets": [
+        "TxWorldGroupChatActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/chat/impl/ui/chat_v2/settings/FullChatSettingsAppSubRouter.java",
+      "paths": [
+        "settings/full"
+      ],
+      "targets": [
+        "FullChatSettingsActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/chat/impl/ui/multi_select/pick/v2/impl/ArticleRouterImpl.java",
+      "paths": [],
+      "targets": [
+        "FragmentActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/feed/impl/highlight/HighlightFeedRouter.java",
+      "paths": [
+        "/npc_video"
+      ],
+      "targets": [
+        "HighlightFeedActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/level/impl/router/RankRouter.java",
+      "paths": [],
+      "targets": [
+        "LevelDetailActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/main/impl/MainAppSubRouterHandler.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/market/impl/MarketRouterImpl.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/notice/impl/NoticeAppSubRouterHandler.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/npc/impl/NpcCommentAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/npc/impl/NpcDetailAppSubRouter.java",
+      "paths": [
+        "/detail"
+      ],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/npc/impl/NpcFMAppSubRouter.java",
+      "paths": [
+        "/playing"
+      ],
+      "targets": [
+        "FMPlayerActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/npc/impl/NpcFMFeedRouter.java",
+      "paths": [
+        "/feed"
+      ],
+      "targets": [
+        "FMFeedActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/npc/impl/NpcMomentAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/npc/impl/NpcPersonalityAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/npc/impl/post/detail/PostRouterImpl.java",
+      "paths": [
+        "/detail"
+      ],
+      "targets": [
+        "FragmentActivity",
+        "PreviewVideoActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/npc/impl/voyage/detail/VoyageDetailRouter.java",
+      "paths": [],
+      "targets": [
+        "VoyageDetailActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/router/api/IAppSubRouterHandler.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/router/api/IRouterHandler.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/router/api/RouterApi.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/router/api/RouterNoop.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/router/impl/AppExitRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/router/impl/AppRouterCollectionInitTask.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/router/impl/AppRouterHandler.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/router/impl/BrowserAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/router/impl/RouterImpl.java",
+      "paths": [
+        "npc/detail",
+        "xingye://web?url="
+      ],
+      "targets": [
+        "RouterTransferActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/router/impl/RouterTransferActivity.java",
+      "paths": [
+        "base/exit",
+        "detail/setting"
+      ],
+      "targets": [
+        "BaseActivity",
+        "ComponentActivity",
+        "FragmentActivity",
+        "RouterTransferActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/router/impl/init/RouterInitTask.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/setting/impl/CreatorRouter.java",
+      "paths": [],
+      "targets": [
+        "UserCreatorActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/setting/impl/SettingRouter.java",
+      "paths": [],
+      "targets": [
+        "SettingActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/setting/impl/TeenClosureRouter.java",
+      "paths": [],
+      "targets": [
+        "TeenagerCloseActivity",
+        "TeenagerOpenActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/setting/impl/ui/teenager/persona/PersonaVerificationRouter.java",
+      "paths": [],
+      "targets": [
+        "PersonaVerificationActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/share/impl/ShareAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/ugc/impl/RouterUGVideoHandlerApp.java",
+      "paths": [],
+      "targets": [
+        "FragmentActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/ugc/impl/RouterUgcHandlerApp.java",
+      "paths": [
+        "/create/material",
+        "/material/receive",
+        "/moment/create",
+        "/template/detail",
+        "card/detail",
+        "card/home",
+        "create/avatar",
+        "create/both",
+        "create/npc",
+        "group/edit",
+        "plot/create_story",
+        "story/create",
+        "unscoped/edit",
+        "video/choose"
+      ],
+      "targets": [
+        "FragmentActivity",
+        "UgcCreationNpcSelectActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/ugc/impl/SeriesCreateAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/user/impl/UserEditChatPromptAppSubRouter.java",
+      "paths": [],
+      "targets": [
+        "FragmentActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/user/impl/UserFeatureGroupAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/user/impl/UserFollowAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/user/impl/UserNoteBookCreateAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/user/impl/UserNoteBookListAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/user/impl/UserProfileAppSubRouter.java",
+      "paths": [
+        "home/page"
+      ],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/user/impl/UserSubscribeAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/vip/impl/MemberDetailAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/vip/impl/SubscriptionAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/vip/impl/SubscriptionAppSubRouterUnified.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/vip/impl/TransactionRecordAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/vip/impl/WalletAppSubRouter.java",
+      "paths": [],
+      "targets": []
+    },
+    {
+      "router": "com/weaver/app/business/web/impl/WebAppSubRouterHandler.java",
+      "paths": [],
+      "targets": [
+        "FragmentActivity"
+      ]
+    },
+    {
+      "router": "com/weaver/app/business/web/impl/WebPopupAppSubRouterHandler.java",
+      "paths": [],
+      "targets": []
+    }
+  ],
+  "activities": [
+    {
+      "activity": "com.weaver.app.business.router.impl.RouterTransferActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.ui.LaunchActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.MainSplashActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [
+        "main_splash_activity"
+      ],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.xingye.service_xingye.push.PushMfrMessageActivity",
+      "java_exists": true,
+      "super": "androidx.appcompat.app.AppCompatActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.xingye.app.wxapi.WXEntryActivity",
+      "java_exists": true,
+      "super": "com.minimax.mmshare.wechat.WeChatCallbackActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.txworld.TxWorldGroupMembersActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.txworld.TxWorldGroupChatActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.txworld.TxWorldResidentDetailActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.MarkdownActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.chat_v2.settings.FullChatSettingsActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.model_switch.guide.ChatModelSwitchGuideActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.benefit.ChatBenefitDetailActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.search.square.ContactSearchActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.search.detail.ContactSearchDetailActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.chatslot.create.ChatSlotCreateActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.chatslot.detail.ChatSlotDetailActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [
+        "MultiSelectionsBottomPanelFragment"
+      ],
+      "render_type": "Fragment Host (inherited)",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.chatslot.list.ChatSlotListActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.story.page.novel.ChatNovelDetailActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.groupchat.page.ChatGroupNpcListActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.ChatActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [
+        "/account/login",
+        "/weaver/api/v1/ad/get_ad_data"
+      ],
+      "layouts": [],
+      "fragments": [
+        "NewFragment"
+      ],
+      "render_type": "Fragment Host (inherited)",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.story.page.ChatStoryActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.groupchat.page.ChatGroupActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.detail.follow.NpcFollowActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.multi_select.pick.ChatMultiSelectActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.detail.follow.NpcFollowedByUserActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.story.page.StoryAchievedListActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.voicecall.ui.VoicePhoneCallActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.contacts.list.ui.ChatContactPopupActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [
+        "chat_contact_popup_item"
+      ],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.groupchat.page.detail.ChatGroupDetailActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.story.page.detail.ChatStoryDetailActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.memory.detail.ChatMemoryDetailActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.pattern.PatternListActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.chat_preview.ui.ChatPreviewContainerActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.background.ChatBackgroundSettingPreviewActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.ui.background.ChatBackGroundSettingActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.chat.impl.user_master.UserMasterAvatarManageActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [
+        "UserMasterAvatarManageFragment"
+      ],
+      "render_type": "Fragment Host (inherited)",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.web.impl.ui.WebActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "WebView / H5 Host",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.web.impl.ui.TencentVerifyActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.feed.impl.highlight.HighlightFeedActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [
+        "feed_highlight_activity"
+      ],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.feed.impl.ui.InnerFeedActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [
+        "FeedListV2Fragment"
+      ],
+      "render_type": "Fragment Host (inherited)",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.feed.impl.ui.InnerFeedV2Activity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [
+        "/account/login",
+        "/weaver/api/v1/ad/get_ad_data"
+      ],
+      "layouts": [],
+      "fragments": [
+        "NewFragment"
+      ],
+      "render_type": "Fragment Host (inherited)",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.react_weaver.impl.ui.MegaReactActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "React Native Host",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.user.impl.ui.blocklist.UserBlocklistActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.user.impl.ui.personal.UserPersonalActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [
+        "MultiSelectionsBottomPanelFragment"
+      ],
+      "render_type": "Fragment Host (inherited)",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.user.impl.ui.personal.UserMyPersonalActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [
+        "UserProfileFragment"
+      ],
+      "render_type": "Fragment Host (inherited)",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.user.impl.ui.notebook.UserNoteBookCenterActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.user.impl.ui.notebook.create.UserNoteBookCreateActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.user.impl.ui.subscribe.UserSubscribeListActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.user.impl.ui.profile.edit.UserProfileModifyActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.user.impl.ui.profile.edit.childitem.UserProfileModifyItemActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [
+        "user_profile_modify_item_activity"
+      ],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.user.impl.ui.profile.edit.school.activity.UserSchoolSearchActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.user.impl.ui.BannedActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.user.impl.ui.npc.NpcSelectActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.video.page.VideoCreateHistoryActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.moment.NativeMomentActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.moment.NativeMomentImageCreateActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.figure.edit.UgcImageCropActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.template.UgcChatTemplateActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.figure.edit.UgcEditAvatarActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.tag.UgcTagPickActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [
+        "UgcSearchTagResultListFragment"
+      ],
+      "render_type": "Fragment Host (inherited)",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.authorcard.upload.AuthorCardUploadActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.authorcard.figure.AuthorCardFigureActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.characters.tag.UgcTagInputActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.lora.create.prompt.UgcLoraCreatePromptActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.series.UgcSeriesCreateActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.groupchat.page.UgcGroupChatCreateActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.groupchat.page.UgcAddRelationshipActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.draft.UgcDraftBoxActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.translate.UgcTranslateModeEditActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.create.entrance.other.UgcCreationNpcSelectActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.pick.UgcPickConsortActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.voice_synthesis.ui.voice_material.UgcVoiceSynthesisActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ugcV2.page.UgcFigureContainerActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ugcV2.page.UgcChatTemplateActivityV2",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ugcV2.page.UgcTagInputActivityV2",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.share.preview.SharePreviewActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.share.preview.PreviewSharePosterActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ugc_v3.ui.NativeUgcComposeActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ugc_template.ui.TemplateCenterActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ugc_template.ui.TemplateGenerateActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ugc_template.ui.TemplateDetailActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ugc_v3.ui.bgm.NativeUgcBgmActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.video.page.UgcCreateVideoActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.dynamic_card.UgcAuthorCardPlotActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ugc.impl.ui.video.page.CardLiveVideoHistoryActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.card.impl.ui.gather.CardGatherActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [
+        "card_neo_pool_tab_item"
+      ],
+      "fragments": [
+        "CardDrawGuideFragment",
+        "DialogFragment"
+      ],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.card.impl.ui.gather.CardCollectionStandaloneActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.card.impl.card_theme.ui.CardThemeActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.card.impl.ui.store.CardStoreActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.card.impl.ui.store.open.chat.CardOpenActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [
+        "CardOpenDialogFragment"
+      ],
+      "render_type": "Fragment Host (inherited)",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.card.impl.ui.store.open.direct.ui.CardDrawActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.card.impl.ui.store.owner.CardOwnerListActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.card.impl.ui.notebook.BookSourceSelectActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.card.impl.card_detail.ui.CardDetailActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.card.impl.card_detail.ui.CardInfoModifyActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.card.impl.card_manage.ui.CardManageActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.card.impl.ui.gather.fragment.CardDrawGuideFragment",
+      "java_exists": true,
+      "super": "defpackage.im0",
+      "routes": [],
+      "layouts": [
+        "card_draw_guide_fragment"
+      ],
+      "fragments": [
+        "CardDrawGuideFragment"
+      ],
+      "render_type": "Native",
+      "bindings": [
+        "CardDrawGuideFragmentBinding",
+        "ViewBinding"
+      ]
+    },
+    {
+      "activity": "com.weaver.app.business.card.impl.card_theme.ui.CardThemeCustomActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.vip.impl.ui.detail.vip.VipDetailActivity",
+      "java_exists": false,
+      "super": null,
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native"
+    },
+    {
+      "activity": "com.weaver.app.business.vip.impl.ui.detail.vip.VipDebugActivity",
+      "java_exists": false,
+      "super": null,
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native"
+    },
+    {
+      "activity": "com.weaver.app.business.vip.impl.billing.WalletActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.vip.impl.billing.WithDrawActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.vip.impl.billing.TransactionRecordActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.vip.impl.billing.GemInvalidRecordActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.vip.impl.ui.detail.vip3.VipDetailPrivilegeActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.vip.impl.ui.detail.vip3.VipDetailActivityV3",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.post.tag.PostCreateTagGuideActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.personality.NpcPersonalityManagementActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.personality.consumer.NpcPersonalityConsumerActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.moment.NpcDetailMomentPlayerActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.moment.NpcDetailMomentInfoActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.search.ui.SearchActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.comment.ui.NpcCommentActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [
+        "MultiSelectionsBottomPanelFragment"
+      ],
+      "render_type": "Fragment Host (inherited)",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.post.create.PostCreateActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.post.create.npc.PostRelateNpcActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.post.detail.PostDetailActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.memories.ui.NpcMemoriesEventBookActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.memories.ui.NpcMemoriesEventBondsActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.memories.style.detail.StyleTemplateDetailActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.memories.style.create.StyleTemplateCreateActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.memories.style.modify.NpcMemoStyleModActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.memories.style.template.NpcMemoStyleTemplateActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.bond.ui.NpcBondCardSelectActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.detail.NpcDetailPageActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [
+        "/achievement/npc",
+        "/star_rank"
+      ],
+      "layouts": [],
+      "fragments": [
+        "MultiSelectionsBottomPanelFragment",
+        "NpcDetailAvatarSelectFragment",
+        "NpcPlotFragment"
+      ],
+      "render_type": "Fragment Host (inherited)",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.detail.secondpage.NpcDetailAvatarSelectFragment",
+      "java_exists": true,
+      "super": "defpackage.im0",
+      "routes": [],
+      "layouts": [
+        "npc_detail_avatar_select_fragment"
+      ],
+      "fragments": [
+        "NpcDetailAvatarSelectFragment"
+      ],
+      "render_type": "Native",
+      "bindings": [
+        "NpcDetailAvatarSelectFragmentBinding",
+        "ViewBinding"
+      ]
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.memories.ui.NpcMemoriesContainerActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [
+        "npc_memories_container_activity"
+      ],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.follow.NpcFollowedByUserActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.post.publish.UserPostActivity",
+      "java_exists": false,
+      "super": null,
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native"
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.fm.ui.player.FMPlayerActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.fm.ui.fav.UserFavFMActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.fm.ui.feed.FMFeedActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.voyage.producer_active.ui.VoyageActiveActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.npc.impl.voyage.detail.ui.VoyageDetailActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [
+        "MultiSelectionsBottomPanelFragment"
+      ],
+      "render_type": "Fragment Host (inherited)",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.setting.impl.ui.teenager.persona.PersonaVerificationActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.setting.impl.ui.SettingActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [
+        "SettingFragment"
+      ],
+      "render_type": "Fragment Host (inherited)",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.setting.impl.ui.permission.SystemPermissionActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.setting.impl.ui.guardian.GuardianControlActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.setting.impl.ui.teenager.open.TeenagerOpenActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.setting.impl.ui.teenager.close.TeenagerCloseActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.setting.impl.ui.teenager.pwd.TeenagerFindPwdActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [
+        "TeenagerFindPwdFragment"
+      ],
+      "render_type": "Fragment Host (inherited)",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.setting.impl.ui.teenager.RealNameAuthenticationActivity",
+      "java_exists": false,
+      "super": null,
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native"
+    },
+    {
+      "activity": "com.weaver.app.business.setting.impl.ui.creator.UserCreatorActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.setting.impl.ui.personality.UserCreatorPersonalityActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ad.impl.debug.AdDebugPanelActivity",
+      "java_exists": true,
+      "super": "androidx.appcompat.app.AppCompatActivity",
+      "routes": [],
+      "layouts": [
+        "ad_activity_debug_panel"
+      ],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.ad.impl.debug.AdDebugComposeActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.level.impl.detail.ui.LevelDetailActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.market.impl.page.MarketCenterActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.xingye.app.wxapi.WXPayEntryActivity",
+      "java_exists": true,
+      "super": "android.app.Activity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.login.impl.ui.TelephoneLoginActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.login.impl.ui.NoPhoneNumFacadeActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.login.impl.ui.UnregisterConfirmActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.login.impl.ui.UnregisterGiveUpActivity",
+      "java_exists": true,
+      "super": null,
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.slidebar.impl.slidebar.ui.ChatPromptContainerActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.slidebar.impl.slidebar.ui.ChatPromptComposeActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.slidebar.impl.master.ui.UserRoleSettingActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.notice.impl.ui.comment.NoticeCommentActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.notice.impl.ui.creator.NoticeLinkAndFollowNoticeActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.notice.impl.ui.NoticeActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.notice.impl.ui.follow.NoticeFollowActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.notice.impl.ui.like.NoticeLikeActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.notice.impl.ui.transaction.NoticeTransactionActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.business.notice.impl.ui.subscribe.NoticeSubScribeActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.util.ui.input.CommonInputActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.util.block.RegionBlockActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.util.download.ui.InstallApkActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.util.ui.preview.PreviewVideoActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.ContainerActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.weaver.app.util.privacy.PrivacySettingHintActivity",
+      "java_exists": true,
+      "super": "com.weaver.app.util.ui.activity.BaseActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    },
+    {
+      "activity": "com.minimax.mmsocial.core.share.ui.ShareProxyActivity",
+      "java_exists": true,
+      "super": "androidx.appcompat.app.AppCompatActivity",
+      "routes": [],
+      "layouts": [],
+      "fragments": [],
+      "render_type": "Native",
+      "bindings": []
+    }
+  ]
+}

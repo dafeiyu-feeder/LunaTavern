@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>角色互动 · 图标试排</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e8e7e3;color:#17181f;font:15px "PingFang SC",sans-serif}main{display:flex;gap:20px;padding:28px;width:max-content}section{width:344px;display:grid;gap:14px}article{border-radius:25px;background:white;overflow:hidden}header,footer,.bar,.line,.app{display:flex;align-items:center;gap:12px}header,.bar,footer{justify-content:space-between}header{font:600 13px Arial;padding:15px 22px}b{font-weight:600}i,img{display:block;border-radius:23%;width:var(--s);height:var(--s);flex:none}i{background:url(board.png) var(--x) var(--y)/var(--w) var(--h) no-repeat}aside{background:radial-gradient(ellipse at 90% 160%,#d1846a 0%,#79536a 39%,transparent 39.5%),radial-gradient(ellipse at 0% 135%,#71648d 0%,#423957 58%,transparent 58.5%),#222438;color:white}aside div{display:flex;padding:24px 28px 32px;justify-content:space-between}span{text-align:center;font-size:13px}span>*{margin:0 auto 7px}h2{font-size:16px;margin:18px;background:#f3f4f6;border-radius:22px;padding:10px 16px;font-weight:500}.app{margin:0 18px;padding:13px 0;border-bottom:1px solid #eee}.app:last-child{border:none;margin-bottom:7px}.app b{font-size:16px}small{display:block;color:#777a84;margin-top:4px;font-weight:400;font-size:12px}em{margin-left:auto;font:600 13px sans-serif;color:#2161df;background:#eef3ff;border-radius:18px;padding:7px 16px}.bar,footer{padding:16px 20px}.night{background:#171821;color:white}.line{gap:9px}.splash{height:182px;display:grid;place-content:center;position:relative}.splash:after{content:"";position:absolute;bottom:9px;left:38%;width:24%;height:4px;border-radius:4px;background:#8887}footer i:first-child{border-radius:50%}footer{justify-content:space-around}footer+footer{background:#171821}
+</style><main></main>
+<script>
+const names=['另一幕','月岔','叙伴','猫箱','星野'];
+function icon(n,s){
+ const size='--s:'+s+'px;';
+ if(n>2)return '<img style="'+size+'" src="ref-'+[6475000292,6463076337][n-3]+'.jpg">';
+ const [x,y,w,h]=[[1024,152,184,188],[1024,559,186,194],[1024,943,188,196]][n];
+ return '<i style="'+size+'--x:'+(-x*s/w)+'px;--y:'+(-y*s/h)+'px;--w:'+1254*s/w+'px;--h:'+1254*s/h+'px"></i>';
+}
+for(let n=0;n<3;n++){
+ const order=[3,n,4],bar='<div class="bar">〈 <div class="line">'+icon(n,26)+'<b>'+names[n]+'</b></div>•••</div>',foot='<footer>'+[52,32,24,16].map(s=>icon(n,s)).join('')+'</footer>';
+ document.querySelector('main').innerHTML+='<section><article><aside><header>09:41 <b>▴▴▴　▰</b></header><div>'+order.map(j=>'<span>'+icon(j,58)+names[j]+'</span>').join('')+'</div></aside></article><article><h2>⌕　AI 角色互动</h2>'+order.map(j=>'<div class="app">'+icon(j,52)+'<b>'+names[j]+'<small>AI 角色互动 · 剧情创作</small></b><em>获取</em></div>').join('')+'</article><article class="splash" style="background:'+['#ffe5db','#e2e9ff','#ddf3e5'][n]+'">'+icon(n,76)+'</article><article>'+bar+'<div class="night">'+bar+'</div></article><article>'+foot+foot+'</article></section>';
+}
+</script>
