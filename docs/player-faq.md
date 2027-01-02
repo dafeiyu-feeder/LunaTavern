@@ -8,7 +8,7 @@
 
 ## 手机下载哪个包？要装酒馆服务器吗？
 
-不用装服务器。Android 7.0 及以上可从[项目发布页](https://github.com/dafeiyu-feeder/Otherlane/releases/latest)打开 **Assets**，只选一个以 `Otherlane-vX.X.X` 开头的 APK：
+不用装服务器。Android 7.0 及以上可从[项目发布页](https://github.com/dafeiyu-feeder/LunaTavern/releases/latest)打开 **Assets**，只选一个以 `Otherlane-vX.X.X` 开头的 APK：
 
 - 近年的安卓手机通常选文件名以 `arm64-release.apk` 结尾的包（如 `Otherlane-vX.X.X-arm64-release.apk`），体积较小。
 - 不确定手机架构，或使用 32 位 ARM、x86_64 设备，选以 `universal-release.apk` 结尾的包（如 `Otherlane-vX.X.X-universal-release.apk`）。

@@ -51,7 +51,7 @@
 
 带上自己的 V2 PNG 角色卡，在 Android 手机上继续故事，不用另搭酒馆服务器。请自备模型连接，服务商可能收费；生成时相关对话和设定会发往你填写的地址。
 
-[下载 Android 版](https://github.com/dafeiyu-feeder/Otherlane/releases/latest) · Android 7.0 及以上。大多数近年手机选 arm64，不确定就选 universal。升级前先看[安装与迁移说明](../../README.md)，遇到连接问题先核对服务地址、模型名和密钥，不要公开完整配置。
+[下载 Android 版](https://github.com/dafeiyu-feeder/LunaTavern/releases/latest) · Android 7.0 及以上。大多数近年手机选 arm64，不确定就选 universal。升级前先看[安装与迁移说明](../../README.md)，遇到连接问题先核对服务地址、模型名和密钥，不要公开完整配置。
 
 ## 逐屏脚本
 
@@ -76,7 +76,7 @@
 | 永不失忆 | 关键词带出相关设定 | 不保证模型表现 |
 | 官方合作客户端 | 支持相应接口 | 未提供品牌授权证明 |
 
-未引用用户评价做广告。发行地区、正式定价、素材许可、数据披露和举报能力待核对。纯软件下载不套实体商品的欧盟包装、制造商与物流字段；未作地区合规结论。复制到外站时，将相对 README 链接改为 https://github.com/dafeiyu-feeder/Otherlane#readme 。
+未引用用户评价做广告。发行地区、正式定价、素材许可、数据披露和举报能力待核对。纯软件下载不套实体商品的欧盟包装、制造商与物流字段；未作地区合规结论。复制到外站时，将相对 README 链接改为 https://github.com/dafeiyu-feeder/LunaTavern#readme 。
 
 ## 标题记录
 
