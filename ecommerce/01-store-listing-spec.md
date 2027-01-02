@@ -1,8 +1,10 @@
 # 商店上架执行
 
-2027-01-01 · [简版](01-商店上架.md) · [文案与逐屏脚本](products/LunaTavern.md) · [对标记录](competitors/2027-01-01-ai-roleplay.md)
+2027-01-02 · [简版](01-商店上架.md) · [文案与逐屏脚本](products/Otherlane.md) · [对标记录](competitors/2027-01-01-ai-roleplay.md)
 
 ## 渠道与版本
+
+门后街 · Otherlane 首次更名发布时，在下载页和商店完整介绍开头使用产品稿的两行过渡说明，后续版本移除旧名行。仓库改名后再启用新链接，核对 Otherlane 发布附件与校验文件；历史版本的标签和附件名不改。
 
 当前依据是[项目下载说明](../README.md)和[开发版本号](../apps/flutter_app/pubspec.yaml)。GitHub 为现有分发入口，Google Play 是拟议渠道，简中是语言而非发行地区。没有商店后台、定价、国家清单或历史转化数据。本文不代表已上架。
 
@@ -15,7 +17,9 @@
 
 ## 素材规格
 
-按 [Play 字段](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)控制名称 30、简短介绍 80、完整介绍 4000 字符以内。以提交当天后台计数为准。按[素材规范](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en)备 512×512 透明通道 PNG 图标、1024×500 无透明通道主视觉、手机截图 2–8 张。本方案选 5 张 1080×1920 竖屏实拍，另备第 6 张。主视觉用原创车站场景，人物和车票在中心安全区，不叠按钮、成绩、图注或价格。按 360 像素宽查看，人物眼睛、关键选择与分支入口可辨；若看不清，缩短演示对白后重拍。
+按 [Play 字段](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)控制名称 30、简短介绍 80、完整介绍 4000 字符以内。以提交当天后台计数为准。按[素材规范](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en)备 512×512 透明通道 PNG 图标、1024×500 无透明通道主视觉、手机截图 2–8 张。本方案选 5 张 1080×1920 竖屏实拍，另备第 6 张。
+
+使用门后街 A「神秘来客」的[商店图标](../design/brand/otherlane/store/icon.png)和[双语主视觉](../design/brand/otherlane/store/feature.png)，保留深紫底、暖金半开门和人物剪影，不叠加图注或价格。车站场景仅用于手机截图。按 360 像素宽查看，人物眼睛、关键选择与分支入口可辨；若看不清，缩短演示对白后重拍。
 
 ## 提审门槛
 

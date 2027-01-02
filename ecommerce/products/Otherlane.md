@@ -1,6 +1,6 @@
-# LunaTavern
+# 门后街 · Otherlane
 
-2027-01-01 · Android 简体中文候选稿 · [执行与验收](../01-store-listing-spec.md)
+2027-01-02 · Android 简体中文候选稿 · [执行与验收](../01-store-listing-spec.md)
 
 ## 卖点排序
 
@@ -15,10 +15,17 @@
 
 | 渠道 | 推荐 | 备选 | 面向的搜索或阅读意图 |
 |---|---|---|---|
-| Google Play | LunaTavern：AI 角色扮演 | LunaTavern：角色卡聊天 | 前者找品类，后者已有角色卡 |
-| GitHub 下载页导语标题 | LunaTavern Android｜把角色卡带到手机上 | LunaTavern Android｜从一条消息开启剧情分支 | 前者找安装包，后者看玩法；保留原发布标签 |
+| Google Play | 门后街 · Otherlane：AI 角色扮演 | 门后街 · Otherlane：角色卡聊天 | 前者找品类，后者已有角色卡 |
+| GitHub 下载页导语标题 | 门后街 · Otherlane Android｜把角色卡带到手机上 | 门后街 · Otherlane Android｜从一条消息开启剧情分支 | 前者找安装包，后者看玩法；保留原发布标签 |
 
-没有关键词报表，以上为意图假设。2027-01-01 初稿：原项目标题 LunaTavern → 表中两条推荐；未见旧 Play 标题，未改线上页面。
+没有关键词报表，以上为意图假设。未见旧 Play 标题，未改线上页面。
+
+## 首次更名说明
+
+首个更名版本在下方 Play 完整介绍和 GitHub 下载页导语前各插入一次：
+
+> **门后街 · Otherlane**\
+> 原 LunaTavern
 
 ## Google Play
 
@@ -30,7 +37,7 @@
 
 末班车停在面前。你可以选择上车，也可以留下来，听她把那句话说完。
 
-在 LunaTavern 里，从那条消息创建一个聊天分支，就能试试另一个选择。想回头看，原来的对话还在。
+在门后街里，从那条消息创建一个聊天分支，就能试试另一个选择。想回头看，原来的对话还在。
 
 带上自己的角色。导入 SillyTavern V2 PNG 角色卡，用世界书保存故事背景，让关键词带出相关设定。没有角色卡，也可以从内置角色开始。
 
@@ -44,7 +51,7 @@
 
 带上自己的 V2 PNG 角色卡，在 Android 手机上继续故事，不用另搭酒馆服务器。请自备模型连接，服务商可能收费；生成时相关对话和设定会发往你填写的地址。
 
-[下载 Android 版](https://github.com/dafeiyu-feeder/LunaTavern/releases/latest) · Android 7.0 及以上。大多数近年手机选 arm64，不确定就选 universal。升级前先看[安装与迁移说明](../../README.md)，遇到连接问题先核对服务地址、模型名和密钥，不要公开完整配置。
+[下载 Android 版](https://github.com/dafeiyu-feeder/Otherlane/releases/latest) · Android 7.0 及以上。大多数近年手机选 arm64，不确定就选 universal。升级前先看[安装与迁移说明](../../README.md)，遇到连接问题先核对服务地址、模型名和密钥，不要公开完整配置。
 
 ## 逐屏脚本
 
@@ -69,4 +76,9 @@
 | 永不失忆 | 关键词带出相关设定 | 不保证模型表现 |
 | 官方合作客户端 | 支持相应接口 | 未提供品牌授权证明 |
 
-未引用用户评价做广告。发行地区、正式定价、素材许可、数据披露和举报能力待核对。纯软件下载不套实体商品的欧盟包装、制造商与物流字段；未作地区合规结论。复制到外站时，将相对 README 链接改为 https://github.com/dafeiyu-feeder/LunaTavern#readme 。
+未引用用户评价做广告。发行地区、正式定价、素材许可、数据披露和举报能力待核对。纯软件下载不套实体商品的欧盟包装、制造商与物流字段；未作地区合规结论。复制到外站时，将相对 README 链接改为 https://github.com/dafeiyu-feeder/Otherlane#readme 。
+
+## 标题记录
+
+- 2027-01-01：项目名 LunaTavern；Play 初稿「LunaTavern：AI 角色扮演」，GitHub 初稿「LunaTavern Android｜把角色卡带到手机上」。
+- 2027-01-02：两处候选标题的品牌改为「门后街 · Otherlane」，保留品类和玩法描述。
