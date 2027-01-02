@@ -15,7 +15,7 @@
 
 | 核查维度 | 猫箱 2.39.0（`com.parallel.odyssey`） | 星野 2.65.213（`com.xingye.app`） | 架构对比结论 |
 | --- | --- | --- | --- |
-| APK 体积与 SDK | 209.0 MB（`minSdk=26 / targetSdk=34`） | 166.6 MB（`minSdk=26 / targetSdk=36`） | 两者均为超大型商业客户端，LunaTavern 单栈约 30 MB 保持轻盈优势 |
+| APK 体积与 SDK | 209.0 MB（`minSdk=26 / targetSdk=34`） | 166.6 MB（`minSdk=26 / targetSdk=36`） | 两者均为超大型商业客户端，门后街 单栈约 30 MB 保持轻盈优势 |
 | DEX 与一方类 | 33 DEX / 310,515 总类（一方 62,366 类） | 38 DEX / 107,718 总类（一方 12,188 类） | 猫箱夹带大量抖音/电商/直播共享底座，拆包已过滤 |
 | 渲染引擎栈 | 五引擎（Native + Compose + Lynx + RelaxUI + Gecko）+ 20 MB 端侧 Pitaya Python | 四引擎（Native + Compose + 6 RN bundle + 离线 H5 `xingye_h5_next`） | 两家均用动态容器承接运营与扩展页：猫箱朋友圈走 Lynx，星野朋友圈走离线 H5 |
 | 路由与接口规模 | 87 一方 Activity（25 无直接 XML）、96 条 `parallel://`、802 Story API RPC、15 朋友圈 RPC | 168 一方 Activity、62 原生子路由、18 唯一 RN 屏、208 H5 路由、7 实验室入口 | 猫箱靠强类型 Protobuf/RPC，星野靠 REST + RN/H5 模块化路由 |
@@ -27,7 +27,7 @@
 
 ## 二、15 大业务模块逐项对照矩阵
 
-| 模块 | 猫箱 2.39.0 实现与状态特征 | 星野 2.65.213 实现与状态特征 | 代表 PNG 对照 | 对 LunaTavern 的工程建议 |
+| 模块 | 猫箱 2.39.0 实现与状态特征 | 星野 2.65.213 实现与状态特征 | 代表 PNG 对照 | 对 门后街 的工程建议 |
 | --- | --- | --- | --- | --- |
 | 1. 启动与登录 | 100dp 启动动画 + 隐私宿主；手机号/验证码 12 态代码还原；性别与兴趣 52dp 确认键吸底 | 地区版本/隐私/未成年分支；手机页 36 节点互斥分组（号码/验证码/密码/邀请码）；冷启动性别≤3、题材≤5、6 大画风 | 猫箱 [mx-flow-login-04.png](../roleplay-states/maoxiang/flows/reconstructed/mx-flow-login-04.png) · 星野 [s01-02-sms-countdown.png](../../references/xingye-2.65.213/ui-renders/screens/s01-02-sms-countdown.png) | 本地客户端免登录墙；首次使用先看角色与开场白，发消息前再引导配置模型 Key |
 | 2. 首页与发现 | 全屏竖刷卡片流 + 活动展开收起浮标 + 细分原因负反馈；搜索 5 分类与关联作品创作者受限态 | 全屏推荐 + 双列瀑布流（`TopCropImageView` 顶对齐防切头）+ 120fps 右滑引导；搜索 6 类 Tab 与独立重试区（不吞 Tab） | 猫箱 [search-main-fragment-00.png](../roleplay-states/maoxiang/native/search-main-fragment-00.png) · 星野 [s03-02-waterfall-square.png](../../references/xingye-2.65.213/ui-renders/screens/s03-02-waterfall-square.png) | 融合星野顶对齐瀑布流与猫箱全屏刷卡；搜索异常时保留顶部筛选栏，仅列表区报错重试 |
@@ -40,7 +40,7 @@
 | 9. 陪伴玩法 | 心动指令（小剧场/日记/查手机/自定义）、手机聊天、陪伴空间（触摸待实机验）、有效轮数礼物 | 聊天实验室：TA 的手机（15 子应用+轮次进度条）、秘密空间（无新对话不自动跑）、穿搭部件拆解+耐久、时刻同款回跳 | 猫箱 [playmode/原生见 04 详版](../../references/parallel-odyssey-2.39.0/04-maoxiang-ui-states-spec.md) · 星野 [s17-01-phone-desktop.png](../../references/xingye-2.65.213/ui-renders/screens/s17-01-phone-desktop.png) | 轻量借鉴「基于聊天生成角色日记/心声卡」，不引入复杂耐久与次卡经济 |
 | 10. 语音与社交 | 字节 SAMI + 11.18 MB 音效库，后台通话、推荐流预加载 TTS、跳过括号朗读；最近列表移除与按轮删消息分离；参演授权 | 声网 Agora RTC（30+ MB）含口型同步/空间音频/哄睡定时，通话中无缝切文字；多智能体群聊排序与关系；会话漫游同步与空态容器分离 | 猫箱 [fragment-bot-real-time-call-00.png](../roleplay-states/maoxiang/native/fragment-bot-real-time-call-00.png) · 星野 [s13-03-call-text-input.png](../../references/xingye-2.65.213/ui-renders/screens/s13-03-call-text-input.png) | 不接重型 RTC；用 BYOK 流式 TTS 朗读单条气泡（借鉴猫箱跳过括号配置），并引入群聊发言排序 |
 | 11. 衍生内容 | 聊天转小说/手帐（跳回原文）、转广播剧（熄屏收听）、对话快照浮动多任务卡、8 阶段记忆卡、合拍、可接管扮演的分享剧情 | 多选聊天蒸馏记忆/笔记/文章/高亮视频；实体「星途札记」（建议 100–300 条）；视频生成、审核、配置到角色三态分离 | 猫箱 [layout-dialogue-snapshot-float-00.png](../roleplay-states/maoxiang/native/layout-dialogue-snapshot-float-00.png) · 星野 [s12-04-novel-reader.png](../../references/xingye-2.65.213/ui-renders/screens/s12-04-novel-reader.png) | 引入「多选消息 → 一键整理章节手账（可跳回原轮次）」与后台异步任务 ID 持久化 |
-| 12. 商业化与成长 | 猫粮 + VIP/SVIP + 单角色会员 + 激励视频；锁深度思考、记忆编辑、聊天能量；生成失败单独走资源退回态 | 星钻 + 星月/星辰卡 + 多家广告聚合 + 星念抽卡二级市场 + 星守望；多套并存成长体系；每日签到 4 态含双倍激励弹窗 | 猫箱 [ui-watch-ad-for-coin-01.png](../roleplay-states/maoxiang/native/ui-watch-ad-for-coin-01.png) · 星野 [s26-01-vip-non-member.png](../../references/xingye-2.65.213/ui-renders/screens/s26-01-vip-non-member.png) | **核心反模式红线**：两家都在深度思考、记忆编辑、重说回溯上设付费墙；LunaTavern 全部本地免费是最大差异化优势 |
+| 12. 商业化与成长 | 猫粮 + VIP/SVIP + 单角色会员 + 激励视频；锁深度思考、记忆编辑、聊天能量；生成失败单独走资源退回态 | 星钻 + 星月/星辰卡 + 多家广告聚合 + 星念抽卡二级市场 + 星守望；多套并存成长体系；每日签到 4 态含双倍激励弹窗 | 猫箱 [ui-watch-ad-for-coin-01.png](../roleplay-states/maoxiang/native/ui-watch-ad-for-coin-01.png) · 星野 [s26-01-vip-non-member.png](../../references/xingye-2.65.213/ui-renders/screens/s26-01-vip-non-member.png) | **核心反模式红线**：两家都在深度思考、记忆编辑、重说回溯上设付费墙；门后街 全部本地免费是最大差异化优势 |
 | 13. 个人中心与治理 | 本人/访客双头、合集、两级评论；未成年人设密/时间锁/宵禁；隐私四独立开关；审核分 5 态（作者删作品部分允旧用户续聊） | 69 节点多背景层个人主页、全局人设防覆盖开关、背包装扮；4 位未成年密码；举报与创作者申诉独立进度轴 | 猫箱 [teen-protection-activity-set-password-00.png](../roleplay-states/maoxiang/native/teen-protection-activity-set-password-00.png) · 星野 [s27-03-edit-profile-sheet.png](../../references/xingye-2.65.213/ui-renders/screens/s27-03-edit-profile-sheet.png) | 借鉴「全局用户人设不覆盖已定制角色设定」与按使用频率分组的设置页 |
 | 14. 全局组件与异常 | `SendLifecycleTerminalState` 区分请求/展示超时；贴纸区分整页与单项失败；应用内推送高优先级队列 | `IChatAnimationQueueService` 防动效打架；区分整页加载失败、状态查询失败与局部操作等待 | 猫箱 [ui-common-dialog-layout-00.png](../roleplay-states/maoxiang/native/ui-common-dialog-layout-00.png) · 星野 [s25-04-checkin-skeleton-error.png](../../references/xingye-2.65.213/ui-renders/screens/s25-04-checkin-skeleton-error.png) | 统一建立「整页失败 / 局部失败 / 查询重试」三层错误反馈规范，绝不吞错误或覆写损坏数据 |
 | 15. 独有功能 | 演出剧场（`PerformChatActivity`）、AI 互动漫剧投票续集、合拍、可接管扮演的对话剧情、豆包角色迁移（2026-10-15 已结束） | **星野市（TxWorld）**（居民/≤8 人群聊/朋友圈三层解耦）、**Xclaw 独立智能体空间**（隔离存档+定时心跳+QQ/微信桥接）、星念抽卡与二级交易 | 猫箱 [drama-layout-interactive-branch-video-end-00.png](../roleplay-states/maoxiang/native/drama-layout-interactive-branch-video-end-00.png) · 星野 [s19-04-txworld-resident-rules.png](../../references/xingye-2.65.213/ui-renders/screens/s19-04-txworld-resident-rules.png) | 仅汲取星野市的关系解耦思路与猫箱的演出剧场视觉；不盲目复制重运营生态与外部渠道桥接 |
@@ -58,7 +58,7 @@
 
 ---
 
-## 四、视觉与动效双体系融合建议（面向 LunaTavern）
+## 四、视觉与动效双体系融合建议（面向 门后街）
 
 - **色彩与遮罩融合**：采纳星野暗黑底布 `#121214` + 90%→35% 五级柔白字阶（护眼防刺眼）+ `TopCropImageView` 顶对齐防切头；叠合猫箱 4 段纯渐变立绘遮罩（顶 120/200dp + 亮图 20% 暗层 + 底 72/96dp）与气泡零实时毛玻璃，保障 120Hz 帧率稳定。
 - **动效双性格表**：高频工具与快捷面板采用猫箱的干脆不对称曲线（进 `200ms` 仅滑后 60% / 出 `150ms`）与 IM↔AVG `500ms` 纯透明柔切；重要底部面板与弹窗采用星野的二段轻弹起跳（`233ms`）+ 极速纯淡出（`167ms`），掉帧时统一降级纯淡入淡出。

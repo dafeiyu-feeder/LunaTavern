@@ -1,4 +1,4 @@
-# LunaTavern v1.7.0 副模型、定向重说、软重置与世界书时序规范
+# 门后街 v1.7.0 副模型、定向重说、软重置与世界书时序规范
 
 开发规范 06 · 实施版 · 2027-01-01 · Android 基线 `321ccba38` (v1.6.0+10)
 
@@ -6,7 +6,7 @@
 
 ## 1. 目标与范围
 
-将类星野与猫箱 18 款竞品调研中回报最高的 4 项工程与体验拼图落地至 **LunaTavern v1.7.0**，同时保持 Rust Core（`crates/luna-core`）、FFI（`crates/luna-ffi`）与 Dart Fallback（`apps/flutter_app/lib/core/rust_bridge.dart`）三层严格一致，严守 SillyTavern V2/V3 兼容与本地零破坏数据契约。
+将类星野与猫箱 18 款竞品调研中回报最高的 4 项工程与体验拼图落地至 **门后街 v1.7.0**，同时保持 Rust Core（`crates/luna-core`）、FFI（`crates/luna-ffi`）与 Dart Fallback（`apps/flutter_app/lib/core/rust_bridge.dart`）三层严格一致，严守 SillyTavern V2/V3 兼容与本地零破坏数据契约。
 
 ### 范围清单
 1. **轻量副模型槽位（Auxiliary Model）**：

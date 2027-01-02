@@ -19,7 +19,7 @@ Hemini 原有 54 个提示条目、两组提示顺序、34 条正则和一套设
 
 ## 原版迁移 P0
 
-新预设显示名和交付文件名分别为 **hfeilong**、`hfeilong.json`。继续使用 LunaTavern 可导入的 Chat Completion JSON。用独立身份创建，不覆盖 Hemini、用户副本或已有聊天的预设绑定。为派生版记录稳定标识与版本，不能仅靠可修改的显示名识别。
+新预设显示名和交付文件名分别为 **hfeilong**、`hfeilong.json`。继续使用 门后街 可导入的 Chat Completion JSON。用独立身份创建，不覆盖 Hemini、用户副本或已有聊天的预设绑定。为派生版记录稳定标识与版本，不能仅靠可修改的显示名识别。
 
 ### 保留边界
 

@@ -1,4 +1,4 @@
-# LunaTavern v1.6.0 沉浸体验与核心玩法升级规范
+# 门后街 v1.6.0 沉浸体验与核心玩法升级规范
 
 开发规范 04 · 实施版 · 2027-01-01 · Android 基线 `38fc69143` (v1.5.0+9)
 
@@ -6,7 +6,7 @@
 
 ## 1. 目标与范围
 
-将星野（v2.65.213）与猫箱（v2.39.0）两份全维度拆包中经过验证、适合轻量单栈（Flutter + Rust）落地的视觉、动效与角色扮演核心玩法整合进 **LunaTavern v1.6.0**，同时严守现有阅读规范（`docs/mobile-chat-reading.md`）、聊天篇幅与分支规范（`docs/03-chat-controls-spec.md`）与 SillyTavern V2 数据兼容边界。
+将星野（v2.65.213）与猫箱（v2.39.0）两份全维度拆包中经过验证、适合轻量单栈（Flutter + Rust）落地的视觉、动效与角色扮演核心玩法整合进 **门后街 v1.6.0**，同时严守现有阅读规范（`docs/mobile-chat-reading.md`）、聊天篇幅与分支规范（`docs/03-chat-controls-spec.md`）与 SillyTavern V2 数据兼容边界。
 
 ### 范围边界
 - **做（P0 视觉与动效）**：
