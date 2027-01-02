@@ -87,3 +87,18 @@ references/**/unpacked/
 references/**/*.apk
 references/**/*.xapk
 references/**/*.apks
+
+# Bulk screenshot captures and acceptance shots (kept local, too large for git)
+design/2027-01-01-android-captures/
+design/roleplay-states/
+references/**/ui-renders/
+acceptance/
+
+# HTML atlases with embedded base64 screenshots (same nature as ui-renders)
+references/**/*-ui-atlas.html
+design/maoxiang-ui-239/index.html
+design/2027-01-01-story/index.html
+
+# Local analysis venv and tooling state
+design/roleplay-comparison/.venv-analytics/
+.mirasim/
