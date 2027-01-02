@@ -1,3 +1,4 @@
+import { OFFICIAL_CREATOR } from '../../brand.js';
 import type { GenerationMessage } from '../../contracts/modes.js';
 import type { ChatMessage, LunaCharacter, StoryMemoryEntry } from '../../types/index.js';
 import type { LunaPlugin } from '../types.js';
@@ -55,7 +56,7 @@ export const storyMemoryPlugin: LunaPlugin = {
     name: '剧情记忆库 (Story Memory)',
     version: '1.0.0',
     description: '将长期剧情总结注入对话上下文，并在聊天抽屉提供记忆管理与一键摘要入口。',
-    author: 'LunaTavern',
+    author: OFFICIAL_CREATOR,
     isBuiltin: true,
     defaultEnabled: true,
     defaultSettings: {

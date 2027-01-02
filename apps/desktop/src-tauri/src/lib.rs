@@ -23,7 +23,7 @@ fn http_client() -> &'static reqwest::Client {
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
     CLIENT.get_or_init(|| {
         reqwest::Client::builder()
-            .user_agent(format!("LunaTavern-Desktop/{}", luna_core::version()))
+            .user_agent(format!("Otherlane-Desktop/{}", luna_core::version()))
             .build()
             .expect("failed to build reqwest client")
     })
@@ -334,5 +334,5 @@ pub fn run() {
             luna_http_stream_start
         ])
         .run(tauri::generate_context!())
-        .expect("error while running LunaTavern Tauri application");
+        .expect("error while running Otherlane Tauri application");
 }

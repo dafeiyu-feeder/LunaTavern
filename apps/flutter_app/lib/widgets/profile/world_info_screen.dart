@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/brand.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import 'luna_glass_ui.dart';
@@ -189,7 +190,7 @@ class WorldInfoScreen extends StatelessWidget {
       await shareTextAsFile(
         filename: '${book.name}_world_info.json',
         content: jsonStr,
-        subject: 'LunaTavern 世界书: ${book.name}',
+        subject: '${AppBrand.displayName} 世界书: ${book.name}',
         mimeType: 'application/json',
       );
     } catch (e) {

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/brand.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import 'luna_glass_ui.dart';
@@ -85,7 +86,7 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
       name: _nameCtrl.text.trim().isEmpty ? '自定义主题' : _nameCtrl.text.trim(),
       base: _isDark ? 'dark' : 'light',
       author: context.read<AppState>().activePersona.name,
-      description: '通过 LunaTavern 主题工坊定制',
+      description: '通过 ${AppBrand.appName} 主题工坊定制',
       isBuiltin: false,
       tokens: {
         'bgPrimary': colorToHex(bgPrimary),
@@ -171,7 +172,7 @@ class _ThemeStudioScreenState extends State<ThemeStudioScreen> {
     await shareTextAsFile(
       filename: '${active.id}_theme.json',
       content: raw,
-      subject: 'LunaTavern 主题包: ${active.name}',
+      subject: '${AppBrand.displayName} 主题包: ${active.name}',
       mimeType: 'application/json',
     );
   }

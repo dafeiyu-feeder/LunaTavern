@@ -1,6 +1,7 @@
+import { OFFICIAL_CREATOR } from '../brand';
 /**
  * Built-in curated Chinese seed characters and standalone World Info lorebooks
- * for LunaTavern.
+ * for Otherlane.
  *
  * All interfaces here are intentionally self-contained and structurally
  * compatible with `@lunatavern/core`'s `LunaCharacter` and `WorldInfoBook`
@@ -328,7 +329,7 @@ export const SEED_CHARACTERS: SeedCharacterData[] = [
         createdAt: SEED_TIMESTAMP - 1000,
         updatedAt: SEED_TIMESTAMP - 1000,
         worldBookIds: ['wb_neoport_cyberpunk'],
-        creator: 'LunaTavern 官方精选',
+        creator: OFFICIAL_CREATOR,
         character_version: '1.0.0',
         tags: ['赛博朋克', '黑客少女', '机械义体', '科幻悬疑', '搭档'],
         creator_notes:
@@ -400,7 +401,7 @@ export const SEED_CHARACTERS: SeedCharacterData[] = [
         createdAt: SEED_TIMESTAMP - 3000,
         updatedAt: SEED_TIMESTAMP - 3000,
         worldBookIds: ['wb_crimson_gothic'],
-        creator: 'LunaTavern 官方精选',
+        creator: OFFICIAL_CREATOR,
         character_version: '1.0.0',
         tags: ['西幻哥特', '血族女伯爵', '银发红瞳', '暗黑浪漫'],
         creator_notes:
@@ -472,7 +473,7 @@ export const SEED_CHARACTERS: SeedCharacterData[] = [
         createdAt: SEED_TIMESTAMP - 4000,
         updatedAt: SEED_TIMESTAMP - 4000,
         worldBookIds: ['wb_xinghai_campus'],
-        creator: 'LunaTavern 官方精选',
+        creator: OFFICIAL_CREATOR,
         character_version: '1.0.0',
         tags: ['校园治愈', '温柔学姐', '深夜电台', '日常陪伴', '情绪价值'],
         creator_notes:

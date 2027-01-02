@@ -213,7 +213,7 @@ class CharacterBookV2 {
   };
 }
 
-/// Complete LunaTavern Character matching SillyTavern Character Card V2 + Luna UI metadata.
+/// Complete Otherlane Character matching SillyTavern Character Card V2 + Otherlane UI metadata.
 class LunaCharacter {
   final String id;
   final String name;

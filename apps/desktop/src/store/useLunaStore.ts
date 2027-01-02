@@ -41,6 +41,7 @@ import {
     type CoreRuntimeInfo,
 } from '../bridge/tauriBridge';
 import { BUILTIN_THEME_PACKS, DEFAULT_PERSONA, desktopRepo } from '../db/repository';
+import { BACKUP_FILENAME_PREFIX } from '../brand';
 
 export type DesktopTab = 'discover' | 'chat' | 'create' | 'settings';
 export type DiscoverMode = 'grid' | 'maobox';
@@ -1243,7 +1244,7 @@ export const useLunaStore = create<LunaDesktopState>((set, get) => ({
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `lunatavern-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `${BACKUP_FILENAME_PREFIX}-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         URL.revokeObjectURL(url);
         get().showToast('完整备份 JSON 已导出', 'success');

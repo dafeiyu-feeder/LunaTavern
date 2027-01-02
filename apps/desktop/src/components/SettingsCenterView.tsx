@@ -29,6 +29,7 @@ import {
     type WorldInfoBook,
 } from '@lunatavern/core';
 import { useLunaStore } from '../store/useLunaStore';
+import { COMMUNITY_AUTHOR, BRAND_NAME } from '../brand';
 
 type SettingsSection =
     | 'modes'
@@ -45,7 +46,7 @@ const SAMPLE_PLUGIN_JSON = JSON.stringify(
         name: '电影感旁白增强插件',
         version: '1.0.0',
         description: '为对话注入自定义宏 {{mood}} 与电影镜头感提示词',
-        author: 'Community',
+        author: COMMUNITY_AUTHOR,
         macros: {
             mood: '月光微凉、氛围克制而细腻',
         },
@@ -303,13 +304,13 @@ export const SettingsCenterView: React.FC = () => {
                                             {
                                                 mode: 'self-hosted' as const,
                                                 title: 'Mode 2 · 自托管 Rust 后端',
-                                                desc: '连接自建 LunaTavern Rust 服务器，多端共享对话、世界书与角色库。',
+                                                desc: '连接自建 Rust 服务器，多端共享对话、世界书与角色库。',
                                                 icon: Server,
                                             },
                                             {
                                                 mode: 'cloud' as const,
                                                 title: 'Mode 3 · 云端社区',
-                                                desc: '对接 LunaTavern Cloud 角色广场、主题/插件商店与加密云同步。',
+                                                desc: `对接 ${BRAND_NAME} Cloud 角色广场、主题/插件商店与加密云同步。`,
                                                 icon: Globe,
                                             },
                                         ] as const

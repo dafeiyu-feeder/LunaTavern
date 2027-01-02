@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Default desktop capabilities for LunaTavern Tauri v2",
+  "description": "Default desktop capabilities for Otherlane Tauri v2",
   "windows": ["main"],
   "permissions": [
     "core:default",

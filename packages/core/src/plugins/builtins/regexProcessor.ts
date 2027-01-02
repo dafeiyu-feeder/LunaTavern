@@ -1,3 +1,4 @@
+import { OFFICIAL_CREATOR } from '../../brand.js';
 import { applyRegexScripts } from '../../regex/engine.js';
 import type { LunaPlugin } from '../types.js';
 
@@ -10,7 +11,7 @@ export const regexProcessorPlugin: LunaPlugin = {
     name: '正则美化引擎 (Regex Processor)',
     version: '1.0.0',
     description: '兼容 SillyTavern 正则脚本，支持在消息显示、用户输入和提示词构建阶段自动替换文本。',
-    author: 'LunaTavern',
+    author: OFFICIAL_CREATOR,
     isBuiltin: true,
     defaultEnabled: true,
     defaultSettings: {

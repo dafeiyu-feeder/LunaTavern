@@ -31,7 +31,7 @@ import { estimateTokens, generateId } from '../utils/id.js';
  */
 export const DEFAULT_CHAT_PRESET: ChatCompletionPreset = {
     id: 'luna-default-rp',
-    name: 'Luna 沉浸角色扮演 (默认)',
+    name: '门后街 沉浸角色扮演 (默认)',
     temperature: 0.85,
     top_p: 0.92,
     top_k: 40,
@@ -147,7 +147,7 @@ function retainedSampling(source: Record<string, unknown>): Record<string, unkno
 
 /**
  * Imports a SillyTavern Chat Completion preset JSON (OpenAI / Claude / Custom preset export)
- * or a Luna ChatCompletionPreset into a normalized `ChatCompletionPreset`.
+ * or an Otherlane ChatCompletionPreset into a normalized `ChatCompletionPreset`.
  */
 export function importSTPresetJson(raw: unknown, name?: string): ChatCompletionPreset {
     if (!raw || typeof raw !== 'object') {

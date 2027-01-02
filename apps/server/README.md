@@ -1,18 +1,18 @@
-# LunaTavern Server Architecture (Mode 2 & Mode 3 Blueprint)
+# Otherlane Server Architecture (Mode 2 & Mode 3 Blueprint)
 
-`apps/server` is the future rewritten **Rust** backend for **LunaTavern**, designed to share the exact core engine (`crates/luna-core`) — models, SillyTavern V2 PNG codec, World Info activation, Macro & Regex engines, Prompt Builder, and plugin helpers — alongside:
+`apps/server` is the future rewritten **Rust** backend for **Otherlane**, designed to share the exact core engine (`crates/luna-core`) — models, SillyTavern V2 PNG codec, World Info activation, Macro & Regex engines, Prompt Builder, and plugin helpers — alongside:
 
 - **Android (Flagship APK)**: Flutter (Dart) calling `crates/luna-ffi` (`libluna_core.so`) via `dart:ffi`
 - **Desktop (Windows / macOS / Linux)**: Tauri v2 (`pnpm` + React + Rust) linking `crates/luna-core` directly
 - **Backend (Mode 2 Self-Hosted / Mode 3 Cloud)**: Rust HTTP/WebSocket server linking `crates/luna-core` directly (with `@lunatavern/core` TypeScript parity kept in `packages/core` for browser/WebView fallbacks)
 
-> **Note:** Legacy SillyTavern files at the repository root (`server.js`, `src/`, `public/`) remain untouched for upstream reference. `apps/server` is a clean-slate Rust service designed around LunaTavern's three-mode architecture.
+> **Note:** Legacy SillyTavern files at the repository root (`server.js`, `src/`, `public/`) remain untouched for upstream reference. `apps/server` is a clean-slate Rust service designed around Otherlane's three-mode architecture.
 
 ---
 
 ## Three-Mode Architecture Overview
 
-LunaTavern clients (`apps/flutter_app` Android, `apps/desktop` Tauri v2, and web clients) program strictly against three interfaces (`IDataRepository`, `IGenerationProvider`, `ISyncProvider`):
+Otherlane clients (`apps/flutter_app` Android, `apps/desktop` Tauri v2, and web clients) program strictly against three interfaces (`IDataRepository`, `IGenerationProvider`, `ISyncProvider`):
 
 | Mode | Name | `IDataRepository` | `IGenerationProvider` | `ISyncProvider` |
 | --- | --- | --- | --- | --- |

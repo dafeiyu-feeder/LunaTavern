@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { generateId, type LunaCharacter } from '@lunatavern/core';
 import { useLunaStore } from '../store/useLunaStore';
+import { BRAND_OWNER } from '../brand';
 import { SEED_CATEGORIES } from '../data/seedCharacters';
 
 export const CreateStudioView: React.FC = () => {
@@ -46,7 +47,7 @@ export const CreateStudioView: React.FC = () => {
         post_history_instructions: '',
         alternate_greetings: [],
         tags: [],
-        creator: 'LunaTavern Studio',
+        creator: `${BRAND_OWNER} Studio`,
         character_version: '1.0',
         extensions: {},
         worldBookIds: [],

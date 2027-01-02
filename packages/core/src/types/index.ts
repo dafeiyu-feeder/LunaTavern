@@ -1,5 +1,5 @@
 /**
- * Core TypeScript domain models for LunaTavern.
+ * Core TypeScript domain models for Otherlane.
  * Designed for full SillyTavern V2 / World Info / Preset / Regex compatibility
  * alongside MaoBox/Xingye-inspired mobile UI metadata and three-mode extensibility.
  */
@@ -127,8 +127,8 @@ export interface CharacterCardV2 {
 }
 
 /**
- * LunaTavern Character entity: combines full SillyTavern V2 fields
- * with Luna UI metadata for discovery cards, full-screen portraits, and lorebooks.
+ * Otherlane Character entity: combines full SillyTavern V2 fields
+ * with Otherlane UI metadata for discovery cards, full-screen portraits, and lorebooks.
  */
 export interface LunaCharacter extends CharacterCardV2Data {
     id: string;

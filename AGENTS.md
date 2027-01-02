@@ -2,7 +2,7 @@
 
 ## 项目概览
 
-LunaTavern 是兼容 SillyTavern 数据格式的 AI 角色扮演客户端。Android 是主要发布平台，桌面端共享 Rust 核心。当前模式在本地保存数据，设备直连用户配置的模型服务。
+门后街 · Otherlane 是兼容 SillyTavern 数据格式的 AI 角色扮演客户端。Android 是主要发布平台，桌面端共享 Rust 核心。当前模式在本地保存数据，设备直连用户配置的模型服务。
 
 **每次实现新功能，必须在同一变更中更新根 [README.md](README.md)。** 在对应章节写清用途、操作入口和适用平台。交付前核对步骤与链接，缺少更新视为未完成。
 
@@ -51,7 +51,7 @@ cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml
 
 ## 代码约定与常用模式
 
-- 保持文件现有格式，代码注释用英文，Luna 界面用中文。Dart 文件名用 `snake_case`，类型用 `UpperCamelCase`，私有成员用 `_lowerCamelCase`。用 `dart format` 格式化改动文件，沿用 `material_ui` 组件。
+- 保持文件现有格式，代码注释用英文，门后街界面用中文。Dart 文件名用 `snake_case`，类型用 `UpperCamelCase`，私有成员用 `_lowerCamelCase`。用 `dart format` 格式化改动文件，沿用 `material_ui` 组件。
 - 通过 `AppState` 构造器注入仓库、桥接层和生成服务。界面用 `context.watch` 订阅、`context.read` 执行动作，不直接读写文件。跨 `await` 使用界面上下文前检查 `mounted`。
 - 用 `await for` 消费生成流，保留 `CancelToken` 取消路径，区分无响应与部分输出后失败。不要吞掉持久化错误或用空集合覆盖损坏的数据。
 - Rust 函数用 `snake_case`，核心返回 `LunaResult<T>`。FFI 返回 `ok` 与 `data` 或 `error`，调用方在 `finally` 中用 `luna_free_string` 释放 Rust 返回的字符串。
@@ -61,7 +61,7 @@ cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml
 
 - Android：`apps/flutter_app/lib/main.dart` 是入口；`lib/state/app_state.dart` 管理会话和生成；`lib/core/contracts/modes.dart` 定义接口；`lib/core/rust_bridge.dart` 绑定原生库。后三个路径相对 `apps/flutter_app/`。
 - 共享逻辑：`crates/luna-core/src/prompt.rs` 负责编排，`crates/luna-ffi/src/lib.rs` 导出 `luna_*`。桌面命令在 `apps/desktop/src-tauri/src/lib.rs`，状态在 `apps/desktop/src/store/useLunaStore.ts`。
-- Android 版本只改 `apps/flutter_app/pubspec.yaml` 的 `version`，同步递增构建号。签名与 SDK 配置在 `apps/flutter_app/android/app/build.gradle.kts`，构建步骤见 [架构与构建指南](LUNA_ARCHITECTURE.md)。
+- Android 版本只改 `apps/flutter_app/pubspec.yaml` 的 `version`，同步递增构建号。签名与 SDK 配置在 `apps/flutter_app/android/app/build.gradle.kts`，构建步骤见 [架构与构建指南](ARCHITECTURE.md)。
 
 ## 运行环境与工具
 
@@ -70,7 +70,7 @@ cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml
 
 ## 测试与验收
 
-- 上游 PR 检查不覆盖 Luna。按影响范围运行 `flutter_test`、Cargo 集成测试和 Vitest。共享算法改动要对照 Rust、Dart 回退和 TypeScript 的对应行为；覆盖旧数据、失败路径和受影响的调用方。
+- 上游 PR 检查不覆盖门后街。按影响范围运行 `flutter_test`、Cargo 集成测试和 Vitest。共享算法改动要对照 Rust、Dart 回退和 TypeScript 的对应行为；覆盖旧数据、失败路径和受影响的调用方。
 - `test/luna_core_test.dart` 找不到宿主机动态库时会静默跳过原生用例。先编译 `luna-ffi` 并确认库存在，再报告 FFI 通过。界面改动要实际操作小屏页面，区分组件渲染和真机测试。
 - 测试用临时目录和模拟请求，禁止读取 `secrets.json` 或提交真实聊天、密钥、签名文件及构建产物。仅改上游时使用 `npm run lint`、`npm run test:unit --prefix tests` 和隔离环境中的 Playwright。
 

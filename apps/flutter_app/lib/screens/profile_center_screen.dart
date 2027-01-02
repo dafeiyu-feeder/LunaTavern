@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/contracts/modes.dart';
+import '../core/brand.dart';
 import '../models/models.dart';
 import '../plugins/plugins.dart';
 import '../state/app_state.dart';
@@ -46,7 +47,7 @@ class _ProfileCenterScreenState extends State<ProfileCenterScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                '自部署 LunaTavern 后端（接口预留）',
+                '自部署 ${AppBrand.appName} 后端（接口预留）',
                 style: TextStyle(color: theme.textPrimary, fontSize: 16, fontWeight: FontWeight.w700),
               ),
             ),
@@ -58,7 +59,7 @@ class _ProfileCenterScreenState extends State<ProfileCenterScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '模式 2 面向自建 Rust LunaTavern 服务端（基于统一 DataRepository / SyncProvider 契约），支持多端同步与服务端 API 代理。你可以先预填端点地址，待后端上线后无缝切换。',
+                '模式 2 面向自建 Rust ${AppBrand.appName} 服务端（基于统一 DataRepository / SyncProvider 契约），支持多端同步与服务端 API 代理。你可以先预填端点地址，待后端上线后无缝切换。',
                 style: TextStyle(color: theme.textSecondary, fontSize: 12, height: 1.45),
               ),
               const SizedBox(height: 12),
@@ -317,7 +318,7 @@ class _ProfileCenterScreenState extends State<ProfileCenterScreen> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          'LunaTavern',
+                          AppBrand.displayName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -455,7 +456,7 @@ class _ProfileCenterScreenState extends State<ProfileCenterScreen> {
           Divider(color: theme.textSecondary.withValues(alpha: 0.14), height: 18),
           _ModeRow(
             icon: Icons.dns_rounded,
-            title: '模式 2 · 自部署 LunaTavern 后端',
+            title: '模式 2 · 自部署 ${AppBrand.appName} 后端',
             subtitle: state.selfHostedUrl.isNotEmpty
                 ? '已预配端点：${state.selfHostedUrl} · 接口已预留，即将推出'
                 : '接口已预留，即将推出（点击可预填自建 Rust 服务端地址）',
@@ -468,13 +469,13 @@ class _ProfileCenterScreenState extends State<ProfileCenterScreen> {
           Divider(color: theme.textSecondary.withValues(alpha: 0.14), height: 18),
           _ModeRow(
             icon: Icons.cloud_sync_rounded,
-            title: '模式 3 · 云端角色社区与同步',
+            title: '模式 3 · ${AppBrand.communityName}',
             subtitle: '接口已预留，即将推出（跨设备增量同步与角色/插件工坊）',
             badgeLabel: '即将推出',
             badgeColor: theme.accent,
             active: false,
             themePack: theme,
-            onTap: () => showLunaSnack(context, '云端角色社区与多端同步接口已预留，敬请期待'),
+            onTap: () => showLunaSnack(context, '${AppBrand.communityName} 与多端同步接口已预留，敬请期待'),
           ),
         ],
       ),

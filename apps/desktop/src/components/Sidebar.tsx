@@ -11,6 +11,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useLunaStore, type DesktopTab } from '../store/useLunaStore';
+import { BRAND_NAME } from '../brand';
 
 const NAV_ITEMS: Array<{ id: DesktopTab; label: string; sub: string; icon: React.ComponentType<{ className?: string }> }> = [
     { id: 'discover', label: '发现', sub: 'Discover', icon: Compass },
@@ -48,11 +49,11 @@ export const Sidebar: React.FC = () => {
             {/* Brand Header */}
             <div className="p-4 flex items-center gap-3 border-b border-white/10">
                 <div className="w-10 h-10 rounded-xl overflow-hidden shadow-glow ring-1 ring-white/20 shrink-0">
-                    <img src="/icon.png" alt="LunaTavern" className="w-full h-full object-cover" />
+                    <img src="/icon.png" alt={BRAND_NAME} className="w-full h-full object-cover" />
                 </div>
                 <div className="min-w-0">
                     <div className="font-bold tracking-wide text-base luna-gradient-text truncate">
-                        LunaTavern
+                        {BRAND_NAME}
                     </div>
                     <div className="text-[11px] text-luna-muted flex items-center gap-1 truncate">
                         <Cpu className="w-3 h-3 text-purple-400 shrink-0" />

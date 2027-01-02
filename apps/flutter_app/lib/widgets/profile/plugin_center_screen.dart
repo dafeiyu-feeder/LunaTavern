@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/brand.dart';
 import '../../models/models.dart';
 import '../../plugins/plugins.dart';
 import '../../state/app_state.dart';
@@ -15,7 +16,7 @@ const String kSampleExternalPluginJson = '''{
   "id": "ext.luna.cinematic-narrator",
   "name": "电影感旁白与快捷导演插件",
   "version": "1.0.0",
-  "author": "Luna Community",
+  "author": "${AppBrand.communityName}",
   "description": "注入电影分镜叙事风格、自定义 {{director_tone}} 宏、自动净化多余星号，并在聊天工具栏添加一键导演指令。",
   "promptInjections": [
     {
@@ -51,7 +52,7 @@ const String kSampleExternalPluginJson = '''{
   }
 }''';
 
-/// Plugin Center highlighting LunaTavern's extensible architecture:
+/// Plugin Center highlighting Otherlane's extensible architecture:
 /// 5 built-in standard plugins + runtime JSON external plugin importer,
 /// dynamic per-plugin persistent settings editor, hook/slot badges, and `profileSettings` slot rendering.
 class PluginCenterScreen extends StatelessWidget {

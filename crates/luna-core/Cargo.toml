@@ -3,7 +3,7 @@ name = "luna-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Cross-platform pure Rust core engine for LunaTavern (V2 PNG codec, World Info, Macros, Regex, Prompt Builder, Plugin helpers)"
+description = "Cross-platform pure Rust core engine for Otherlane (V2 PNG codec, World Info, Macros, Regex, Prompt Builder, Plugin helpers)"
 
 [dependencies]
 base64 = "0.22"

@@ -37,6 +37,11 @@ LunaCharacter catalogCharacter(LunaCharacter c) {
       ..remove('pinned')
       ..remove('updatedAt');
     if (jsonEncode(fields) == jsonEncode(current)) return c;
+    // Only an exact pre-rename template may inherit the new attribution.
+    current['creator'] = 'LunaTavern 官方精选';
+    if (jsonEncode(fields) == jsonEncode(current)) {
+      return seed.copyWith(updatedAt: c.updatedAt, pinned: c.pinned);
+    }
   }
   final hash = sha256.convert(utf8.encode(jsonEncode(fields))).toString();
   if (_legacy[c.id] != hash) return c.copyWith(isBuiltin: false);

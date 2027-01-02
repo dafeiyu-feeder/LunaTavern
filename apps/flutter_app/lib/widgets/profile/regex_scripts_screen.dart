@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/brand.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import 'luna_glass_ui.dart';
@@ -47,7 +48,7 @@ class RegexScriptsScreen extends StatelessWidget {
     await shareTextAsFile(
       filename: 'luna_regex_scripts.json',
       content: jsonStr,
-      subject: 'LunaTavern 正则脚本导出',
+      subject: '${AppBrand.displayName} 正则脚本导出',
       mimeType: 'application/json',
     );
   }

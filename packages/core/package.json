@@ -1,7 +1,7 @@
 {
     "name": "@lunatavern/core",
     "version": "1.0.0",
-    "description": "Shared core engine, SillyTavern V2/WorldInfo/Regex/Macro codecs, LLM providers, and plugin runtime for LunaTavern.",
+    "description": "Shared core engine, SillyTavern V2/WorldInfo/Regex/Macro codecs, LLM providers, and plugin runtime for Otherlane.",
     "type": "module",
     "main": "./dist/index.js",
     "types": "./dist/index.d.ts",

@@ -20,6 +20,7 @@ import {
     type WorldInfoBook,
 } from '@lunatavern/core';
 import { SEED_CHARACTERS, SEED_WORLD_BOOKS } from '../data/seedCharacters';
+import { OFFICIAL_CREATOR } from '../brand';
 
 const DB_NAME = 'lunatavern_desktop_v1';
 const DB_VERSION = 1;
@@ -45,7 +46,7 @@ export const BUILTIN_THEME_PACKS: ThemePack[] = [
         id: 'luna-starlight-dark',
         name: '星夜紫 · Starlight',
         description: '默认暗夜磨砂玻璃，紫粉星云渐变光晕',
-        author: 'LunaTavern',
+        author: OFFICIAL_CREATOR,
         base: 'dark',
         isBuiltin: true,
         cssVariables: {
@@ -63,7 +64,7 @@ export const BUILTIN_THEME_PACKS: ThemePack[] = [
         id: 'luna-abyss-cyan',
         name: '深海青 · Cyber Abyss',
         description: '霓虹青蓝冷调，适合科幻与赛博朋克剧本',
-        author: 'LunaTavern',
+        author: OFFICIAL_CREATOR,
         base: 'dark',
         isBuiltin: true,
         cssVariables: {
@@ -81,7 +82,7 @@ export const BUILTIN_THEME_PACKS: ThemePack[] = [
         id: 'luna-amber-ink',
         name: '琥珀墨 · Warm Lantern',
         description: '古风书斋暖烛金棕色调，低对比护眼',
-        author: 'LunaTavern',
+        author: OFFICIAL_CREATOR,
         base: 'dark',
         isBuiltin: true,
         cssVariables: {
@@ -99,7 +100,7 @@ export const BUILTIN_THEME_PACKS: ThemePack[] = [
         id: 'luna-crimson-velvet',
         name: '绯月丝绒 · Crimson',
         description: '暗红玫瑰与深黑丝绒，戏剧感强烈',
-        author: 'LunaTavern',
+        author: OFFICIAL_CREATOR,
         base: 'dark',
         isBuiltin: true,
         cssVariables: {

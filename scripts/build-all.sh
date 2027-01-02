@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_VERSION="${LUNA_APP_VERSION:-$(awk -F '[ +]' '/^version: / { print $2 }' "${ROOT_DIR}/apps/flutter_app/pubspec.yaml")}"
-APK_OUT="${ROOT_DIR}/dist/LunaTavern-v${APP_VERSION}-release.apk"
+APK_OUT="${ROOT_DIR}/dist/Otherlane-v${APP_VERSION}-universal-release.apk"
 
 WITH_NDK=false
 SKIP_APK=false

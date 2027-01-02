@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../core/contracts/modes.dart';
+import '../core/brand.dart';
 import '../models/models.dart';
 import 'event_bus.dart';
 
@@ -229,13 +230,13 @@ class LunaPluginContext {
   }
 }
 
-/// Standard LunaTavern Plugin interface.
+/// Standard Otherlane Plugin interface.
 abstract class LunaPlugin {
   String get id;
   String get name;
   String get version => '1.0.0';
   String get description;
-  String get author => 'LunaTavern';
+  String get author => AppBrand.officialCreator;
   bool get isBuiltin => false;
   bool get defaultEnabled => true;
   Map<String, dynamic> get defaultSettings => const {};

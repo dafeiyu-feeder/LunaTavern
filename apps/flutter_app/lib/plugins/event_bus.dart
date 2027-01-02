@@ -1,4 +1,4 @@
-/// Standard lifecycle event names emitted across LunaTavern.
+/// Standard lifecycle event names emitted across Otherlane.
 abstract final class LunaEvents {
   static const String messageSending = 'message:sending';
   static const String messageSent = 'message:sent';

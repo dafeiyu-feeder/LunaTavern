@@ -1,11 +1,11 @@
-# LunaTavern 领域词表
+# Otherlane 领域词表
 
-统一 LunaTavern 对话预设与聊天阅读的用词。
+统一 Otherlane 对话预设与聊天阅读的用词。
 
 ## 语言
 
 **预设（Preset）**:
-一份 SillyTavern Chat Completion JSON，包含**提示词块**、**提示词顺序**与采样参数；导入后成为 LunaTavern 中的独立副本。
+一份 SillyTavern Chat Completion JSON，包含**提示词块**、**提示词顺序**与采样参数；导入后成为 Otherlane 中的独立副本。
 _Avoid_: 模板, 提示词包, 角色预设
 
 **提示词块（Prompt Block）**:
@@ -41,11 +41,11 @@ _Avoid_: 我的正则
 _Avoid_: 预设正则, 内置规则
 
 **HTML 显示脚本（HTML Display Script）**:
-替换结果含 HTML 标签或样式、面向 SillyTavern 界面渲染的显示类**内嵌正则脚本**；LunaTavern 不套用并标注暂不支持。
+替换结果含 HTML 标签或样式、面向 SillyTavern 界面渲染的显示类**内嵌正则脚本**；Otherlane 不套用并标注暂不支持。
 _Avoid_: 样式脚本
 
 **酒馆助手脚本（TavernHelper Script）**:
-预设 `extensions.tavern_helper` 中的 JavaScript 扩展脚本；LunaTavern 不执行，原样保留并提示。
+预设 `extensions.tavern_helper` 中的 JavaScript 扩展脚本；Otherlane 不执行，原样保留并提示。
 _Avoid_: 插件脚本, 扩展面板
 
 ## 聊天阅读

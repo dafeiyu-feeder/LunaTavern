@@ -1,12 +1,13 @@
+import '../brand.dart';
 import '../../models/models.dart';
 
-/// Three-Mode operational architecture for LunaTavern:
+/// Three-Mode operational architecture for Otherlane:
 /// - [AppMode.local]: Pure local APK, BYOK direct LLM calls, local atomic JSON files.
-/// - [AppMode.selfHosted]: Connects to user's self-hosted Rust LunaTavern server for sync & proxy.
+/// - [AppMode.selfHosted]: Connects to user's self-hosted Rust Otherlane server for sync & proxy.
 /// - [AppMode.cloud]: Managed cloud platform with multi-device delta sync & community hub.
 enum AppMode {
   local('local', '纯本地模式 (BYOK)', '数据仅存本机，直连你配置的 API Key，完全离线可用'),
-  selfHosted('self-hosted', '自建服务器模式', '连接你部署的 Rust LunaTavern 服务端，实现多端同步与代理'),
+  selfHosted('self-hosted', '自建服务器模式', '连接你部署的 Rust ${AppBrand.appName} 服务端，实现多端同步与代理'),
   cloud('cloud', '云端服务模式', '账号体系、跨设备云同步与角色卡/插件工坊（敬请期待）');
 
   final String value;

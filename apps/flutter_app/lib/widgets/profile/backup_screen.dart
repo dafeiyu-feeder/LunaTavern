@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/brand.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import 'luna_glass_ui.dart';
@@ -48,9 +49,9 @@ class _BackupScreenState extends State<BackupScreen> {
 
       final dateTag = DateTime.now().toIso8601String().split('T').first;
       await shareTextAsFile(
-        filename: 'lunatavern_backup_$dateTag.json',
+        filename: '${AppBrand.backupFilePrefix}_$dateTag.json',
         content: raw,
-        subject: 'LunaTavern 整库数据备份 ($dateTag)',
+        subject: '${AppBrand.displayName} 整库数据备份 ($dateTag)',
         mimeType: 'application/json',
       );
       if (mounted) {
@@ -166,7 +167,7 @@ class _BackupScreenState extends State<BackupScreen> {
       await shareTextAsFile(
         filename: '${char.name}_${session.title}.$ext',
         content: content,
-        subject: 'LunaTavern 会话导出: ${session.title}',
+        subject: '${AppBrand.displayName} 会话导出: ${session.title}',
         mimeType: asJsonl ? 'application/x-ndjson' : 'text/plain',
       );
       if (mounted) {

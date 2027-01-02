@@ -1,3 +1,4 @@
+import { OFFICIAL_CREATOR } from '../../brand.js';
 import type { LunaPlugin } from '../types.js';
 
 export interface ReasoningSegment {
@@ -69,7 +70,7 @@ export const reasoningFoldPlugin: LunaPlugin = {
     name: '思维链折叠 (Reasoning Fold)',
     version: '1.0.0',
     description: '自动解析 DeepSeek R1 / Claude / Gemini 的 reasoning_content 与 <think> 思考块并折叠展示。',
-    author: 'LunaTavern',
+    author: OFFICIAL_CREATOR,
     isBuiltin: true,
     defaultEnabled: true,
     defaultSettings: {

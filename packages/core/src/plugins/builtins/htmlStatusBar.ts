@@ -1,3 +1,4 @@
+import { OFFICIAL_CREATOR } from '../../brand.js';
 import type { LunaPlugin } from '../types.js';
 
 export interface HtmlStatusBlock {
@@ -83,7 +84,7 @@ export const htmlStatusBarPlugin: LunaPlugin = {
     name: 'HTML 渲染 · 实验性',
     version: '1.0.0',
     description: '仅在这里预览固定样例，不用于角色聊天。',
-    author: 'LunaTavern',
+    author: OFFICIAL_CREATOR,
     isBuiltin: true,
     defaultEnabled: false,
     setup() {},

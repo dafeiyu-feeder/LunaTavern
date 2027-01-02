@@ -2,7 +2,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
 
-/// Three-mode deployment architecture supported by LunaTavern clients and servers.
+/// Three-mode deployment architecture supported by Otherlane clients and servers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum AppMode {
     #[default]
@@ -469,7 +469,7 @@ pub struct CharacterCardV2 {
     pub data: CharacterCardV2Data,
 }
 
-/// LunaTavern Character entity combining full SillyTavern V2 fields with Luna UI metadata.
+/// Otherlane Character entity combining full SillyTavern V2 fields with Otherlane UI metadata.
 /// Serializes in camelCase for Dart/TS clients and deserializes both camelCase and ST snake_case.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]

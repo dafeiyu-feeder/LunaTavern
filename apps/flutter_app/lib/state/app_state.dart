@@ -111,7 +111,7 @@ class _Reply {
   String reasoning = '';
 }
 
-/// Central reactive state controller for LunaTavern.
+/// Central reactive state controller for Otherlane.
 class AppState extends ChangeNotifier {
   final reading = ReadingStore();
   int readingRevision = 0;

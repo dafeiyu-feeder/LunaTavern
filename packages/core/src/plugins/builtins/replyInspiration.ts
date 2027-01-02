@@ -1,3 +1,4 @@
+import { OFFICIAL_CREATOR } from '../../brand.js';
 import type { GenerationMessage } from '../../contracts/modes.js';
 import type { ChatMessage, LunaCharacter, Persona } from '../../types/index.js';
 import type { LunaPlugin } from '../types.js';
@@ -92,7 +93,7 @@ export const replyInspirationPlugin: LunaPlugin = {
     name: '回复灵感 (Reply Inspiration)',
     version: '1.0.0',
     description: '在聊天输入栏提供一键灵感按钮，结合当前剧情生成 3 条不同风格的候选回复。',
-    author: 'LunaTavern',
+    author: OFFICIAL_CREATOR,
     isBuiltin: true,
     defaultEnabled: true,
     defaultSettings: {

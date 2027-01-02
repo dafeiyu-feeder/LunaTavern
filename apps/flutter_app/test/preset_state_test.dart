@@ -59,6 +59,32 @@ void main() {
   });
   tearDown(() => root.delete(recursive: true));
 
+  test('schema 1 preserves custom names, themes and messages', () async {
+    final session = await state.createNewSession(state.characters.first.id);
+    await state.sendMessage('LunaTavern user text');
+    final data = jsonDecode(await state.exportBackupJson()) as Map;
+    data['schemaVersion'] = 1;
+    data['characters'][0]['creator'] = 'LunaTavern 官方精选';
+    data['characters'][0]['name'] = 'My custom character';
+    data['characters'][1]['creator'] = 'LunaTavern 官方精选';
+    data['presets'][0]['name'] = 'Luna 沉浸角色扮演 (默认)';
+    data['customThemes'] = [
+      {'id': 'legacy', 'name': 'LunaTavern custom theme', 'author': 'test'},
+    ];
+    data['appSettings']['activeThemeId'] = 'legacy';
+    await state.importBackupJson(jsonEncode(data));
+    final restored = jsonDecode(await (await open()).exportBackupJson()) as Map;
+    expect(restored['characters'][0]['creator'], 'LunaTavern 官方精选');
+    expect(restored['characters'][0]['name'], 'My custom character');
+    expect(restored['characters'][1]['creator'], '门后街官方精选');
+    expect(restored['characters'][1]['isBuiltin'], true);
+    expect(restored['presets'][0]['name'], 'Luna 沉浸角色扮演 (默认)');
+    expect(restored['customThemes'][0]['name'], 'LunaTavern custom theme');
+    expect(restored['appSettings']['activeThemeId'], 'legacy');
+    expect(restored['messagesBySession'][session.id],
+        data['messagesBySession'][session.id]);
+  });
+
   test('concurrent replies stay with the session that sent them', () async {
     final a = await state.createNewSession(state.characters.first.id);
     final first = Completer<String>();

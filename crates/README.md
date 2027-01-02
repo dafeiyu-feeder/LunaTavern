@@ -1,6 +1,6 @@
-# LunaTavern Rust Core (`crates/`)
+# Otherlane Rust Core (`crates/`)
 
-Shared cross-platform Rust engine for LunaTavern:
+Shared cross-platform Rust engine for Otherlane:
 
 - **`crates/luna-core`**: Pure Rust library with zero GUI dependencies. Used directly by the Tauri v2 Desktop app (`apps/desktop/src-tauri`) and the future Mode 2/3 Rust server (`apps/server`).
 - **`crates/luna-ffi`**: C-ABI shared/static library (`libluna_core.so`) exposing `luna-core` to the Flutter Android app (`apps/flutter_app`) via `dart:ffi`.

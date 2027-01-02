@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Customizable ThemePack for LunaTavern (MaoBox / Xingye dark glass, light glass, or user imported).
+import '../core/brand.dart';
+
+/// Customizable ThemePack for Otherlane (MaoBox / Xingye dark glass, light glass, or user imported).
 class ThemePack {
   final String id;
   final String name;
@@ -90,7 +92,7 @@ const ThemePack kBuiltinDarkTheme = ThemePack(
   id: 'luna-midnight-glass',
   name: '月影星璃 (深色毛玻璃)',
   base: 'dark',
-  author: 'LunaTavern',
+  author: AppBrand.officialCreator,
   description: 'MaoBox/星野灵感深靛暗夜 + 霓虹紫罗兰毛玻璃沉浸主题',
   isBuiltin: true,
   tokens: {
@@ -112,7 +114,7 @@ const ThemePack kBuiltinLightTheme = ThemePack(
   id: 'luna-aurora-light',
   name: '晨雾瓷白 (浅色玻璃)',
   base: 'light',
-  author: 'LunaTavern',
+  author: AppBrand.officialCreator,
   description: '柔和通透的浅色毛玻璃阅读主题，适合日间长剧情体验',
   isBuiltin: true,
   tokens: {
@@ -134,7 +136,7 @@ const ThemePack kBuiltinCrimsonTheme = ThemePack(
   id: 'luna-crimson-velvet',
   name: '绯月丝绒 (哥特暗红)',
   base: 'dark',
-  author: 'LunaTavern',
+  author: AppBrand.officialCreator,
   description: '深酒红与玫瑰金点缀的暗黑浪漫哥特主题',
   isBuiltin: true,
   tokens: {

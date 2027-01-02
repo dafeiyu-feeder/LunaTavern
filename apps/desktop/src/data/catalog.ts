@@ -20,6 +20,10 @@ export async function catalogCharacter(c: LunaCharacter): Promise<LunaCharacter>
     const seed = SEED_CHARACTERS.find(s => s.id === c.id) as LunaCharacter | undefined;
     const { pinned, updatedAt, ...fields } = c;
     if (seed && JSON.stringify({ ...seed, pinned, updatedAt }) === JSON.stringify(c)) return c;
+    if (seed && c.creator === 'LunaTavern 官方精选') {
+        const previous = { ...seed, pinned, updatedAt, creator: c.creator };
+        if (JSON.stringify(previous) === JSON.stringify(c)) return { ...seed, pinned, updatedAt };
+    }
     const bytes = new TextEncoder().encode(JSON.stringify(fields));
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
     const hash = Array.from(digest, b => b.toString(16).padStart(2, '0')).join('');

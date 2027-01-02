@@ -1,13 +1,13 @@
-# LunaTavern 跨平台架构与构建指南
+# Otherlane 跨平台架构与构建指南
 
-**LunaTavern** 是基于 SillyTavern 核心协议完全重设计的跨平台 AI 角色扮演客户端，采用 **Shared Rust Core + Flutter Android + Tauri v2 Desktop + pnpm Workspace** 架构，完整保留仓库根目录下的原始 SillyTavern 文件不变，所有新工程位于 `crates/`、`apps/`、`packages/` 与 `scripts/`。
+**Otherlane** 是基于 SillyTavern 核心协议完全重设计的跨平台 AI 角色扮演客户端，采用 **Shared Rust Core + Flutter Android + Tauri v2 Desktop + pnpm Workspace** 架构，完整保留仓库根目录下的原始 SillyTavern 文件不变，所有新工程位于 `crates/`、`apps/`、`packages/` 与 `scripts/`。
 
 ---
 
 ## 1. Monorepo 目录结构
 
 ```text
-LunaTavern/
+Otherlane/
 ├── crates/
 │   ├── Cargo.toml                  # Rust Workspace (opt-level="z", LTO, strip)
 │   ├── luna-core/                  # 纯 Rust 核心引擎（零 GUI 依赖，共享给 Android / Desktop / 未来 Server）
@@ -47,7 +47,7 @@ LunaTavern/
 ├── scripts/
 │   └── build-all.sh                # 一键测试、编译 Rust FFI/Desktop/Core 与签名 Android Release APK
 ├── pnpm-workspace.yaml             # pnpm Workspace 定义（packages/core + apps/desktop）
-└── LUNA_ARCHITECTURE.md            # 本文档
+└── ARCHITECTURE.md            # 本文档
 ```
 
 ---
@@ -107,8 +107,8 @@ cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml
 # 6. 编译签名 Android Release APK 并输出到 dist/
 (cd apps/flutter_app && flutter build apk --release)
 mkdir -p dist
-cp apps/flutter_app/build/app/outputs/flutter-apk/app-release.apk dist/LunaTavern-release.apk
-bash scripts/verify-apk.sh dist/LunaTavern-release.apk
+cp apps/flutter_app/build/app/outputs/flutter-apk/app-release.apk dist/Otherlane-v1.7.1-universal-release.apk
+bash scripts/verify-apk.sh dist/Otherlane-v1.7.1-universal-release.apk
 ```
 
 ### 4.3 一键全量构建与校验脚本
@@ -129,3 +129,16 @@ export LUNA_KEYSTORE_PATH="$HOME/.config/lunatavern/release.p12"
 export LUNA_KEYSTORE_PASS="$(<"$HOME/.config/lunatavern/release.pass")"
 export LUNA_KEY_ALIAS="lunatavern"
 ```
+
+
+## 品牌与兼容性
+
+门后街 · Otherlane 原名 LunaTavern。只更新新建内容的默认展示名，不改写已保存的角色、聊天、预设或主题。
+
+| 标识 | 保留原因 |
+| --- | --- |
+| com.lunatavern.app、原签名与密钥别名、Kotlin 命名空间 | 覆盖升级、原生入口和桌面应用数据定位 |
+| luna_tavern、lunatavern_desktop_v1、lunatavern_desktop_prefs_v1 | 沿用原数据目录、数据库和偏好设置 |
+| luna.*、extensions.luna | 读取旧插件配置和角色卡扩展 |
+| luna-core、luna-ffi、libluna_core、luna_*、@lunatavern/*、lunatavern_desktop_lib | 保持构建依赖、动态库加载、原生接口和包引用兼容 |
+| LUNA_*、旧服务域名 | 沿用签名与构建环境，不将已有连接改向未经验证的新地址 |

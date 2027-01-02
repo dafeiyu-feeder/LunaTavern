@@ -1,4 +1,4 @@
-# LunaTavern Server API Contract (v1)
+# Otherlane Server API Contract (v1)
 
 This specification defines the REST, Server-Sent Events (SSE), and WebSocket contracts that implement `@lunatavern/core`'s `IDataRepository`, `IGenerationProvider`, and `ISyncProvider` for **Mode 2 (Self-Hosted)** and **Mode 3 (Cloud Community)**.
 

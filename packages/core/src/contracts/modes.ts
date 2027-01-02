@@ -16,10 +16,10 @@ import type {
 } from '../types/index.js';
 
 /**
- * LunaTavern's three-mode architecture:
+ * Otherlane's three-mode architecture:
  * - local: 100% offline/on-device IndexedDB + direct LLM API calls (Phase 1 Android APK)
- * - self-hosted: connects to user's own LunaTavern server (Mode 2)
- * - cloud: connects to LunaTavern Cloud Community & managed sync/marketplace (Mode 3)
+ * - self-hosted: connects to user's own Otherlane server (Mode 2)
+ * - cloud: connects to Otherlane Cloud Community & managed sync/marketplace (Mode 3)
  */
 export type AppMode = 'local' | 'self-hosted' | 'cloud';
 

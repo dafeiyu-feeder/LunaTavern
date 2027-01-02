@@ -4,6 +4,7 @@
  * extensible LLM/Image provider system, three-mode contracts, and plugin runtime.
  */
 
+export * from './brand.js';
 export * from './utils/id.js';
 export * from './types/index.js';
 export * from './contracts/modes.js';

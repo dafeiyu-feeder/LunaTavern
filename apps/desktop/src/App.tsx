@@ -5,6 +5,7 @@ import { DiscoverView } from './components/DiscoverView';
 import { ChatView } from './components/ChatView';
 import { CreateStudioView } from './components/CreateStudioView';
 import { SettingsCenterView } from './components/SettingsCenterView';
+import { BRAND_NAME } from './brand';
 
 export const App: React.FC = () => {
     const initialized = useLunaStore((s) => s.initialized);
@@ -20,8 +21,8 @@ export const App: React.FC = () => {
     if (!initialized) {
         return (
             <div className="h-screen w-screen flex flex-col items-center justify-center bg-luna-bg text-luna-text gap-4">
-                <img src="/icon.png" alt="LunaTavern" className="w-16 h-16 rounded-2xl shadow-glow animate-pulse" />
-                <div className="text-sm text-luna-muted">正在启动 LunaTavern Desktop 引擎...</div>
+                <img src="/icon.png" alt={BRAND_NAME} className="w-16 h-16 rounded-2xl shadow-glow animate-pulse" />
+                <div className="text-sm text-luna-muted">正在启动 {BRAND_NAME} 桌面引擎...</div>
             </div>
         );
     }

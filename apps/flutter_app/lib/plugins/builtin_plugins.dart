@@ -316,7 +316,7 @@ class ReplyInspirationPlugin extends LunaPlugin {
   }
 }
 
-/// Returns fresh instances of all 5 built-in LunaTavern standard plugins.
+/// Returns fresh instances of all 5 built-in Otherlane standard plugins.
 List<LunaPlugin> createBuiltinPlugins({RustBridge? rustBridge}) => [
   ReasoningFoldPlugin(rustBridge: rustBridge),
   RegexProcessorPlugin(rustBridge: rustBridge),

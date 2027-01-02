@@ -8,6 +8,7 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../core/brand.dart';
 import '../models/models.dart';
 import '../plugins/plugins.dart';
 import '../state/app_state.dart';
@@ -174,17 +175,20 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 9),
+                      const SizedBox(width: 5),
                       Expanded(
-                        child: Text(
-                          'LunaTavern',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 18.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.2,
-                            color: pack.textPrimary,
+                        child: FittedBox(
+                          alignment: Alignment.centerLeft,
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            AppBrand.appName,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 18.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.2,
+                              color: pack.textPrimary,
+                            ),
                           ),
                         ),
                       ),

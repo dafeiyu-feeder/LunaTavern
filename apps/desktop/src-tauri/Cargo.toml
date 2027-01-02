@@ -1,8 +1,8 @@
 [package]
 name = "lunatavern-desktop"
 version = "1.0.0"
-description = "LunaTavern Tauri v2 Desktop Wrapper sharing crates/luna-core"
-authors = ["LunaTavern"]
+description = "Otherlane Tauri v2 Desktop Wrapper sharing crates/luna-core"
+authors = ["门后街"]
 edition = "2021"
 
 [lib]

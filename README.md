@@ -1,15 +1,20 @@
-# LunaTavern
+![门后街 · Otherlane 品牌横幅](design/brand/otherlane/readme-banner.png)
 
-LunaTavern 是一款以 Android 为主的 AI 角色扮演客户端。你可以带着 SillyTavern 的角色卡、世界书和对话预设，在手机上直连自己的模型服务，无需部署酒馆服务器。
+# 门后街 · Otherlane
+
+> **门后街 · Otherlane**
+> 原 LunaTavern
+
+门后街（Otherlane）是一款以 Android 为主的本地开源 AI 角色扮演客户端。带上你的 SillyTavern 角色卡、世界书和对话预设，在手机上直连自己配置的模型服务，无需自建酒馆服务器。
 
 [![最新版本](https://img.shields.io/github/v/release/dafeiyu-feeder/LunaTavern)](https://github.com/dafeiyu-feeder/LunaTavern/releases/latest)
 ![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84)
 [![协议](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-**[下载 Android 安装包](https://github.com/dafeiyu-feeder/LunaTavern/releases/latest)** · [从源码构建](LUNA_ARCHITECTURE.md) · [桌面端开发](apps/desktop/README.md)
+**[下载 Android 安装包](https://github.com/dafeiyu-feeder/LunaTavern/releases/latest)** · [从源码构建](ARCHITECTURE.md) · [桌面端开发](apps/desktop/README.md) · [玩家 FAQ](docs/player-faq.md) · [常见排障](docs/troubleshooting.md)
 
 > [!WARNING]
-> **从 v1.0.0 升级到 v1.1.x 时不能覆盖安装。** 签名证书已更换。先在「我的 → 数据备份与酒馆导入导出」中选择「导出整库备份 JSON」，将文件保存到应用目录外，另存重要图片和 API Key。确认备份可用后再卸载旧版，安装新版并从同一页面导入备份。
+> **从 v1.0.0 升级到 v1.1.x 及之后版本时不能覆盖安装。** 当时更换了签名证书。请先在「我的 → 数据备份与酒馆导入导出」中选择「导出整库备份 JSON」，将文件保存到应用目录外，另存重要图片和 API Key。确认备份可用后再卸载旧版，安装新版并从同一页面导入备份。
 
 ```mermaid
 flowchart LR
@@ -22,25 +27,28 @@ flowchart LR
 
 ## 功能亮点
 
-- **角色与剧情**：从林汐、塞拉菲娜、苏小暖开始，或导入 V2 PNG 角色卡。想试试另一条剧情线，可以从已有消息创建聊天分支。
-- **世界书与人设**：按关键词与 `sticky / cooldown / delay` 时序引入背景设定，默认开启「前缀缓存友好模式」将常驻词条与动态词条分离注入以节省输入费用；可为不同故事切换自己扮演的身份。
-- **对话预设**：导入和导出 SillyTavern Chat Completion JSON。设置全局默认，也可以只为某个聊天指定预设。
-- **提示词编排**：搜索、拖动、启用或停用提示词块，调整角色和注入深度。发送前可用未保存的修改和输入框草稿预览。
-- **模型连接与轻量副模型**：支持 OpenAI 兼容接口、Claude 和 Gemini，连接与预设分开管理；Android 支持在「我的 → 多 API 连接方案」额外绑定一个「轻量副模型」，专门负责剧情摘要、事件羁绊、行动选项与软重置收尾（未绑定时自动回退主模型）。
-- **本地数据**：聊天和配置保存在设备上。可导出整库 JSON 备份，也可单独导出角色卡或聊天记录。
+- **角色与剧情**：内置林汐、塞拉菲娜、苏小暖，也支持导入 SillyTavern V2 PNG 角色卡。想试另一条剧情线，可以从已有消息创建聊天分支或保存命名平行存档。
+- **世界书与人设**：按关键词与 `sticky / cooldown / delay` 时序引入背景设定，默认开启「前缀缓存友好模式」，将常驻词条与动态词条分离注入以减少重复输入费用；可为不同故事切换扮演身份。
+- **对话预设**：导入和导出 SillyTavern Chat Completion JSON。可以设为全局默认，也可以只为单个聊天指定预设。
+- **提示词编排**：搜索、拖动、启停提示词块，调整角色和注入深度。发送前可结合未保存修改与输入框草稿实时预览最终提示词。
+- **模型连接与轻量副模型**：支持 OpenAI 兼容接口、Claude 和 Gemini，连接与预设分开管理；Android 可在「我的 → 多 API 连接方案」额外绑定「轻量副模型」，负责剧情摘要、事件羁绊、行动选项与软重置收尾（未绑定时自动回退主模型）。
+- **本地数据与平滑兼容**：聊天与配置保存在本机，支持整库 JSON 备份及单张角色卡、单条聊天导出。从原 LunaTavern 升级后，已有数据、角色、预设、主题与旧版备份继续可用。
+- **适用边界**：本应用不内置免费模型，发消息时上下文直连你选择的模型服务并由对应服务商计费；不执行酒馆助手 JavaScript 脚本，含 HTML 标签的显示类正则默认跳过。
 
 ## 快速安装
 
-在 Android 7.0 或更高版本的设备上打开 [GitHub Releases](https://github.com/dafeiyu-feeder/LunaTavern/releases/latest)，在 **Assets** 中选择一个 APK：
+在 Android 7.0 或更高版本的设备上打开 [GitHub Releases](https://github.com/dafeiyu-feeder/LunaTavern/releases/latest)，在 **Assets** 中选择一个安装包。更名前的版本使用 LunaTavern 文件名前缀，按相同的架构后缀选择：
 
 | 安装包 | 适用设备 |
 | --- | --- |
-| `arm64-release.apk` 结尾 | 大多数近年的 Android 手机，下载体积更小 |
-| `universal-release.apk` 结尾 | 不确定架构，或需要 32 位 ARM、x86_64 支持的设备 |
+| `Otherlane-vX.X.X-arm64-release.apk` | 大多数近年的 Android 手机，下载体积更小 |
+| `Otherlane-vX.X.X-universal-release.apk` | 不确定架构，或需要 32 位 ARM、x86_64 支持的设备 |
 
-打开下载的 APK，按系统提示安装。后续更新建议沿用同一种安装包。需要校验文件时，对照同一版本的 `SHA256SUMS.txt`。
+打开下载的 APK，按系统提示安装。后续更新建议沿用同一种架构包。需要校验文件完整性时，对照同一版本的 `SHA256SUMS.txt`。
 
-如果 vivo 或 iQOO 安装 v1.1.0 时提示「缺少开发者证书」，请改用 v1.1.1 或更新版本。v1.1.1 沿用 v1.1.0 的签名密钥，无需卸载已装好的 v1.1.0。
+**从原 LunaTavern 升级**：`v1.1.1` 及以上版本沿用同一 Android 包名（`com.lunatavern.app`）与正式签名证书，可直接覆盖安装升级为「门后街 · Otherlane」，无需卸载，原有聊天记录、角色卡、世界书、预设与主题都会保留。
+
+如果 vivo 或 iQOO 安装早期 `v1.1.0` 时提示「缺少开发者证书」，请改用 `v1.1.1` 或更新版本。`v1.1.1` 起沿用同一正式签名密钥，已装好 `v1.1.0` 的设备无需卸载。
 
 ## 第一次对话
 
@@ -85,13 +93,14 @@ Android「发现 → 沉浸刷」用角色立绘铺满背景。第一次见面�
 
 - **内嵌正则**：Android 在预设编辑器的「正则脚本」页逐条启停，保存后随预设生效、导出。全局规则先执行。提示词规则处理发给模型的历史，纯文本显示规则只改气泡显示。含 HTML 的显示替换会跳过，酒馆助手脚本只保留、不运行。
 - **管理预设**：「我的 → Chat Completion 预设」。导入会创建新副本，不会自动启用或更改连接。聊天内另存副本会绑定当前聊天。
-- **迁移数据**：「我的 → 数据备份与酒馆导入导出」。备份默认不含 API Key。请勿公开分享备份文件。
-- **开发指南**：[项目架构与 Android 构建](LUNA_ARCHITECTURE.md) · [桌面端源码与启动命令](apps/desktop/README.md) · [共享 Rust 核心](crates/luna-core)
+- **迁移数据**：「我的 → 数据备份与酒馆导入导出」。支持导入旧版 LunaTavern 整库备份 JSON；备份默认不含 API Key，请勿公开分享备份文件。
+- **使用文档**：[玩家 FAQ](docs/player-faq.md) · [常见排障](docs/troubleshooting.md) · [领域词表](GLOSSARY.md)
+- **开发指南**：[项目架构与 Android 构建](ARCHITECTURE.md) · [桌面端源码与启动命令](apps/desktop/README.md) · [共享 Rust 核心](crates/luna-core)
 
-当前发布的是 Android APK。桌面端提供源码，[自托管与云端服务](apps/server/README.md)仍处于设计阶段。
+当前正式发布的是 Android APK。桌面端提供源码，[自托管与云端服务](apps/server/README.md)仍处于设计阶段。
 
 ## 贡献与许可
 
 欢迎向 [`feat/luna-app`](https://github.com/dafeiyu-feeder/LunaTavern/tree/feat/luna-app) 提交 [Pull Request](https://github.com/dafeiyu-feeder/LunaTavern/pulls)。请说明改动、适用平台和验证步骤。新增功能时，同步更新本页的使用说明。
 
-LunaTavern 基于 [SillyTavern](https://github.com/SillyTavern/SillyTavern) 开发，采用 [GNU AGPL-3.0](LICENSE) 许可。
+门后街 · Otherlane（原 LunaTavern）基于 [SillyTavern](https://github.com/SillyTavern/SillyTavern) 开发，采用 [GNU AGPL-3.0](LICENSE) 许可。

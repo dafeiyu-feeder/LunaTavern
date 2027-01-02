@@ -1,3 +1,4 @@
+import '../core/brand.dart';
 import '../models/character.dart';
 import '../models/connection.dart';
 import '../models/chat.dart';
@@ -206,7 +207,7 @@ final List<LunaCharacter> kSeedCharacters = [
     createdAt: kSeedTimestamp - 1000,
     updatedAt: kSeedTimestamp - 1000,
     worldBookIds: const ['wb_neoport_cyberpunk'],
-    creator: 'LunaTavern 官方精选',
+    creator: AppBrand.officialCreator,
     characterVersion: '1.0.0',
     tags: const ['赛博朋克', '黑客少女', '机械义体', '科幻悬疑', '搭档'],
     creatorNotes: '赛博雨夜高能搭档体验，内置新港九区、穹顶财团与义体过载触发词世界书。',
@@ -271,7 +272,7 @@ final List<LunaCharacter> kSeedCharacters = [
     createdAt: kSeedTimestamp - 3000,
     updatedAt: kSeedTimestamp - 3000,
     worldBookIds: const ['wb_crimson_gothic'],
-    creator: 'LunaTavern 官方精选',
+    creator: AppBrand.officialCreator,
     characterVersion: '1.0.0',
     tags: const ['西幻哥特', '血族女伯爵', '银发红瞳', '暗黑浪漫'],
     creatorNotes: '西幻哥特风格角色卡，内置血月契约世界书设定。',
@@ -338,7 +339,7 @@ final List<LunaCharacter> kSeedCharacters = [
     createdAt: kSeedTimestamp - 4000,
     updatedAt: kSeedTimestamp - 4000,
     worldBookIds: const ['wb_xinghai_campus'],
-    creator: 'LunaTavern 官方精选',
+    creator: AppBrand.officialCreator,
     characterVersion: '1.0.0',
     tags: const ['校园治愈', '温柔学姐', '深夜电台', '日常陪伴', '情绪价值'],
     creatorNotes: '治愈向日常陪伴角色，适合倾诉烦恼、分享生活点滴或体验温柔细腻的校园恋爱故事。',

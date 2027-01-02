@@ -1,3 +1,4 @@
+import '../core/brand.dart';
 import 'chat.dart';
 
 /// SillyTavern's global (character_id 100001) prompt_order group id.
@@ -640,7 +641,7 @@ class ChatCompletionPreset {
 /// High-craft default bilingual roleplay preset.
 final ChatCompletionPreset defaultChatPreset = ChatCompletionPreset(
   id: 'luna-default-rp',
-  name: 'Luna 沉浸角色扮演 (默认)',
+  name: '${AppBrand.appName} 沉浸角色扮演 (默认)',
   temperature: 0.85,
   topP: 0.92,
   topK: 40,

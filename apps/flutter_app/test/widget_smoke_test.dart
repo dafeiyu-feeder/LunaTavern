@@ -235,7 +235,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 300));
 
           // 1. Discover screen renders brand header and curated Chinese seed characters
-          expect(find.text('LunaTavern'), findsWidgets);
+          expect(find.text('门后街'), findsWidgets);
           expect(find.text('林汐 (Zero-7)'), findsWidgets);
 
           // 2. Toggle MaoBox full-screen swipe mode (`沉浸刷`) and back (`瀑布流`)

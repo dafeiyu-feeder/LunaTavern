@@ -24,7 +24,7 @@ pub fn default_chat_preset() -> ChatCompletionPreset {
         retained_sampling: Default::default(),
         extensions: Default::default(),
         id: "luna-default-rp".to_string(),
-        name: "Luna 沉浸角色扮演 (默认)".to_string(),
+        name: "门后街 沉浸角色扮演 (默认)".to_string(),
         temperature: 0.85,
         top_p: 0.92,
         top_k: Some(40),
@@ -144,7 +144,7 @@ fn to_usize(val: Option<&Value>, fallback: usize) -> usize {
 }
 
 /// Imports a SillyTavern Chat Completion preset JSON (OpenAI/Claude/Custom export)
-/// or a Luna `ChatCompletionPreset` into a normalized `ChatCompletionPreset`.
+/// or an Otherlane `ChatCompletionPreset` into a normalized `ChatCompletionPreset`.
 pub fn import_st_preset_json(raw: &Value, name: Option<&str>) -> LunaResult<ChatCompletionPreset> {
     let obj = raw
         .as_object()

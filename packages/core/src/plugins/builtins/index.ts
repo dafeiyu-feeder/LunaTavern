@@ -12,7 +12,7 @@ export * from './storyMemory.js';
 export * from './replyInspiration.js';
 
 /**
- * All 5 standard built-in LunaTavern plugins.
+ * All 5 standard built-in Otherlane plugins.
  */
 export const BUILTIN_PLUGINS: LunaPlugin[] = [
     reasoningFoldPlugin,

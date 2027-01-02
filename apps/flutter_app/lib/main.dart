@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'core/brand.dart';
 import 'screens/home_shell.dart';
 import 'state/app_state.dart';
 import 'theme/luna_theme.dart';
@@ -22,13 +23,13 @@ void main() async {
   runApp(
     ChangeNotifierProvider<AppState>.value(
       value: appState,
-      child: const LunaTavernApp(),
+      child: const OtherlaneApp(),
     ),
   );
 }
 
-class LunaTavernApp extends StatelessWidget {
-  const LunaTavernApp({super.key});
+class OtherlaneApp extends StatelessWidget {
+  const OtherlaneApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +38,7 @@ class LunaTavernApp extends StatelessWidget {
     SystemChrome.setSystemUIOverlayStyle(LunaTheme.systemOverlayStyle(themePack));
 
     return MaterialApp(
-      title: 'LunaTavern',
+      title: AppBrand.appName,
       debugShowCheckedModeBanner: false,
       theme: LunaTheme.buildTheme(themePack),
       home: const HomeShell(),

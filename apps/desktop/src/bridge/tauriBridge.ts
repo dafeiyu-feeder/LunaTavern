@@ -169,19 +169,19 @@ export async function getCoreRuntimeInfo(): Promise<CoreRuntimeInfo> {
             const version = await invoke<string>('luna_core_version');
             return {
                 isTauri: true,
-                engineLabel: `Tauri v2 · Rust luna-core v${version}`,
+                engineLabel: `桌面版 · 核心 v${version}`,
                 rustCoreVersion: version,
             };
         } catch {
             return {
                 isTauri: true,
-                engineLabel: 'Tauri v2 Desktop',
+                engineLabel: '桌面版',
             };
         }
     }
     return {
         isTauri: false,
-        engineLabel: 'Web Preview · @lunatavern/core',
+        engineLabel: '网页预览',
     };
 }
 
