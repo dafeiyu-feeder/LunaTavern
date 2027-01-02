@@ -277,7 +277,7 @@ export const useLunaStore = create<LunaDesktopState>((set, get) => ({
 
     appMode: 'local',
     serverUrl: 'http://127.0.0.1:8787',
-    cloudEndpoint: 'https://cloud.lunatavern.app/api/v1',
+    cloudEndpoint: '',
 
     characters: [],
     chats: [],
@@ -414,7 +414,7 @@ export const useLunaStore = create<LunaDesktopState>((set, get) => ({
             runtimeInfo,
             appMode: prefs.appMode ?? 'local',
             serverUrl: prefs.serverUrl ?? 'http://127.0.0.1:8787',
-            cloudEndpoint: prefs.cloudEndpoint ?? 'https://cloud.lunatavern.app/api/v1',
+            cloudEndpoint: prefs.cloudEndpoint ?? '',
             discoverMode: prefs.discoverMode ?? 'grid',
             chatLayout: prefs.chatLayout ?? 'split',
             characters,

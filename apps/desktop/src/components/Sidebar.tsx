@@ -4,7 +4,6 @@ import {
     MessageCircleHeart,
     Sparkles,
     SlidersHorizontal,
-    Cpu,
     Globe,
     Server,
     HardDrive,
@@ -53,11 +52,10 @@ export const Sidebar: React.FC = () => {
                 </div>
                 <div className="min-w-0">
                     <div className="font-bold tracking-wide text-base luna-gradient-text truncate">
-                        {BRAND_NAME}
+                        门后街 · {BRAND_NAME}
                     </div>
                     <div className="text-[11px] text-luna-muted flex items-center gap-1 truncate">
-                        <Cpu className="w-3 h-3 text-purple-400 shrink-0" />
-                        <span className="truncate">{runtimeInfo.isTauri ? 'Tauri v2 · Rust' : 'Desktop Web'}</span>
+                        <span className="truncate">原 LunaTavern</span>
                     </div>
                 </div>
             </div>

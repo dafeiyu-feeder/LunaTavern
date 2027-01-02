@@ -33,7 +33,7 @@ class _ProfileCenterScreenState extends State<ProfileCenterScreen> {
   Future<void> _openSelfHostedPreviewDialog(AppState state) async {
     final theme = state.activeTheme;
     final urlCtrl = TextEditingController(
-      text: state.selfHostedUrl.isNotEmpty ? state.selfHostedUrl : 'https://luna.your-domain.com',
+      text: state.selfHostedUrl.isNotEmpty ? state.selfHostedUrl : 'https://otherlane.example.com',
     );
     final tokenCtrl = TextEditingController(text: state.selfHostedToken);
 
@@ -66,7 +66,7 @@ class _ProfileCenterScreenState extends State<ProfileCenterScreen> {
               TextField(
                 controller: urlCtrl,
                 style: TextStyle(color: theme.textPrimary, fontSize: 13),
-                decoration: lunaInputDecoration(theme, labelText: '服务端 Endpoint 预览', hintText: 'https://luna.example.com'),
+                decoration: lunaInputDecoration(theme, labelText: '服务端 Endpoint 预览', hintText: 'https://otherlane.example.com'),
               ),
               const SizedBox(height: 10),
               TextField(
@@ -337,7 +337,7 @@ class _ProfileCenterScreenState extends State<ProfileCenterScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '高审美便携酒馆 · ${state.engineVersion}',
+                      '原 LunaTavern · ${state.engineVersion}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 11.5, color: theme.textSecondary),
